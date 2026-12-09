@@ -372,7 +372,7 @@
     var f = FX[key];
     var cases = f.cases.map(function (c, i) {
       return '<a class="mcase" href="' + attr(c.url) + '" target="_blank" rel="noopener">' +
-        '<span class="cov"><img src="' + attr(c.cover) + '" alt="" /></span>' +
+        '<span class="cov"><img src="' + attr(c.cover) + '" alt="" loading="lazy" decoding="async" /></span>' +
         '<span class="row"><span class="idx">CASE ' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(c.title) + '</span><span class="go">→</span></span></a>';
     }).join('');
     return '<div class="cs-wrap pane-' + key + '" data-pane="' + key + '"' + (key === 'fable' ? '' : ' style="display:none"') + '>' +

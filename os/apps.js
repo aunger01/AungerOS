@@ -258,7 +258,7 @@
     '<input class="web-url" id="fx-url" type="text" value="' + escAttr(FX_URLS.fable) + '" readonly aria-label="地址" />' +
     '<span class="acts"><img src="os/icons/ctl/web-share.svg" alt="分享" /><img src="os/icons/ctl/web-add.svg" alt="新建标签页" /><img src="os/icons/ctl/web-tabs.svg" alt="标签页概览" /></span></div>';
   function csCase(c, idx) {
-    var inner = '<span class="cov"><img src="' + escAttr(c.cover) + '" alt="" /></span>' +
+    var inner = '<span class="cov"><img src="' + escAttr(c.cover) + '" alt="" loading="lazy" decoding="async" /></span>' +
       '<span class="cs-row">' +
       '<span class="cs-idx">CASE ' + idx + '</span>' +
       '<span class="nm">' + escHtml(c.title) + '</span>' +
