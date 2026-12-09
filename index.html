@@ -7,8 +7,14 @@
 <link rel="icon" type="image/png" href="os/avatars/dashi-favicon.png?v=20260612" />
 <script>
   (function () {
-    var mobile = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 740px)').matches;
-    location.replace(mobile ? 'mobile.html' : 'desktop.html');
+    var q = location.search, h = location.hash;
+    var forceIos = /[?&]ios=1/.test(q);
+    var forceMac = /[?&]mac=1/.test(q);
+    var mobile = forceIos || (!forceMac && (
+      /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) ||
+      window.matchMedia('(max-width: 740px)').matches
+    ));
+    location.replace((mobile ? 'mobile.html' : 'desktop.html') + q + h);
   })();
 </script>
 </head>
