@@ -80,29 +80,170 @@
       '<p class="glabel">' + VIDEOS.length + ' 个视频 · 原始平台链接</p>' +
       '<div class="glist">' + rows + '</div></div></div>';
   }
-  /* 文档 → 文件 App */
-  function docScr() {
-    var rows = DOCS.map(function (d) {
-      return '<a class="fl-row" href="' + attr(d.url) + '" target="_blank" rel="noopener">' +
-        '<span class="fl-doc"></span>' +
-        '<span class="col"><span class="fn">' + esc(d.title) + '</span><span class="fmeta">飞书文档 · ' + esc(d.source || '教程') + '</span></span>' +
-        '<span class="dl">' + SVG.cloud + '</span></a>';
-    }).join('');
-    return '<div class="scr files" id="scr-doc">' +
-      '<button class="fl-float lft" data-back>‹</button>' +
-      '<button class="fl-float rgt" type="button">⋯</button>' +
-      '<div class="scr-body">' +
-      '<h1 class="fl-title">文档</h1>' +
+  /* ---------- 文件 App：收藏浏览（私藏好站 / 下载合辑 / 文档 / 视频） ---------- */
+  var COLS = window.XZCollections || {};
+  var SITES = COLS.sites || [];
+  var DRIVES = (COLS.drives || []).map(function (d, i) { d._i = i; return d; });
+  var SITE_TREE = (function () {
+    var t = {};
+    SITES.forEach(function (s) {
+      var c = s.cat || '其他';
+      var sub = s.sub || '';
+      t[c] = t[c] || { order: [], subs: {}, direct: [] };
+      if (sub) {
+        if (!t[c].subs[sub]) { t[c].subs[sub] = []; }
+        t[c].subs[sub].push(s);
+        if (t[c].order.indexOf(sub) < 0) t[c].order.push(sub);
+      } else {
+        t[c].direct.push(s);
+      }
+    });
+    return t;
+  })();
+  var SITE_CATS = (COLS.cats || Object.keys(SITE_TREE)).filter(function (c) { return SITE_TREE[c]; });
+  var DRIVE_BY_CAT = {}, DRIVE_ORDER = [];
+  DRIVES.forEach(function (d) {
+    var c = d.cat || '其他';
+    if (!DRIVE_BY_CAT[c]) { DRIVE_BY_CAT[c] = []; DRIVE_ORDER.push(c); }
+    DRIVE_BY_CAT[c].push(d);
+  });
+  var DRIVE_CATS = (COLS.driveCats || []).filter(function (c) { return DRIVE_BY_CAT[c]; });
+  DRIVE_ORDER.forEach(function (c) { if (DRIVE_CATS.indexOf(c) < 0) DRIVE_CATS.push(c); });
+
+  var fp = [];   // 文件 App 当前路径
+
+  function foldIc() { return '<span class="fl-fold">' + SVG.folder + '</span>'; }
+  function rowNav(key, name, meta) {
+    return '<button class="fl-row" type="button" data-fnav="' + attr(key) + '">' + foldIc() +
+      '<span class="col"><span class="fn">' + esc(name) + '</span>' +
+      '<span class="fmeta">' + esc(meta) + '</span></span><span class="fchev">›</span></button>';
+  }
+  function rowRes(key, name, meta) {
+    return '<button class="fl-row" type="button" data-fnav="' + attr(key) + '">' +
+      '<span class="fl-doc fl-txt"></span><span class="col"><span class="fn">' + esc(name) + '</span>' +
+      '<span class="fmeta">' + esc(meta) + '</span></span><span class="fchev">›</span></button>';
+  }
+  function rowOpen(url, name, meta, thumb) {
+    return '<a class="fl-row" href="' + attr(url) + '" target="_blank" rel="noopener">' +
+      (thumb || '<span class="fl-doc"></span>') +
+      '<span class="col"><span class="fn">' + esc(name) + '</span>' +
+      '<span class="fmeta">' + esc(meta) + '</span></span><span class="dl">' + SVG.cloud + '</span></a>';
+  }
+
+  function filesBody() {
+    var p = fp;
+    var title = '收藏', rows = '', hint = '';
+
+    if (!p.length) {
+      rows = rowNav('site', '私藏好站', SITES.length + ' 个站点 · ' + SITE_CATS.length + ' 个分类') +
+        rowNav('drive', '下载合辑', DRIVES.length + ' 条资源 · ' + DRIVE_CATS.length + ' 个分类') +
+        rowNav('doc', '教程文档', DOCS.length + ' 份文档') +
+        rowNav('video', '教程视频', VIDEOS.length + ' 个视频');
+      hint = '点文件夹逐层进入，点条目在新标签打开';
+
+    } else if (p[0] === 'site' && p.length === 1) {
+      title = '私藏好站';
+      rows = SITE_CATS.map(function (c) {
+        var n = siteCount(c);
+        return rowNav('site|' + c, c, n + ' 个站点');
+      }).join('');
+      hint = SITE_CATS.length + ' 个分类 · 共 ' + SITES.length + ' 个站点';
+
+    } else if (p[0] === 'site' && p.length === 2) {
+      var t = SITE_TREE[p[1]] || { order: [], subs: {}, direct: [] };
+      title = p[1];
+      rows = t.order.map(function (sub) {
+        return rowNav('site|' + p[1] + '|' + sub, sub, t.subs[sub].length + ' 个站点');
+      }).join('') + t.direct.map(function (s) {
+        return rowOpen(s.url, s.title, '直属站点');
+      }).join('');
+      hint = (t.order.length + t.direct.length) + ' 个文件夹/站点';
+
+    } else if (p[0] === 'site' && p.length === 3) {
+      var arr = (SITE_TREE[p[1]] && SITE_TREE[p[1]].subs[p[2]]) || [];
+      title = p[2];
+      rows = arr.map(function (s) { return rowOpen(s.url, s.title, s.source || ''); }).join('');
+      hint = arr.length + ' 个站点 · 点击新标签打开';
+
+    } else if (p[0] === 'drive' && p.length === 1) {
+      title = '下载合辑';
+      rows = DRIVE_CATS.map(function (c) {
+        return rowNav('drive|' + c, c, DRIVE_BY_CAT[c].length + ' 条资源');
+      }).join('');
+      hint = DRIVES.length + ' 条资源 · ' + DRIVE_CATS.length + ' 个分类';
+
+    } else if (p[0] === 'drive' && p.length === 2) {
+      var list = DRIVE_BY_CAT[p[1]] || [];
+      title = p[1];
+      rows = list.map(function (d) {
+        return rowRes('drive|' + p[1] + '|#' + d._i, d.title, (d.links || []).length + ' 条链接 · ' +
+          (d.links || []).map(function (l) { return l.ch; }).slice(0, 3).join('、'));
+      }).join('');
+      hint = list.length + ' 条资源';
+
+    } else if (p[0] === 'drive' && p.length === 3 && p[2].charAt(0) === '#') {
+      var d = DRIVES[+p[2].slice(1)] || { title: p[2], links: [] };
+      var links = d.links || [];
+      title = d.title;
+      rows = links.map(function (l, i) {
+        return '<a class="fl-row" href="' + attr(l.url) + '" target="_blank" rel="noopener">' +
+          '<span class="fl-num">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="col"><span class="fn">' + esc(l.ch || '下载') +
+          (l.code ? '<span class="fl-code">码 ' + esc(l.code) + '</span>' : '') + '</span>' +
+          '<span class="fmeta">' + esc(l.url) + '</span></span><span class="dl">' + SVG.cloud + '</span></a>';
+      }).join('');
+      if (d.note) rows += '<p class="fl-note">' + esc(d.note) + '</p>';
+      hint = links.length + ' 条链接 · 提取码见各行';
+
+    } else if (p[0] === 'doc') {
+      title = '教程文档';
+      rows = DOCS.map(function (x) { return rowOpen(x.url, x.title, '飞书文档 · ' + (x.source || '教程')); }).join('');
+      hint = DOCS.length + ' 份文档';
+
+    } else if (p[0] === 'video') {
+      title = '教程视频';
+      rows = VIDEOS.map(function (v) {
+        var th = '<span class="fl-vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" />' : '') +
+          '<span class="pl">▶</span></span>';
+        return rowOpen(v.url, v.title, (v.platform || '视频') + ' · 点开原页面', th);
+      }).join('');
+      hint = VIDEOS.length + ' 个视频';
+    }
+
+    return '<h1 class="fl-title">' + esc(title || '收藏') + '</h1>' +
       '<div class="fl-search">' + SVG.mag + ' 搜索 <span class="mic">' + SVG.mic + '</span></div>' +
-      rows +
-      '<p class="fl-count">' + DOCS.length + ' 项</p>' +
-      '</div>' +
+      rows + '<p class="fl-count">' + esc(hint) + '</p>';
+  }
+
+  function siteCount(cat) {
+    var t = SITE_TREE[cat];
+    if (!t) return 0;
+    var n = t.direct.length;
+    t.order.forEach(function (s) { n += t.subs[s].length; });
+    return n;
+  }
+
+  function renderFiles() {
+    var box = document.getElementById('fl-body');
+    if (!box) return;
+    box.innerHTML = filesBody();
+    box.scrollTop = 0;
+    var homeBtn = document.querySelector('#scr-doc [data-fhome]');
+    if (homeBtn) homeBtn.style.display = fp.length ? '' : 'none';
+  }
+
+  function filesScr() {
+    return '<div class="scr files" id="scr-doc">' +
+      '<button class="fl-float lft" data-fback>‹</button>' +
+      '<button class="fl-float rgt" type="button" data-fhome>收藏</button>' +
+      '<div class="scr-body" id="fl-body"></div>' +
       '<div class="fl-tabwrap"><div class="fl-tabbar">' +
-      '<button class="fl-tab" type="button">' + SVG.clock + '最近项目</button>' +
-      '<button class="fl-tab on" type="button">' + SVG.folderP + '文档</button>' +
-      '<button class="fl-tab" type="button">' + SVG.folder + '浏览</button>' +
+      '<button class="fl-tab on" type="button" data-ftab="root">' + SVG.folderP + '收藏</button>' +
+      '<button class="fl-tab" type="button" data-ftab="video">' + SVG.clock + '视频</button>' +
+      '<button class="fl-tab" type="button" data-ftab="doc">' + SVG.folder + '文档</button>' +
       '</div></div></div>';
   }
+
   /* 团队 → 联系人列表 */
   function teamScr() {
     var body = TEAM.map(function (m) {
@@ -301,7 +442,7 @@
 
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
-  screens.innerHTML = videosScr() + docScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
+  screens.innerHTML = videosScr() + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
@@ -469,7 +610,31 @@
     if ((b = e.target.closest('[data-qr]'))) { showQr(b.getAttribute('data-qr')); return; }
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
-    if ((b = e.target.closest('[data-act]'))) { openScr('scr-' + b.getAttribute('data-act'), b); return; }
+    if ((b = e.target.closest('[data-act]'))) {
+      if (b.getAttribute('data-act') === 'doc') { fp = []; renderFiles(); }
+      openScr('scr-' + b.getAttribute('data-act'), b);
+      return;
+    }
+    if ((b = e.target.closest('[data-fnav]'))) {
+      fp = b.getAttribute('data-fnav').split('|');
+      renderFiles();
+      return;
+    }
+    if ((b = e.target.closest('[data-fback]'))) {
+      if (fp.length) { fp = fp.slice(0, -1); renderFiles(); } else { back(); }
+      return;
+    }
+    if ((b = e.target.closest('[data-fhome]'))) {
+      if (fp.length) { fp = []; renderFiles(); }
+      return;
+    }
+    if ((b = e.target.closest('[data-ftab]'))) {
+      var tk = b.getAttribute('data-ftab');
+      document.querySelectorAll('#scr-doc [data-ftab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      fp = tk === 'root' ? [] : [tk];
+      renderFiles();
+      return;
+    }
     if ((b = e.target.closest('[data-member]'))) {
       var m = TEAM.filter(function (x) { return x.id === b.getAttribute('data-member'); })[0];
       if (m) { stopIOSCall(); fillDetail(m); openScr('scr-team-d'); }

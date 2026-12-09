@@ -596,3 +596,14 @@ body.is-locked .desktop-sticker {
   .dock { gap: 6px; padding: 8px 10px; bottom: 10px; }
   .dock-icon { width: 44px; height: 44px; font-size: 17px; border-radius: 12px; }
 }
+
+/* 锁屏 · 版本切换（手机版入口） */
+.lock-alt {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.38);
+  padding-bottom: 1px;
+  transition: color 0.18s, border-color 0.18s;
+}
+.lock-alt:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, 0.85); }

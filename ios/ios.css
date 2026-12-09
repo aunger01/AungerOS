@@ -506,3 +506,12 @@ body.is-locked .ios-sticker {
   caret-color: #43e97b;
   margin-left: 6px;
 }
+
+/* 锁屏 · 版本切换（电脑版入口） */
+.lock-alt {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.38);
+  padding-bottom: 1px;
+}
