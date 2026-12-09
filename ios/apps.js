@@ -71,7 +71,7 @@
   function videosScr() {
     var rows = VIDEOS.map(function (v) {
       return '<a class="grow" href="' + attr(v.url) + '" target="_blank" rel="noopener">' +
-        '<span class="vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" />' : '') + '<span class="play">▶</span></span>' +
+        '<span class="vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" loading="lazy" decoding="async" />' : '') + '<span class="play">▶</span></span>' +
         '<span><span class="fn">' + esc(v.title) + '</span><span class="fmeta">' + esc(v.platform || '视频') + ' · 完整教程</span></span>' +
         '<span class="chev">›</span></a>';
     }).join('');
@@ -203,7 +203,7 @@
     } else if (p[0] === 'video') {
       title = '教程视频';
       rows = VIDEOS.map(function (v) {
-        var th = '<span class="fl-vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" />' : '') +
+        var th = '<span class="fl-vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" loading="lazy" decoding="async" />' : '') +
           '<span class="pl">▶</span></span>';
         return rowOpen(v.url, v.title, (v.platform || '视频') + ' · 点开原页面', th);
       }).join('');
