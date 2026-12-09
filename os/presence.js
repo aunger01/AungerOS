@@ -1,5 +1,8 @@
 // 小灶官网 · 多人鼠标与轻量协同
 (function () {
+  // Aunger 定制：默认切断原作者后端，禁止外发光标/在线数据。
+  // 恢复方法：在本脚本加载前设 window.XZ_REMOTE_ENABLED = true（即重新连回原作者服务）。
+  if (window.XZ_REMOTE_ENABLED !== true) return;
   if (!("WebSocket" in window)) return;
 
   var STORE_KEY = "xz-presence-profile";

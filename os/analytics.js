@@ -1,5 +1,8 @@
 // 小灶官网 · 匿名聚合埋点
 (function () {
+  // Aunger 定制：默认切断原作者后端，禁止外发访问/点击埋点。
+  // 恢复方法：在本脚本加载前设 window.XZ_REMOTE_ENABLED = true（即重新连回原作者服务）。
+  if (window.XZ_REMOTE_ENABLED !== true) return;
   if (/数据看板/.test(decodeURIComponent(location.pathname))) return;
 
   var STORE_KEY = "xz-analytics-sid";
