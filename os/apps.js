@@ -24,7 +24,10 @@
     var out = [];
     var cols = window.XZCollections || {};
     (cols.sites || []).forEach(function (d) {
-      out.push({ title: d.title, url: d.url, source: d.source || '', tag: d.cat || '其他' });
+      out.push({
+        title: d.title, url: d.url, source: d.source || '',
+        tag: d.cat || '其他', sub: d.sub || ''
+      });
     });
     (cols.drives || []).forEach(function (d, i) {
       out.push({
@@ -105,6 +108,12 @@
     });
     return uniq;
   }
+  function srcLabel(d) {
+    if (d.sub) return d.sub;
+    var s = String(d.source || '');
+    var p = String(d.tag || '') + ' · ';
+    return s.indexOf(p) === 0 ? s.slice(p.length) : s;
+  }
   function rowSite(d) {
     // 教程视频：像视频文件一样摆着，点一条新标签播放
     if (d.tag === '教程视频') {
@@ -130,9 +139,9 @@
     var tip = d.title + (d.source ? ' · ' + d.source : '');
     return '<a class="fl-row" href="' + escAttr(d.url) + '" target="_blank" rel="noopener" title="' + escAttr(tip) + '">' +
       '<span class="nm"><span class="f-doc"></span><b>' + escHtml(d.title) + '.url</b></span>' +
-      '<span class="c2">' + escHtml(d.source || '') + '</span>' +
+      '<span class="c2">' + escHtml(srcLabel(d)) + '</span>' +
       '<span class="c3">链接</span>' +
-      '<span class="c4">' + escHtml(d.tag === '下载合辑' ? (d.sub || '其他') : docTag(d)) + '</span></a>';
+      '<span class="c4">网址</span></a>';
   }
   /* 资源详情：仿文本文件的阅读视图 */
   function dvHtml(d) {
@@ -189,8 +198,11 @@
     var node = TREE[first];
     if (!node) return '';
     if (path.length === 1) {
-      // 导航站类目：直接平铺该分类下全部站点
-      return DOCS.filter(function (d) { return docTag(d) === first; }).map(rowSite).join('');
+      // 导航站类目：先列子分类目录，再列挂在一级类目下的散站
+      var subDirs = node.order.map(function (sub) {
+        return rowDir(sub, node.subs[sub].length, first + '|' + sub);
+      }).join('');
+      return subDirs + node.direct.map(rowSite).join('');
     }
     return (node.subs[path[1]] || []).map(rowSite).join('');
   }
@@ -444,9 +456,11 @@
         crumbsEl.innerHTML = crumbsHtml(node.path);
         var dirs = listEl.querySelectorAll('.fl-row.dir').length;
         var files = listEl.querySelectorAll('.fl-row:not(.dir)').length;
-        if (countEl) countEl.textContent = dirs || files;
+        if (countEl) countEl.textContent = dirs + files;
         var hintEl = el.querySelector('.doc-hint');
-        if (hintEl) hintEl.textContent = dirs ? ' 个项目 · 点击文件夹进入子目录' : ' 个项目 · 点击任一条在新标签打开';
+        if (hintEl) hintEl.textContent = dirs && files
+          ? ' 个项目 · 点文件夹进下一层，点站点新标签打开'
+          : (dirs ? ' 个项目 · 点击文件夹进入子目录' : ' 个项目 · 点击任一条在新标签打开');
         if (ttlEl) ttlEl.textContent = node.path.length ? node.path[node.path.length - 1] : '全部收藏';
         if (backBtn) backBtn.classList.toggle('dis', node.path.length === 0);
         el.querySelectorAll('[data-doc-filter]').forEach(function (b) {
