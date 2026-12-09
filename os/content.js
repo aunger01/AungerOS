@@ -1,4 +1,4 @@
-// 从飞书「小灶官网」多维表格整理的视频与教程链接。
+// 视频与教程链接数据。
 (function () {
   window.XZContent = {
     videos: [

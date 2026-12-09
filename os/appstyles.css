@@ -1,9 +1,9 @@
 /* ============================================================
-   小灶 OS · App 专属样式（对照 macOS 原生截图）
+   Aunger OS · App 专属样式
    终端 / 访达列表视图 / Safari 起始页 / 通讯录暗色名片
    ============================================================ */
 
-/* ============ 终端 · 关于小灶 ============ */
+/* ============ 终端 · 关于 ============ */
 .window.app-term { background: rgba(18, 14, 26, 0.94); border-color: rgba(255, 255, 255, 0.16); }
 .window.app-term .win-bar { background: rgba(255, 255, 255, 0.06); border-bottom-color: rgba(255, 255, 255, 0.1); }
 .window.app-term .win-title { color: rgba(255, 255, 255, 0.55); font-family: var(--mono); font-weight: 500; }
@@ -77,11 +77,11 @@
   padding: 5px 12px;
   white-space: nowrap;
 }
-.finder { display: grid; grid-template-columns: 185px 1fr; flex: 1; min-height: 0; }
+.finder { display: grid; grid-template-columns: 200px 1fr; flex: 1; min-height: 0; position: relative; }
 .finder-side {
   background: rgba(238, 233, 245, 0.65);
   border-right: 1px solid var(--os-line);
-  padding: 12px 8px;
+  padding: 8px 8px;
   font-size: 12.5px;
   overflow: auto;
 }
@@ -91,7 +91,7 @@
   letter-spacing: 0.05em;
   color: var(--os-ink-3);
   padding: 0 10px;
-  margin: 14px 0 4px;
+  margin: 9px 0 2px;
 }
 .finder-side .grp:first-child { margin-top: 0; }
 .finder-side .it {
@@ -99,7 +99,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 10px;
+  padding: 3px 10px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -216,6 +216,10 @@
 }
 .finder-crumbs .sep { color: var(--os-ink-3); font-size: 9px; }
 .finder-crumbs .here { font-weight: 600; }
+.finder-crumbs b.cb { font-weight: 400; cursor: pointer; }
+.finder-crumbs b.cb:hover { text-decoration: underline; }
+.fl-row.dir { cursor: pointer; }
+.fl-row.dir .f-folder { transform: scale(1.12); }
 .finder-status {
   border-top: 1px solid var(--os-line);
   padding: 6px 16px;
@@ -633,4 +637,79 @@
   .ct-count { display: none; }
   .web-cases { grid-template-columns: 1fr; }
   .cs-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- 网盘资源详情（仿 txt 阅读视图） ---------- */
+.fl-row.drv { cursor: pointer; }
+.docview {
+  position: absolute;
+  inset: 0 0 0 200px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 14px;
+  background: rgba(240, 236, 246, 0.72);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+.docview[hidden] { display: none; }
+.dv-bar { display: flex; align-items: center; gap: 8px; padding: 0 6px 9px; font-size: 12px; color: var(--os-ink-2); flex: none; }
+.dv-dot { width: 9px; height: 9px; border-radius: 50%; display: block; flex: none; }
+.dv-dot.r { background: #ff5f57; }
+.dv-dot.y { background: #febc2e; }
+.dv-dot.g { background: #28c840; }
+.dv-name { font-size: 12.5px; color: var(--os-ink); margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-meta { color: var(--os-ink-3); font-size: 11.5px; white-space: nowrap; }
+.dv-close {
+  margin-left: auto;
+  width: 24px; height: 24px;
+  border: 0; border-radius: 7px;
+  background: rgba(28, 24, 34, 0.07);
+  color: var(--os-ink-2);
+  cursor: pointer;
+  font-size: 12px;
+  display: grid; place-items: center;
+  flex: none;
+}
+.dv-close:hover { background: rgba(28, 24, 34, 0.15); }
+.dv-paper {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  margin-bottom: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgba(40, 30, 60, 0.16), 0 0 0 1px rgba(40, 30, 60, 0.06);
+  padding: 24px 30px 28px;
+  font-family: "SF Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: #2b2431;
+}
+.dv-h1 { font-size: 17px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; word-break: break-word; }
+.dv-tip { font-size: 11.5px; color: #8b8394; margin: 0 0 16px; padding-bottom: 11px; border-bottom: 1px dashed #e6e0ee; }
+.dv-links { display: flex; flex-direction: column; gap: 13px; }
+.dv-l { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.dv-no { color: #b3a9bf; font-size: 11px; flex: none; }
+.dv-code { font-size: 11px; padding: 1px 7px; border-radius: 5px; background: #f3eefb; color: #6d5a8c; user-select: text; }
+.dv-open { margin-left: auto; font-size: 11.5px; color: #6b4ea8; text-decoration: none; padding: 3px 9px; border-radius: 6px; background: rgba(107, 78, 168, 0.09); flex: none; }
+.dv-open:hover { background: rgba(107, 78, 168, 0.19); }
+.dv-url { font-size: 11px; color: #857c91; word-break: break-all; margin-top: 3px; padding-left: 22px; user-select: text; }
+.dv-note { margin: 18px 0 0; padding: 9px 12px; border-radius: 8px; background: #fff8e8; color: #8a6d2f; font-size: 11.5px; }
+.dv-foot { text-align: center; color: #c3bacc; font-size: 11px; margin: 22px 0 0; }
+
+/* ---------- 访达 · 教程视频（视频文件行） ---------- */
+.fl-row .f-vid {
+  width: 30px;
+  height: 19px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex: none;
+  background: #efe9f6;
+  box-shadow: 0 0 0 1px rgba(28, 24, 34, 0.14);
+}
+.fl-row .f-vid.ph {
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  color: #8b8394;
 }

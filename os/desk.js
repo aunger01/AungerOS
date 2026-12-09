@@ -8,7 +8,12 @@
     if (e.target && e.target.closest('img, image-slot, .desk-file')) e.preventDefault();
   });
 
-  var videos = (window.XZContent && window.XZContent.videos) || [];
+  // Aunger 定制：桌面不再铺视频图标（已收进 访达 › 教程视频），保持桌面清爽
+  // 需要恢复时在页面里设 window.XZ_DESK_VIDEOS = true
+  var videos = window.XZ_DESK_VIDEOS === true
+    ? ((window.XZContent && window.XZContent.videos) || [])
+    : [];
+  layer.innerHTML = '';   // 清掉 HTML 里写死的占位图标
   if (videos.length) {
     layer.innerHTML = '';
     videos.forEach(function (v, i) {
@@ -249,6 +254,7 @@
   }
 
   function startDanmaku() {
+    if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
     var texts = (window.XZContent && window.XZContent.danmaku) || [];
     if (!texts.length) return;
     var wrap = document.createElement('div');

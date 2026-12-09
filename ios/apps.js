@@ -1,4 +1,4 @@
-// 小灶 iOS · App 视图与导航（iOS 26 风格）
+// Aunger OS · iOS 端 App 视图与导航
 (function () {
   var CONTENT = window.XZContent || {};
   var BILI = 'https://space.bilibili.com/3537118131391269';
@@ -304,6 +304,7 @@
   screens.innerHTML = videosScr() + docScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
 
   function startDanmaku() {
+    if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
     var texts = CONTENT.danmaku || [];
     var home = document.querySelector('.home');
     if (!texts.length || !home) return;

@@ -8,11 +8,11 @@
 <script>
   (function () {
     var mobile = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 740px)').matches;
-    location.replace(mobile ? '小灶 OS · 手机版.html' : '小灶 OS · 电脑版.html');
+    location.replace(mobile ? 'mobile.html' : 'desktop.html');
   })();
 </script>
 </head>
 <body>
-<p><a href="小灶 OS · 电脑版.html">进入 Aunger OS</a></p>
+<p><a href="desktop.html">进入 Aunger OS</a></p>
 </body>
 </html>
