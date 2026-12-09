@@ -1,0 +1,24 @@
+# Cloudflare Pages 响应头
+# 说明：本站静态资源均带 ?v= 版本号，可放心长缓存；
+#      HTML 每次校验（ETag/304），改版即时生效。
+
+/*
+  X-Content-Type-Options: nosniff
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/desktop
+  Cache-Control: public, max-age=0, must-revalidate
+
+/mobile
+  Cache-Control: public, max-age=0, must-revalidate
+
+/os/*
+  Cache-Control: public, max-age=604800
+
+/ios/*
+  Cache-Control: public, max-age=604800
+
+/image-slot.js
+  Cache-Control: public, max-age=604800
