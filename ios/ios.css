@@ -10,7 +10,7 @@
   --i-line: rgba(60, 60, 67, 0.16);
   --i-bg: #f2f2f7;
   --i-card: #ffffff;
-  --font: "Noto Sans SC", -apple-system, system-ui, sans-serif;
+  --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, system-ui, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
@@ -427,9 +427,9 @@ body.is-locked .ios-sticker {
 .cs-brand .x { color: #a89e8a; font-size: 11px; }
 .cs-brand .by { font-size: 12px; font-weight: 700; color: #7a7263; white-space: nowrap; }
 .cs-h-m {
-  font-family: "Noto Serif SC", serif;
+  font-family: var(--font);
   font-size: 23px;
-  font-weight: 900;
+  font-weight: 600;
   color: #201d16;
   line-height: 1.45;
   margin: 0 2px 16px;
@@ -505,13 +505,4 @@ body.is-locked .ios-sticker {
   color: #fff;
   caret-color: #43e97b;
   margin-left: 6px;
-}
-
-/* 锁屏 · 版本切换（电脑版入口） */
-.lock-alt {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.62);
-  text-decoration: none;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.38);
-  padding-bottom: 1px;
 }

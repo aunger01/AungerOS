@@ -12,7 +12,7 @@
   --os-ink-3: #8d8597;
   --os-line: rgba(28, 24, 34, 0.12);
   --os-win: rgba(250, 248, 252, 0.94);
-  --font: "Noto Sans SC", system-ui, sans-serif;
+  --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
@@ -596,14 +596,3 @@ body.is-locked .desktop-sticker {
   .dock { gap: 6px; padding: 8px 10px; bottom: 10px; }
   .dock-icon { width: 44px; height: 44px; font-size: 17px; border-radius: 12px; }
 }
-
-/* 锁屏 · 版本切换（手机版入口） */
-.lock-alt {
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.62);
-  text-decoration: none;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.38);
-  padding-bottom: 1px;
-  transition: color 0.18s, border-color 0.18s;
-}
-.lock-alt:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, 0.85); }

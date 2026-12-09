@@ -362,9 +362,9 @@
   white-space: nowrap;
 }
 .cs-h {
-  font-family: "Noto Serif SC", serif;
+  font-family: var(--font);
   font-size: 29px;
-  font-weight: 900;
+  font-weight: 600;
   color: #201d16;
   line-height: 1.4;
   text-wrap: pretty;
