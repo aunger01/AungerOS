@@ -59,7 +59,7 @@
     }
   };
   var QRS = {
-    wechat: { t: '微信 · 进群', img: 'os/qrs/wechat.png', hint: '微信扫一扫，进群开小灶' },
+    wechat: { t: '微信 · 进群', img: 'os/qrs/wechat.png', hint: '微信扫一扫，进群交流' },
     shipinhao: { t: '视频号', img: 'os/qrs/shipinhao.png', hint: '微信扫一扫，关注视频号' }
   };
 
@@ -115,7 +115,7 @@
       '<p class="cts-title">联系人</p>' +
       '<button class="fl-float rgt" type="button">＋</button>' +
       '<div class="scr-body">' +
-      '<div class="me-row"><img src="os/avatars/dashi.jpg" alt="" /><span><span class="nm">大师的AI小灶</span><span class="sub">我的名片</span></span></div>' +
+      '<div class="me-row"><img src="os/avatars/dashi.jpg" alt="" /><span><span class="nm">Aunger OS</span><span class="sub">我的名片</span></span></div>' +
       body +
       '<p class="fl-count">3 张名片</p></div>' +
       '<div class="alpha-index">' + alpha + '</div>' +
@@ -177,7 +177,7 @@
     body.innerHTML =
       '<div class="cg-call ' + cls + '">' +
       '<div class="cg-call-orb"><span></span><span></span><img src="' + m.av + '" alt="" /></div>' +
-      '<p class="cg-call-chip">小灶音频通话</p>' +
+      '<p class="cg-call-chip">音频通话</p>' +
       '<h2>' + m.nm + '</h2>' +
       '<p class="cg-call-status">' + statusText + '</p>' +
       '<button class="cg-hang" type="button" data-ios-hang aria-label="挂断">' + SVG.phone + '</button>' +
@@ -235,7 +235,7 @@
         '<span class="row"><span class="idx">CASE ' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(c.title) + '</span><span class="go">→</span></span></a>';
     }).join('');
     return '<div class="cs-wrap pane-' + key + '" data-pane="' + key + '"' + (key === 'fable' ? '' : ' style="display:none"') + '>' +
-      '<div class="cs-brand"><img src="os/icons/claude.svg" alt="" /><b>' + f.wm + '</b><span class="x">×</span><span class="by">大师的AI小灶</span></div>' +
+      '<div class="cs-brand"><img src="os/icons/claude.svg" alt="" /><b>' + f.wm + '</b><span class="x">×</span><span class="by">Aunger OS</span></div>' +
       '<h1 class="cs-h-m">' + f.h + '</h1>' + cases + '</div>';
   }
   function fxScr() {
@@ -246,17 +246,17 @@
       '</div></div>';
   }
   function termScr() {
-    return '<div class="scr term" id="scr-term">' + nav('主屏', 'xiaozao —— -zsh') +
+    return '<div class="scr term" id="scr-term">' + nav('主屏', 'aunger —— -zsh') +
       '<div class="scr-body term-out-m" id="term-out">' +
-      '<p class="ln"><span class="prompt">xiaozao@os</span> <span class="dim">~</span> $ <span class="cmd">xiaozao --about</span></p>' +
-      '<p class="term-logo">██ 大师的AI小灶 ██  v2026.06</p>' +
-      '<p class="ln">定位  <span class="hl">面向职场人群的 AI 实战内容品牌</span></p>' +
-      '<p class="ln">理念  我们不是理论派，而是实战派。</p>' +
-      '<p class="ln">      不教大道理，<span class="hl">只传实用技</span>。</p>' +
+      '<p class="ln"><span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">aunger --about</span></p>' +
+      '<p class="term-logo">██ Aunger OS ██  v2026.06</p>' +
+      '<p class="ln">定位  <span class="hl">Aunger 的个人主页</span></p>' +
+      '<p class="ln">理念  更多内容，欢迎探索。</p>' +
+      '<p class="ln">      分享与记录，<span class="hl">都在其中</span>。</p>' +
       '<p class="ln">&nbsp;</p>' +
       '<p class="ln"><span class="dim"># 输入 help 查看可用命令，回车执行。</span></p>' +
       '</div>' +
-      '<div class="term-line-m"><span class="prompt">xiaozao@os</span><span class="dim">&nbsp;~ $</span><input id="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></div></div>';
+      '<div class="term-line-m"><span class="prompt">aunger@os</span><span class="dim">&nbsp;~ $</span><input id="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></div></div>';
   }
 
   /* ---------- 终端命令 ---------- */
@@ -264,15 +264,15 @@
   var QUN = 'https://u.wechat.com/MEW2EgIp6wvap_Y8C3Zuzzk';
   var CMDS = {
     help: ['可用命令：', '  about    品牌定位与理念', '  stats    关键数据', '  roadmap  2026 关键目标', '  find     各平台入口', '  clear    清屏'],
-    about: ['定位  <span class="hl">面向职场人群的 AI 实战内容品牌</span>', '理念  不教大道理，<span class="hl">只传实用技</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 全网粉丝      50,000+', '<span class="ok">✓</span> 精选实战教程  10+', '<span class="ok">✓</span> 同步更新平台  5 个'],
-    roadmap: ['[1] 完整的「AI小灶」内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['B站   <a class="hl" href="' + BILI + '" target="_blank" rel="noopener">完整视频教程</a>', '微信   <a class="hl" href="' + QUN + '" target="_blank" rel="noopener">和我们一起开小灶</a>']
+    about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
+    stats: ['<span class="ok">✓</span> 我的主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
+    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
+    find: ['B站   <a class="hl" href="' + BILI + '" target="_blank" rel="noopener">完整视频教程</a>', '微信   <a class="hl" href="' + QUN + '" target="_blank" rel="noopener">关注我们</a>']
   };
   function runCmd(v, out) {
-    var cmd = v.toLowerCase().replace(/^xiaozao\s+--?/, '');
+    var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
     if (cmd === 'clear') { out.innerHTML = ''; return; }
-    var lines = /^sudo\b/.test(cmd) ? ['权限不足：灶台只有大师能动。'] :
+    var lines = /^sudo\b/.test(cmd) ? ['权限不足：需要管理员权限。'] :
       CMDS[cmd] || ['zsh: command not found: ' + esc(v) + '<span class="dim">（试试 help）</span>'];
     lines.forEach(function (l) {
       var p = document.createElement('p');
@@ -493,7 +493,7 @@
     var v = tin.value.trim();
     var echo = document.createElement('p');
     echo.className = 'ln';
-    echo.innerHTML = '<span class="prompt">xiaozao@os</span> <span class="dim">~</span> $ <span class="cmd">' + esc(tin.value) + '</span>';
+    echo.innerHTML = '<span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">' + esc(tin.value) + '</span>';
     tout.appendChild(echo);
     if (v) runCmd(v, tout);
     tin.value = '';

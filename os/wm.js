@@ -1,4 +1,4 @@
-// 小灶 OS · 极简窗口管理器
+// Aunger OS · 极简窗口管理器
 (function () {
   var desktop = null;
   var zTop = 10;

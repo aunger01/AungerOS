@@ -1,4 +1,4 @@
-// 小灶 OS · 桌面图标：内容渲染 + 框选 + 拖拽 + Quick Look
+// Aunger OS · 桌面图标：内容渲染 + 框选 + 拖拽 + Quick Look
 (function () {
   var layer = document.querySelector('.desk-icons');
   var desk = document.querySelector('.desktop');

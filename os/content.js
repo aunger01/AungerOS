@@ -41,7 +41,7 @@
     danmaku: [
       "把 AI 用到真实工作里",
       "先跑通，再优化",
-      "不教大道理，只传实用技",
+      "分享与记录，都在其中",
       "从案例里学，最快",
       "把灵感做成作品",
       "看得懂，用得上",
@@ -71,8 +71,8 @@
       { title: "【速读】GPT-4o还能做什么?-职场图表篇", url: "https://vupyskvyxk.feishu.cn/wiki/ZHUEwlH9EiqscUkPNTCc7gxlnPb", source: "【3步搞定】丑PPT有救了！AI一键3D化效果碾压99%同事" },
       { title: "Lovart创作案例（50个）-人人都是设计师", url: "https://vupyskvyxk.feishu.cn/wiki/HCqwwudYFisftqkCIf0ccPdsnfh", source: "测评Lovart" },
       { title: "【速读】GPT-4o还能做什么?-职场图表篇", url: "https://vupyskvyxk.feishu.cn/wiki/ZHUEwlH9EiqscUkPNTCc7gxlnPb", source: "GPT4o生成图表" },
-      { title: "【速读】Deepseek做出全网最好看的PPT-🔥AI小灶", url: "https://vupyskvyxk.feishu.cn/wiki/H7rFwb8v6i3KB4kcVcBcm3bNn8d", source: "AI做PPT1" },
-      { title: "【速读】Deepseek做出全网最好看的PPT-🔥AI小灶", url: "https://vupyskvyxk.feishu.cn/wiki/H7rFwb8v6i3KB4kcVcBcm3bNn8d", source: "deepseek" },
+      { title: "【速读】Deepseek做出全网最好看的PPT-速读", url: "https://vupyskvyxk.feishu.cn/wiki/H7rFwb8v6i3KB4kcVcBcm3bNn8d", source: "AI做PPT1" },
+      { title: "【速读】Deepseek做出全网最好看的PPT-速读", url: "https://vupyskvyxk.feishu.cn/wiki/H7rFwb8v6i3KB4kcVcBcm3bNn8d", source: "deepseek" },
       { title: "【AI视频】去假指南，4招搞定影视感✨", url: "https://vupyskvyxk.feishu.cn/wiki/UWHjwdbaCiy4Y6kufsVcA3aFnmg", source: "千问APP-快乐小马模型" },
       { title: "【AI教程】Claude Fable 5 测评🔥", url: "https://vupyskvyxk.feishu.cn/wiki/PkKVwFoX1iSDSNkUVdYcvBfwnMe", source: "Claude Fable 5" }
     ]

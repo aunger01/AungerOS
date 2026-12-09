@@ -1,4 +1,4 @@
-// 小灶 OS · 应用内容（终端 / 访达列表 / Safari 起始页 / 通讯录暗色名片）
+// Aunger OS · 应用内容（终端 / 访达列表 / Safari 起始页 / 通讯录暗色名片）
 (function () {
   var CONTENT = window.XZContent || {};
   var BILI = 'https://space.bilibili.com/3537118131391269';
@@ -53,14 +53,14 @@
       '<p class="grp">标签</p>' +
       tagItems +
       '<p class="grp">位置</p>' +
-      '<span class="it"><span class="f-folder"></span>大师的AI小灶 共享盘</span>' +
+      '<span class="it"><span class="f-folder"></span>Aunger OS 共享盘</span>' +
       '<span class="it"><span class="f-folder"></span>飞书空间</span>' +
       '</nav>' +
       '<div class="finder-list">' +
       '<div class="fl-head"><span>名称</span><span>来源</span><span>大小</span><span>种类</span></div>' +
       rows +
       '</div></div>' +
-      '<div class="finder-crumbs">大师的AI小灶 共享盘 <span class="sep">›</span> 文稿 <span class="sep">›</span> <span class="here">教程文档</span></div>' +
+      '<div class="finder-crumbs">Aunger OS 共享盘 <span class="sep">›</span> 文稿 <span class="sep">›</span> <span class="here">教程文档</span></div>' +
       '<p class="finder-status"><span class="doc-count">' + DOCS.length + '</span> 个项目 · 来自飞书教程文档</p>';
   }
 
@@ -96,10 +96,10 @@
     return '<div class="web-pane" data-pane="' + key + '"' + (key === 'fable' ? '' : ' style="display:none"') + '>' +
       '<div class="cs-site' + c.cls + '">' +
       '<div class="cs-nav"><img src="os/icons/claude.svg" alt="" /><span class="wm">' + c.wm + '</span>' +
-      '<span class="x">×</span><span class="by">大师的AI小灶</span>' +
+      '<span class="x">×</span><span class="by">Aunger OS</span>' +
       '<span class="cs-pill">案例集</span></div>' +
       '<h1 class="cs-h">' + c.h + '</h1>' +
-      '<p class="cs-sub">' + c.cases.length + ' 个真实工程效果，来自小灶实测项目。</p>' +
+      '<p class="cs-sub">' + c.cases.length + ' 个真实工程效果，来自实测项目。</p>' +
       '<div class="cs-grid">' +
       c.cases.map(function (item, i) { return csCase(item, String(i + 1).padStart(2, '0')); }).join('') +
       '</div></div></div>';
@@ -150,26 +150,26 @@
       '<div class="ct-detail">' + cards +
       '<div class="ct-call-screen" hidden>' +
       '<div class="ct-call-orb"><span></span><span></span><img class="ct-call-avatar" src="os/avatars/dashi.jpg" alt="" /></div>' +
-      '<p class="ct-call-chip">小灶音频通话</p>' +
+      '<p class="ct-call-chip">音频通话</p>' +
       '<h3 class="ct-call-name">大师</h3>' +
       '<p class="ct-call-status">正在呼叫...</p>' +
       '<button class="ct-hang" type="button" aria-label="挂断"><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
       '</div></div></div>';
   }
 
-  /* ---------- 终端 · 关于小灶 ---------- */
+  /* ---------- 终端 · 关于 Aunger OS ---------- */
   function termHtml() {
     return '<div class="term-body">' +
       '<div class="term-out">' +
-      '<p class="ln"><span class="prompt">xiaozao@os</span> <span class="dim">~</span> $ <span class="cmd">xiaozao --about</span></p>' +
-      '<p class="term-logo">██ 大师的AI小灶 ██  v2026.06</p>' +
-      '<p class="ln">定位      <span class="hl">面向职场人群的 AI 实战内容品牌</span></p>' +
-      '<p class="ln">理念      我们不是理论派，而是实战派。</p>' +
-      '<p class="ln">          不教大道理，<span class="hl">只传实用技</span>。</p>' +
+      '<p class="ln"><span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">aunger --about</span></p>' +
+      '<p class="term-logo">██ Aunger OS ██  v2026.06</p>' +
+      '<p class="ln">定位      <span class="hl">Aunger 的个人主页</span></p>' +
+      '<p class="ln">理念      更多内容，欢迎探索。</p>' +
+      '<p class="ln">          分享与记录，<span class="hl">都在其中</span>。</p>' +
       '<p class="ln">&nbsp;</p>' +
       '<p class="ln"><span class="dim"># 输入 help 查看可用命令，回车执行。</span></p>' +
       '</div>' +
-      '<p class="ln term-inline"><span class="prompt">xiaozao@os</span>&nbsp;<span class="dim">~</span>&nbsp;$&nbsp;<input class="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></p>' +
+      '<p class="ln term-inline"><span class="prompt">aunger@os</span>&nbsp;<span class="dim">~</span>&nbsp;$&nbsp;<input class="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></p>' +
       '</div>';
   }
 
@@ -179,20 +179,20 @@
 
   var TERM_CMDS = {
     help: ['可用命令：', '  about     品牌定位与理念', '  stats     关键数据', '  roadmap   2026 关键目标', '  team      打开通讯录', '  docs      打开文档（访达）', '  cases     打开上线效果（Safari）', '  find      各平台入口', '  clear     清屏'],
-    about: ['定位      <span class="hl">面向职场人群的 AI 实战内容品牌</span>', '理念      我们不是理论派，而是实战派。不教大道理，<span class="hl">只传实用技</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 全网粉丝        50,000+', '<span class="ok">✓</span> 精选实战教程    10+', '<span class="ok">✓</span> 同步更新平台    5 个'],
-    roadmap: ['[1] 完整的「AI小灶」内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['B站     <a href="' + BILI + '" target="_blank" rel="noopener" class="hl">完整视频教程</a>', '微信     <a href="' + QUN + '" target="_blank" rel="noopener" class="hl">和我们一起开小灶</a>']
+    about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
+    stats: ['<span class="ok">✓</span> 我的主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
+    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
+    find: ['B站     <a href="' + BILI + '" target="_blank" rel="noopener" class="hl">完整视频教程</a>', '微信     <a href="' + QUN + '" target="_blank" rel="noopener" class="hl">关注我们</a>']
   };
 
   function termRun(v, out) {
-    var cmd = v.toLowerCase().replace(/^xiaozao\s+--?/, '');
+    var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
     var lines;
     if (cmd === 'clear') { out.innerHTML = ''; return; }
     if (cmd === 'team') { lines = ['正在打开 通讯录…']; setTimeout(function () { window.XZApps.open('team'); }, 250); }
     else if (cmd === 'docs') { lines = ['正在打开 访达…']; setTimeout(function () { window.XZApps.open('doc'); }, 250); }
     else if (cmd === 'cases') { lines = ['正在打开 Safari…']; setTimeout(function () { window.XZApps.open('fx'); }, 250); }
-    else if (/^sudo\b/.test(cmd)) { lines = ['权限不足：灶台只有大师能动。']; }
+    else if (/^sudo\b/.test(cmd)) { lines = ['权限不足：需要管理员权限。']; }
     else if (TERM_CMDS[cmd]) { lines = TERM_CMDS[cmd]; }
     else { lines = ['zsh: command not found: ' + termEsc(v) + '<span class="dim">（试试 help）</span>']; }
     lines.forEach(function (l) {
@@ -204,11 +204,11 @@
   }
 
   var APPS = {
-    term: { title: 'xiaozao —— -zsh —— 80×24', klass: 'app-term', width: 600, height: 420, html: termHtml() },
+    term: { title: 'aunger —— -zsh —— 80×24', klass: 'app-term', width: 600, height: 420, html: termHtml() },
     doc:  { title: '文档', klass: 'app-finder', width: 780, height: 500, html: finderHtml(), barHtml: finderBar },
     fx:   { title: '上线效果', klass: 'app-web', width: 980, height: 680, html: browserHtml(), barHtml: webBar },
     team: { title: '通讯录', klass: 'app-ct', width: 680, height: 640, html: contactsHtml(), barHtml: ctBar },
-    qrwx: { title: '微信 · 扫码进群', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/wechat.png" alt="微信群二维码" /><p>手机微信扫一扫，进群开小灶</p></div>' },
+    qrwx: { title: '微信 · 扫码进群', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/wechat.png" alt="微信群二维码" /><p>手机微信扫一扫，进群交流</p></div>' },
     qrsph: { title: '视频号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/shipinhao.png" alt="视频号二维码" /><p>微信扫一扫，关注视频号</p></div>' }
   };
 
@@ -225,7 +225,7 @@
         var v = inp.value.trim();
         var echo = document.createElement('p');
         echo.className = 'ln';
-        echo.innerHTML = '<span class="prompt">xiaozao@os</span> <span class="dim">~</span> $ <span class="cmd">' + termEsc(inp.value) + '</span>';
+        echo.innerHTML = '<span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">' + termEsc(inp.value) + '</span>';
         out.appendChild(echo);
         if (v) termRun(v, out);
         inp.value = '';
