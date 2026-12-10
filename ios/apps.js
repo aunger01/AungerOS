@@ -1,7 +1,6 @@
 // Aunger OS · iOS 端 App 视图与导航
 (function () {
   var CONTENT = window.XZContent || {};
-  var BILI = 'https://space.bilibili.com/3537118131391269';
   var CALL_DIALING = 'os/media/call-dialing.m4a?v=20260612';
   var CALL_CONNECTED = 'os/media/call-connected.m4a?v=20260612';
   var CALL_DIALING_MS = 7660;
@@ -29,10 +28,7 @@
     })()
   };
 
-  var VIDEOS = (CONTENT.videos && CONTENT.videos.length) ? CONTENT.videos : [
-    { title: 'Claude design 可交互 PPT', url: BILI, cover: '', platform: 'B站' },
-    { title: '三招去除图片 AI 味', url: BILI, cover: '', platform: 'B站' }
-  ];
+  var VIDEOS = (CONTENT.videos && CONTENT.videos.length) ? CONTENT.videos : [];
   var DOCS = (CONTENT.docs && CONTENT.docs.length) ? CONTENT.docs : [
     { title: 'Claude Design 可交互 PPT 实操手册', url: '#', source: '飞书' },
     { title: '三招去除图片 AI 味 操作清单', url: '#', source: '飞书' }
@@ -491,7 +487,9 @@
     about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
     stats: ['<span class="ok">✓</span> 我的主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
     roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['B站   <a class="hl" href="' + BILI + '" target="_blank" rel="noopener">完整视频教程</a>', '公众号 <a class="hl" href="https://l1n2.com" target="_blank" rel="noopener">主页底部扫码关注</a>']
+    find: ['公众号 <a class="hl" href="https://l1n2.com" target="_blank" rel="noopener">主页底部扫码关注</a>',
+           '导航站 <a class="hl" href="https://nav.l1n2.com" target="_blank" rel="noopener">nav.l1n2.com</a>  安杰导航',
+           '博客   <a class="hl" href="https://blog.l1n2.com/timeline" target="_blank" rel="noopener">blog.l1n2.com</a>  记录与分享']
   };
   function runCmd(v, out) {
     var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
