@@ -11,18 +11,18 @@
   "theme_color": "#1c1c1e",
   "icons": [
     {
-      "src": "/apple-touch-icon.png",
+      "src": "/apple-touch-icon.png?v=20261210-2",
       "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "/os/icons/aunger-192.png",
+      "src": "/os/icons/aunger-192.png?v=20261210-2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/os/icons/aunger-512.png",
+      "src": "/os/icons/aunger-512.png?v=20261210-2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
