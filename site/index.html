@@ -23,6 +23,20 @@
             return window.location = url;
         }
 
+        // 仿 Safari 内嵌时，点工具卡片改为请外层开新标签页；独立访问时仍走 target=_blank
+        function osOpen(el, ev) {
+            if (window.self === window.top) return true; // 独立打开：交给默认 <a> 行为
+            ev.preventDefault();
+            var url = el.getAttribute('data-tb-url');
+            var title = el.getAttribute('data-tb-title') || el.textContent.trim();
+            try {
+                window.parent.postMessage({ __aungerTab: 1, url: url, title: title }, '*');
+            } catch (e) {
+                window.location.href = url;
+            }
+            return false;
+        }
+
         async function copyBtn() {
             const text = 'https://L1N2.com';
             try {
@@ -128,6 +142,18 @@
                             <div class="top-line nomp"></div>
                             <div class="row">
                                 <div class="text">
+                                    <p class="p1">📡 IP 检测工具箱 <span class="p1span">SafeIP</span></p>
+                                </div>
+                                <a href="/safeip/" target="_blank"
+                                   class="btn-down" onclick="return osOpen(this, event)"
+                                   data-tb-url="/safeip/" data-tb-title="IP 检测">
+                                    点击进入
+                                </a>
+                            </div>
+
+                            <div class="top-line nomp"></div>
+                            <div class="row">
+                                <div class="text">
                                     <p class="p1">🤌 掌中诀-九宫小六壬</p>
                                 </div>
                                 <a href="https://dao.l1n2.com" target="_blank" rel="noopener"
@@ -142,7 +168,8 @@
                                     <p class="p1">🧠 SBTI 测试</p>
                                 </div>
                                 <a href="https://10000101.xyz/SBTI/" target="_blank" rel="noopener"
-                                   class="btn-down">
+                                   class="btn-down" onclick="return osOpen(this, event)"
+                                   data-tb-url="/tools/sbti/" data-tb-title="SBTI 测试">
                                     点击进入
                                 </a>
                             </div>
@@ -153,7 +180,8 @@
                                     <p class="p1">💳 Apple Pay卡面设计工具</p>
                                 </div>
                                 <a href="https://10000101.xyz/aircard/" target="_blank" rel="noopener"
-                                   class="btn-down">
+                                   class="btn-down" onclick="return osOpen(this, event)"
+                                   data-tb-url="/tools/aircard/" data-tb-title="卡面工坊">
                                     点击进入
                                 </a>
                             </div>
@@ -174,7 +202,9 @@
                                 <div class="text">
                                     <p class="p1">🔍 你不会百度吗？</p>
                                 </div>
-                                <a href="https://l1n2.com/app/help" target="_blank" class="btn-down">
+                                <a href="https://l1n2.com/app/help" target="_blank" class="btn-down"
+                                   onclick="return osOpen(this, event)"
+                                   data-tb-url="/tools/help/" data-tb-title="你不会百度吗">
                                     点击进入
                                 </a>
                             </div>

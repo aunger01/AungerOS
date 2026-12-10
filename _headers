@@ -51,3 +51,25 @@
 
 /safeip/assets/*
   Cache-Control: public, max-age=604800
+
+# 工具站（SBTI / 卡面 / 你不会百度吗）：同源内嵌单页，HTML 即时校验、资源长缓存
+/tools/sbti/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/tools/aircard/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/tools/help/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/tools/help/js/*
+  Cache-Control: public, max-age=604800
+
+/tools/help/Baidu/*
+  Cache-Control: public, max-age=604800
+
+/tools/help/Bing/*
+  Cache-Control: public, max-age=604800
+
+/tools/help/Google/*
+  Cache-Control: public, max-age=604800

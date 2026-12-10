@@ -383,7 +383,7 @@
   var IP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.3-2.9 7.9-7 9.4-4.1-1.5-7-5.1-7-9.4V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/></svg>';
   var FX_ORDER = ['site', 'fable', 'design', 'ip'];
   var FX_PAGES = {
-    site:   { name: '我的主页', icon: 'os/icons/aunger-48.png', src: '/site/' },
+    site:   { name: '安杰主页', icon: 'os/icons/aunger-48.png', src: '/site/' },
     fable:  { name: 'Claude Fable', icon: 'os/icons/claude.svg' },
     design: { name: 'Claude Design', icon: 'os/icons/claude.svg' },
     ip:     { name: 'IP检测', icon: '', src: '/safeip/' }
@@ -434,6 +434,31 @@
     });
     fxSheet(false);
   }
+  /* 主页 iframe 内点工具卡片 → 在仿 Safari 里动态开一个标签页（同案例体验） */
+  var fxToolSeq = 0;
+  function fxOpenTool(url, title) {
+    var scr = document.getElementById('scr-fx');
+    if (!scr) return;
+    var key = null;
+    FX_ORDER.forEach(function (k) {
+      if (!key && FX_PAGES[k] && FX_PAGES[k].src === url) key = k; // 同一地址复用标签
+    });
+    if (!key) {
+      key = 'tool' + (++fxToolSeq);
+      FX_PAGES[key] = { name: title || '工具', icon: '', src: url };
+      FX_ORDER.push(key);
+      var body = scr.querySelector('.fx-body');
+      var pane = document.createElement('div');
+      pane.className = 'fx-page';
+      pane.setAttribute('data-page', key);
+      if (body) body.appendChild(pane);
+      var sh = scr.querySelector('.fx-sheet');
+      if (sh) sh.innerHTML = fxSheetHtml(); // 标签面板同步补一项
+      var cnt = scr.querySelector('.fx-count');
+      if (cnt) cnt.textContent = FX_ORDER.length; // 右下角计数同步
+    }
+    fxGo(key);
+  }
   function fxSheet(open) {
     var scr = document.getElementById('scr-fx');
     if (!scr) return;
@@ -458,7 +483,7 @@
       '</div>' +
       '<div class="fx-bar">' +
       '<button class="fx-arrow" data-fxnav="prev" type="button" aria-label="上一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
-      '<button class="fx-pill" data-fxsheet type="button"><img class="fx-fav" src="os/icons/aunger-48.png" alt="" /><span class="fx-name">我的主页</span></button>' +
+      '<button class="fx-pill" data-fxsheet type="button"><img class="fx-fav" src="os/icons/aunger-48.png" alt="" /><span class="fx-name">安杰主页</span></button>' +
       '<button class="fx-arrow" data-fxnav="next" type="button" aria-label="下一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
       '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">' + FX_ORDER.length + '</button>' +
       '</div>' +
@@ -485,7 +510,7 @@
   var CMDS = {
     help: ['可用命令：', '  about    品牌定位与理念', '  stats    关键数据', '  roadmap  2026 关键目标', '  find     各平台入口', '  clear    清屏'],
     about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 我的主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
+    stats: ['<span class="ok">✓</span> 安杰主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
     roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
     find: ['公众号 <a class="hl" href="https://l1n2.com" target="_blank" rel="noopener">主页底部扫码关注</a>',
            '导航站 <a class="hl" href="https://nav.l1n2.com" target="_blank" rel="noopener">nav.l1n2.com</a>  安杰导航',
@@ -761,6 +786,18 @@
       fxSheet();
       return;
     }
+  });
+
+  // 主页 iframe 内点工具卡片：在仿 Safari 里开新标签页（同源 + 路径白名单校验）
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin) return;
+    var d = e.data;
+    if (!d || d.__aungerTab !== 1 || typeof d.url !== 'string') return;
+    if (!/^\/tools\/|^\/safeip\//.test(d.url)) return;
+    openScr('scr-fx');
+    // IP 检测复用既有「IP检测」标签，不重复开同名页
+    if (/^\/safeip\//.test(d.url)) { fxGo('ip'); return; }
+    fxOpenTool(d.url, d.title || '工具');
   });
 
   // 终端输入

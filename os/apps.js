@@ -297,14 +297,14 @@
   function browserHtml() {
     return '<div class="web-tabbar">' +
       '<div class="web-tabs-scroll">' +
-      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" />我的主页</button>' +
+      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" />安杰主页</button>' +
       '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Fable</button>' +
       '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Design</button>' +
       '</div>' +
       '<button class="web-tab web-tab-pin" data-tab="ip" type="button" title="IP 检测 · 出口 IP 与分流状态">' + IP_ICON + 'IP检测</button>' +
       '</div>' +
       '<div class="web-page">' +
-      lazyPane('site', '/site/', true, '我的主页') +
+      lazyPane('site', '/site/', true, '安杰主页') +
       lazyPane('ip', '/safeip/', false, 'IP 检测') +
       csSite('fable') + csSite('design') + '</div>';
   }
@@ -377,7 +377,7 @@
   var TERM_CMDS = {
     help: ['可用命令：', '  about     品牌定位与理念', '  stats     关键数据', '  roadmap   正在做的事', '  team      打开通讯录', '  docs      打开文档（访达）', '  cases     打开上线效果（Safari）', '  find      各平台入口', '  clear     清屏'],
     about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 我的主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
+    stats: ['<span class="ok">✓</span> 安杰主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
     roadmap: ['[1] 内容与作品 — 案例、教程、工具持续上新', '[2] 记录与分享 — 博客与站点收藏同步维护'],
     find: ['公众号   <a href="https://l1n2.com" target="_blank" rel="noopener" class="hl">主页底部扫码关注</a>',
            '导航站   <a href="https://nav.l1n2.com" target="_blank" rel="noopener" class="hl">nav.l1n2.com</a>   安杰导航',
@@ -643,38 +643,56 @@
         urlInput.addEventListener('click', function () { urlInput.select(); });
         urlInput.addEventListener('focus', function () { urlInput.select(); });
       }
+      function openPreview(url, title, origin) {
+        var tab = [].slice.call(tabbar.querySelectorAll('[data-preview-url]')).find(function (x) {
+          return x.getAttribute('data-preview-url') === url;
+        });
+        if (!tab) {
+          tab = document.createElement('button');
+          tab.className = 'web-tab preview-tab';
+          tab.type = 'button';
+          tab.setAttribute('data-preview-url', url);
+          if (origin) tab.setAttribute('data-origin-fx', origin);
+          tab.innerHTML = '<span class="tab-title">' + escHtml(title) + '</span>' +
+            '<span class="tab-copy" role="button" aria-label="复制链接" title="复制链接">⧉</span>' +
+            '<span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span>';
+          tabScroll.appendChild(tab);
+          var pane = document.createElement('div');
+          pane.className = 'web-pane preview-pane';
+          pane.setAttribute('data-preview-url', url);
+          pane.style.display = 'none';
+          pane.innerHTML = '<iframe class="case-preview" src="' + escAttr(url) + '" title="' + escAttr(title) + '"></iframe>';
+          page.appendChild(pane);
+        }
+        activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === url; }, url);
+        tabScroll.scrollLeft = tab.offsetLeft;
+      }
       el.querySelectorAll('.cs-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
           e.preventDefault();
           var url = card.getAttribute('href');
           var title = card.getAttribute('data-case-title') || card.textContent.trim();
-          var tab = [].slice.call(tabbar.querySelectorAll('[data-preview-url]')).find(function (x) {
-            return x.getAttribute('data-preview-url') === url;
-          });
-          if (!tab) {
-            var originPane = card.closest('.web-pane');
-            var origin = originPane && originPane.getAttribute('data-pane');
-            tab = document.createElement('button');
-            tab.className = 'web-tab preview-tab';
-            tab.type = 'button';
-            tab.setAttribute('data-preview-url', url);
-            if (origin) tab.setAttribute('data-origin-fx', origin);
-            tab.innerHTML = '<span class="tab-title">' + escHtml(title) + '</span>' +
-              '<span class="tab-copy" role="button" aria-label="复制链接" title="复制链接">⧉</span>' +
-              '<span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span>';
-            tabScroll.appendChild(tab);
-            var pane = document.createElement('div');
-            pane.className = 'web-pane preview-pane';
-            pane.setAttribute('data-preview-url', url);
-            pane.style.display = 'none';
-            pane.innerHTML = '<iframe class="case-preview" src="' + escAttr(url) + '" title="' + escAttr(title) + '"></iframe>';
-            page.appendChild(pane);
-          }
-          activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === url; }, url);
-          tabScroll.scrollLeft = tab.offsetLeft;
+          var originPane = card.closest('.web-pane');
+          var origin = originPane && originPane.getAttribute('data-pane');
+          openPreview(url, title, origin);
         });
       });
-      // 默认停在「我的主页」，等窗口动画落定再挂 iframe，避免抢首帧
+      // 主页 iframe 内点工具卡片：请外层开新标签（同源校验，防止外部滥用）
+      function onToolMsg(e) {
+        if (e.origin !== location.origin) return;
+        var d = e.data;
+        if (!d || d.__aungerTab !== 1 || typeof d.url !== 'string') return;
+        if (!/^\/tools\/|^\/safeip\//.test(d.url)) return; // 仅放行本站工具路径
+        // IP 检测复用右下角既有的「IP检测」标签，不重复开同名页
+        if (/^\/safeip\//.test(d.url)) {
+          var ipTab = el.querySelector('.web-tab[data-tab="ip"]');
+          if (ipTab) { switchTab(ipTab); return; }
+        }
+        var siteTab = el.querySelector('.web-tab[data-tab="site"]');
+        openPreview(d.url, d.title || '工具', siteTab ? siteTab.getAttribute('data-tab') : '');
+      }
+      window.addEventListener('message', onToolMsg);
+      // 默认停在「安杰主页」，等窗口动画落定再挂 iframe，避免抢首帧
       var homeTab = el.querySelector('.web-tab[data-tab="site"]');
       if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
     }
