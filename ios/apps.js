@@ -442,7 +442,8 @@
 
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
-  screens.innerHTML = videosScr() + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
+  // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
@@ -557,6 +558,14 @@
     el.style.setProperty('--launch-radius', Math.min(28, Math.max(18, r.width * 0.24)) + 'px');
   }
   function openScr(id, origin) {
+    if (id === 'scr-videos') {
+      var vs = document.getElementById(id);
+      if (vs && !vs.querySelector('.glist')) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = videosScr();
+        vs.parentNode.replaceChild(tmp.firstChild, vs);
+      }
+    }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;
     var top = stack[stack.length - 1];
