@@ -1,0 +1,427 @@
+# Aunger OS 维护手册
+
+> **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
+> **最后核对**：2026-12-10（commit `dae689f`）。规则若与代码不符，以代码为准，并回头修正本文。
+
+---
+
+## 0. 60 秒速览
+
+| 问题 | 答案 |
+|---|---|
+| 是什么 | 纯静态「浏览器里的个人桌面」：仿 macOS 电脑版 + 仿 iOS 手机版，内置访达、Safari、终端、通讯录 |
+| 代码在哪 | GitHub `aunger01/new-os`（fork 自 `chuspeeism/xiaozao-os`），分支 `main` |
+| 线上在哪 | 主：`https://os.l1n2.com`（Cloudflare Pages，项目名 `new-os`）；备：`https://10000101.xyz/new-os/` |
+| 怎么发布 | **没有构建**。`git push` 到 `main`，CF Pages 自动部署，1–3 分钟生效 |
+| 改动五步 | ① 本地起服务 ② 改文件 ③ **bump `?v=`** ④ commit + push ⑤ 线上复验 |
+| 最容易踩的坑 | 忘 bump 版本号（访客读旧缓存）、`_headers` 规则叠加、把「部署未完成」误判成 404 |
+
+---
+
+## 1. 坐标
+
+| 项 | 值 |
+|---|---|
+| 仓库 | `https://github.com/aunger01/new-os`（`main`） |
+| 主站 | `https://os.l1n2.com` — CF Pages 项目 `new-os`，子域 `new-os-9kd.pages.dev` |
+| 备用站 | `https://10000101.xyz/new-os/` — GitHub Pages 经 CF 反代，**保留不动** |
+| 对外入口 | `https://l1n2.com/os` → 跳 `os.l1n2.com`（写在主页仓库 `aunger01/webpage` 的 `os/index.html`） |
+| 本机工作副本 | AI 工作区下的 `new-os-inspect/`（**非唯一**，任何 clone 都能改） |
+| 关联数据源 | NavSphere 导航站 `navigation.json`；本机「站点草稿」目录 |
+| 长期记忆正本 | 本机 `WorkBuddy/.workbuddy/memory/details/AungerOS.md`（不进仓库） |
+
+---
+
+## 2. 铁律
+
+1. **纯静态，无构建**——别引入 npm / 打包器，`main` 分支根目录就是站点根。
+2. **数据与渲染分离**——`os/collections.js` 是数据层，由 `scripts/gen_collections.py` 生成，**不手改**；改数据改生成器或不传参重跑。
+3. **改 JS/CSS 必 bump `?v=`**——路径里带版本号，不改就吃 7 天缓存，改版等于没上。
+4. **`_headers` 不许同层重叠**——规则是**叠加**不是覆盖，同路径多规则会产出 `max-age=604800, max-age=0` 双值而失效（详见 §12.2）。
+5. **导航站数据只读**——访达的站点来自 NavSphere，但 NavSphere 本身禁止直接改源码，改动一律走 GitHub Issue。访达侧要剔除的类目，加进生成器 `SKIP_CATS`。
+6. **先本地验、再 push；push 后必线上复验**——本地通过不等于线上通过（Functions、缓存头、MIME 只在线上生效）。
+7. **隐私**——仓库公开：不写令牌、不写后台地址、不开第三方埋点（`analytics.js` / `presence.js` 默认关闭）。
+
+---
+
+## 3. 目录地图
+
+```
+index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
+desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
+mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
+manifest.json           PWA manifest（icons 用 *-v2.png）
+apple-touch-icon*.png   添加到主屏幕图标（**无 alpha**，见 §11）
+os/                     电脑版脚本、样式、素材
+  wm.js                 窗口管理（拖拽/缩放/最小化/层级）
+  apps.js               应用注册表 + 各 App 渲染 + 访达 + Safari 标签
+  desk.js               桌面图标、框选、Quick Look
+  collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
+  content.js            视频、文档等文案数据
+  cases.js              案例列表（标题/链接/来源）
+  case-sites/           案例页面本体（目录名带 `大师-`/`文奎-` 前缀，改名需同步 cases.js）
+  appstyles.css os.css  样式
+  icons/ avatars/ qrs/ covers/ media/   素材
+  analytics.js presence.js              埋点/多人光标（默认关）
+ios/apps.js             手机版全部逻辑（文件 App、仿 Safari、通讯录、标签面板）
+site/                   安杰主页（单页版，供 Safari 内嵌；也可独立访问）
+safeip/                 IP 检测工具箱（同源子目录，自带严格 CSP）
+tools/                  内嵌小工具站（sbti / aircard / help）—— 见 §10
+functions/index.js      CF Pages Functions：根路径按 UA 200 直出 /mobile 或 /desktop
+_headers                CF Pages 缓存头与 MIME
+scripts/gen_collections.py              访达数据生成器
+小灶 OS · 电脑版/手机版.html            旧链接跳转壳（location.replace + noindex）
+```
+
+**双端分工**：桌面逻辑几乎全在 `os/apps.js`；手机版**不复用**它，独立写在 `ios/apps.js`。同一个功能通常要在两处各改一次。
+
+---
+
+## 4. 发布流程
+
+### 4.1 本地起服务
+
+```bash
+python -m http.server 8000        # 仓库根目录执行
+# 打开 http://127.0.0.1:8000/desktop.html 或 /mobile.html
+```
+
+注意：本地**没有** Functions，`/` 会走 `index.html` 的 JS 分流；`/desktop.html` 本地是 200（线上是 308 → `/desktop`）。
+
+### 4.2 改 → bump → 提交
+
+```bash
+# 1) 改文件
+# 2) bump 版本号（见 §5 对照表）
+# 3) 提交
+git add -A
+git commit -m "一句话说明改了什么"
+git push origin main
+```
+
+凭据：本机 AI 用工作区「GitHub 令牌」目录里的细粒度 token，走
+`git -c credential.helper= push https://x-access-token:<TOKEN>@github.com/aunger01/new-os.git main`，
+输出重定向到文件后再脱敏打印，**不要把 token 打屏**。
+
+### 4.3 等部署
+
+CF Pages 监听 `main`，push 后 1–3 分钟构建。**刚 push 完立刻 curl 很可能还是旧站或软 404**，别急着判定失败（§12.3）。
+
+### 4.4 线上复验（最小集）
+
+```bash
+curl -sS -o /dev/null -w "%{http_code} %{size_download}\n" https://os.l1n2.com/          # 期望 200
+curl -sSI https://os.l1n2.com/manifest.json | grep -i content-type                       # application/manifest+json
+curl -sS https://os.l1n2.com/desktop.html | grep -o 'apps\.js?v=[0-9-]*'                 # 版本号是否已更新
+curl -sS -H 'Accept-Encoding: identity' https://os.l1n2.com/tools/sbti/ | head -c 120    # 内嵌页真内容
+```
+
+### 4.5 回滚
+
+```bash
+git revert <bad-commit> && git push origin main    # 推荐：留痕可追
+# 或 git reset --hard <good-commit> && git push --force-with-lease origin main
+```
+回滚后同样要复验；若回滚涉及数据，记得同步确认 `collections.js` 计数。
+
+---
+
+## 5. 版本号与缓存
+
+### 5.1 版本号对照表（改哪个文件 bump 哪个）
+
+| 改动文件 | 需要 bump 的位置 |
+|---|---|
+| `os/apps.js` | `desktop.html` 里 `apps.js?v=` |
+| `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
+| `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
+| `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
+| `os/wm.js` / `os/desk.js` / 样式 | 两页（或桌面页）对应 `?v=` |
+| `site/` 内的 css/js | `site/index.html` 里引用处 |
+| `_headers` / `functions/` | 不需要（服务端，随部署生效） |
+
+命名约定：`?v=YYYYMMDD-N`，同日多次改动递增末位。
+
+### 5.2 `_headers` 写法
+
+```nginx
+/*                                        # 通配只放「所有路径都要」的头
+  X-Content-Type-Options: nosniff
+
+/os/*                                     # 静态资源：长缓存
+  Cache-Control: public, max-age=604800
+
+/os/apps.js                               # 具体文件：按需覆盖
+  Cache-Control: public, max-age=0, must-revalidate
+```
+
+**规则是叠加的**。同一路径被 `/*` 和 `/os/*` 同时命中时，若两条都写了 `Cache-Control`，响应会是两个值并列，浏览器取第一个 → 想覆盖反而失效。所以要覆盖就写**精确路径**，并确认没有第二条也命中它。
+
+CF Pages 对 HTML 默认就发 `public, max-age=0, must-revalidate`，所以给页面加这条通常只是显式化。
+
+### 5.3 MIME
+
+`manifest.json` 必须是 `application/manifest+json`，靠 `_headers` 兜：
+```nginx
+/manifest.json
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=0, must-revalidate
+```
+写成 `application/json` 时 iOS 会忽略 manifest。
+
+---
+
+## 6. 数据层：访达（私藏好站 / 下载合辑）
+
+### 6.1 两个数据源
+
+| 段 | 来源 | 当前规模 |
+|---|---|---|
+| `sites` 私藏好站 | NavSphere `navigation.json` 全量叶子（按一级类目/子分类归位） | 942 条 / 11 分类 |
+| `drives` 下载合辑 | 本机「站点草稿/收藏站点-网盘与下载链接汇总.md」，一条多链拆多行 | 142 条 / 9 类 |
+
+### 6.2 生成器
+
+```bash
+# 方式一：显式传路径
+python scripts/gen_collections.py \
+  --nav /path/to/navigation.json \
+  --pan "/path/to/收藏站点-网盘与下载链接汇总.md" \
+  --out os/collections.js
+
+# 方式二：给工作区根，脚本自动拼默认相对路径
+AUNGER_OS_WORKSPACE=~/WorkBuddy python scripts/gen_collections.py
+```
+
+**生成后必做**：
+
+```bash
+git diff --stat os/collections.js          # 只应看到预期的行数变化
+# 且计数守恒：总数 = sites + drives + docs + videos
+```
+
+若出现大量非预期增删 → 输入快照漂移（导航站已更新），先确认要不要全量同步，再单独提交。
+
+### 6.3 黑名单 `SKIP_CATS`
+
+`scripts/gen_collections.py` 顶部：
+
+```python
+SKIP_CATS = {'常用推荐'}
+```
+
+导航站顶部的「常用推荐」是快捷入口（安杰主页 / 聚合网盘搜索 / 天气预报），在访达里与「位置」重复、无导航价值，**2026-12-10 起不收录**。只影响仿访达，导航站照旧。
+
+### 6.4 长期约定（两条，跨会话生效）
+
+1. **导航站更新 → 顺路同步访达私藏好站**。凡动 NavSphere 站点数据，收尾必查仿访达是否要重跑。
+2. **站点草稿里的网盘/云盘链接 → 同步进「下载合辑」**。这类链接不入导航站（投稿红线：网盘分享不收录），但进 `drives` 段。
+
+两条的共同点：访达与导航站数据重复，只更新一头就会失真。
+
+### 6.5 数据结构
+
+```js
+window.XZCollections = {
+  cats: ["智能AI", ...],                       // 标签区顺序（有站点才留）
+  sites: [{ title, url, source, cat, sub }],   // source 形如 "智能AI · 国内大模型"
+  drives: [{ title, cat, links:[{ch,url,code}], note }],
+  driveCats: ["AI 工具", ...]                  // 下载合辑的 9 个类
+};
+```
+
+访达树由 `apps.js` 的 `buildDocs()` / `TREE` 现算：`cat` 为一级、`sub` 为二级、无 `sub` 直接挂类目下。手机端同理（`SITE_TREE`）。
+
+---
+
+## 7. 桌面版（`os/apps.js`）
+
+### 7.1 应用注册表
+
+```js
+var APPS = {
+  term: { title, klass, width, height, html: termHtml() },
+  doc:  { title:'文档', klass:'app-finder', html: finderHtml(), barHtml: finderBar },
+  fx:   { title:'上线效果', klass:'app-web', html: browserHtml(), barHtml: webBar },
+  ...
+};
+```
+
+新增 App：① 往 `APPS` 加一项（`html()` 返回窗口内容）② `wire(id, el)` 里加分支绑事件 ③ `desktop.html` 的 Dock 加 `<button class="dock-item" data-app="新id" onclick="XZApps.open('新id')">`。
+
+### 7.2 访达
+
+- `buildDocs()`：把 `sites` + `drives` + `content.videos` + `content.docs` 合成统一列表（内部字段 `tag` / `sub`）。
+- `TREE`：一级类目 → 子分类 → 站点；`DOC_PLACES = ['下载合辑','教程文档','教程视频']` 三个不进树，放「位置」。
+- 渲染：`headFor()` 表头、`rowDir()` 文件夹行、`rowSite()` 站点行、`dvHtml()` 下载详情页。
+- 计数：`treeCount(cat)`；状态栏 `doc-count` = 标签数 + 位置数。
+
+### 7.3 终端命令
+
+`TERM_CMDS` 里一段一个命令（`help/about/stats/roadmap/team/docs/cases/find/sudo`），返回字符串数组，可含 `<span class="hl">`。**「已上线」等文案是原站内容，非 AI 添加，勿擅自删**。
+
+### 7.4 案例（Safari 里的「上线效果」）
+
+`os/cases.js` 提供列表，`os/case-sites/` 存页面本体。点卡片 → `openPreview()` 动态建标签 + iframe。案例目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
+
+---
+
+## 8. 手机版（`ios/apps.js`）
+
+- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team` 等）切换 `.scr`。
+- **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
+- **仿 Safari**：`FX_PAGES` 存放页定义，`FX_ORDER` 存放顺序，`fxGo(key)` 切页**并懒建 iframe**：
+
+```js
+if (cfg.src && pane && !pane.querySelector('iframe')) { /* 首次进入才创建 iframe */ }
+```
+
+- `fxSheetHtml()` 渲染标签面板（`标签页 · N`），`fx-count` 是右下角计数——**动态加标签时必须同时更新面板与计数**，否则数字不涨。
+- `fxOpenTool(url, title)`：按 URL 去重，重复则复用；新标签 key 形如 `tool1`、`tool2`。
+
+---
+
+## 9. 仿 Safari 开标签协议
+
+### 9.1 两种标签
+
+| 类型 | 来源 | 说明 |
+|---|---|---|
+| 固定标签 | `lazyPane()` 写在 `browserHtml()` 里 | 安杰主页 `/site/`、IP 检测 `/safeip/`（右侧钉住）+ 两个 Claude 案例位 |
+| 动态标签 | `openPreview(url, title, origin)` | 点案例卡、点主页工具卡都会开；带 `×` 关闭 |
+
+`lazyPane()` 只输出空 div + `data-src`，**窗口动画落定后**才挂 iframe，避免抢首帧。
+
+### 9.2 主页 → 外层 开标签（postMessage）
+
+`site/index.html` 的卡片：
+
+```html
+<a href="https://10000101.xyz/SBTI/" target="_blank" rel="noopener"
+   class="btn-down" onclick="return osOpen(this, event)"
+   data-tb-url="/tools/sbti/" data-tb-title="SBTI 测试">点击进入</a>
+```
+
+- `href` 保留**真外链**：独立访问 `/site/` 时 `window.self === window.top`，`osOpen` 直接返回 `true`，走默认新标签；
+- 被内嵌时 `preventDefault()` 并发消息：
+
+```js
+window.parent.postMessage({ __aungerTab: 1, url: '/tools/sbti/', title: 'SBTI 测试' }, '*');
+```
+
+外层接收（`os/apps.js`，窗口初始化时注册）：
+
+```js
+function onToolMsg(e) {
+  if (e.origin !== location.origin) return;                       // 同源校验
+  var d = e.data;
+  if (!d || d.__aungerTab !== 1 || typeof d.url !== 'string') return;
+  if (!/^\/tools\/|^\/safeip\//.test(d.url)) return;              // 路径白名单
+  if (/^\/safeip\//.test(d.url)) { /* 复用已钉住的「IP检测」标签 */ return; }
+  openPreview(d.url, d.title || '工具', 'site');
+}
+window.addEventListener('message', onToolMsg);
+```
+
+要点：**同源 + 路径白名单 + URL 去重**三件套，缺一个就可能被外部页面利用或开出重复标签。
+
+---
+
+## 10. 新增一个内嵌工具（照抄这六步）
+
+以 `/tools/xxx/` 为例：
+
+1. **放源码**：`tools/xxx/index.html`（能单文件就单文件；带资源的按原相对结构放，`../js/` 之类相对路径天然成立）。
+2. **加缓存头**（`_headers`）：
+   ```nginx
+   /tools/xxx/index.html
+     Cache-Control: public, max-age=0, must-revalidate
+   ```
+   若含大量静态资源，再为资源目录单独加 `max-age=604800`（**别用 `/tools/*` 通配一锅端**）。
+3. **主页加卡片**（`site/index.html`）：按 §9.2 写法，`href` 填真外链，`data-tb-url="/tools/xxx/"`。
+4. **向外层发消息**：卡片必须带 `onclick="return osOpen(this, event)"`，函数已内置，不用重复写。
+5. **确认白名单**：`os/apps.js` 的 `onToolMsg` 已放行 `^/tools/`，无需改动。
+6. **bump**：`desktop.html` / `mobile.html` 的 `apps.js?v=` 各加一档（改了 `site/index.html` 也要 bump `/site/` 内引用的静态资源版本号）。
+
+验收：桌面点卡片应**新开一个带 × 的标签**且内容真实加载；手机点卡片应新增标签、面板与计数同步 +1；连点三次只应开一个（去重）。
+
+> 反例：导航站 `nav.l1n2.com` 不能这样内嵌——它返回 `X-Frame-Options: DENY`，iframe 直接被拒。此类站点保持 `target="_blank"` 外链。
+
+---
+
+## 11. iOS「添加到主屏幕」图标（三重硬要求）
+
+历史上反复失败三轮，最终结论：
+
+1. **PNG 不能有 alpha 透明通道**。带透明的图标 iOS 静默忽略、回退成首字母占位图，不报错。
+2. **图标 URL 不能带 query**（`?v=` 也不行）。换图请**改文件名**（现有 `*-v2.png` 就是这么来的）。
+3. **入口 URL 必须 200**。iOS 16.4+ 禁止 `start_url` / 入口重定向；根路径曾 302 到 `/desktop`，导致抓取阶段就放弃。
+
+配套：
+
+- `functions/index.js` 用 `env.ASSETS.fetch()` 取目标页正文后 **200 直出**，异常才 `Response.redirect(...,302)` 兜底；
+- `manifest.json` 的 icons 全部指向 `os/icons/aunger-{192,512}-v2.png`，MIME 见 §5.3；
+- 三个页面 head 统一 `<link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />`，**不要**再加 `sizes` 与 `apple-touch-icon-precomposed`（旧 WebKit 会误判跳过）。
+
+排查顺序：图标本身是否 RGB 无透明 → URL 是否干净 → 入口是否 200 → manifest MIME → 最后才怀疑 iOS 缓存（**已添加的书签不会自动刷新，必须删掉重加**）。
+
+---
+
+## 12. 已知坑（现象 → 原因 → 处理）
+
+**12.1 `/desktop.html` 返回 308**
+CF Pages 做 pretty URL 规范化，`/desktop.html` → `/desktop`。脚本验收要跟随重定向，别把 308 当失败。
+
+**12.2 `_headers` 写了不生效**
+同路径多条规则**叠加**。曾出现 `/os/*` 与 `/os/case-sites/*` 同时命中，产出 `max-age=604800, max-age=0`，浏览器取前者 → 覆盖失败。改法：用精确路径，或分层但只让一条带 `Cache-Control`。
+
+**12.3 刚 push 完访问到「Aunger OS 首页壳」（200 但内容不对）**
+CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署未完成时新文件也表现为软 404**。判断方法：
+- 看 `curl -sS -H 'Accept-Encoding: identity' <url> | head -c 200` 是不是目标内容；
+- 隔 1–2 分钟重试；
+- 不要据此改代码。
+
+**12.4 内嵌页 iframe 白屏**
+对方站 `X-Frame-Options: DENY` 或 CSP `frame-ancestors` 限制。同源子目录（`site/` `safeip/` `tools/`）没问题；跨域站一律走外链。
+
+**12.5 手机点工具卡没反应 / 计数不涨**
+检查三处：`osOpen` 是否被 `preventDefault` 前返回；`onToolMsg` 白名单是否放行该路径；`fxOpenTool` 里是否同步了 `fxSheetHtml()` 与 `fx-count`。
+
+**12.6 Playwright 点不动元素**
+`.lockscreen` 未解除会吃掉真实鼠标事件。先点 `#lock-enter`（桌面版也有锁屏），再操作；点完等 600–700ms。
+
+**12.7 访达数字对不上**
+守恒式：`全部收藏 = sites + drives + content.docs + content.videos`（当前 942+142+26+35=1145）。对不上先查 `SKIP_CATS` 与生成器是否重跑过。
+
+**12.8 safeIP 页 CSP 报 `static.cloudflareinsights.com`**
+该页自带严格 CSP 未放行 CF Insights，只丢这一页统计，功能零影响。要修需改 `safeip/` 的 CSP，非必要不动。
+
+**12.9 案例旧链接 404**
+删案例后旧 URL 会被软 404 成首页壳，不白屏。若要彻底干净，需另加跳转壳。
+
+---
+
+## 13. 验收清单（每次发布照做）
+
+- [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关
+- [ ] 手机 `/mobile.html`：解锁进入、文件 App 四行、仿 Safari 标签面板与计数一致、工具卡开新标签
+- [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
+- [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
+- [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号
+- [ ] 数据改动：计数守恒 + `git diff` 只有预期行
+- [ ] 改动涉及图标/manifest：复验 MIME、图标 200 且无透明
+- [ ] 收尾：写当日工作日志（本项目记忆目录）
+
+---
+
+## 14. 记忆与外部资料
+
+| 资料 | 位置 |
+|---|---|
+| 本仓库维护手册 | `MAINTENANCE.md`（本文） |
+| 访达数据生成器 | `scripts/gen_collections.py` |
+| AI 长期记忆正本（本机） | `WorkBuddy/.workbuddy/memory/details/AungerOS.md` |
+| 待办与长期约定（本机） | `WorkBuddy/.workbuddy/memory/details/未结待办.md` 第 11、11b 条 |
+| 导航站仓库 | `aunger01/NavSphere`（改动走 Issue，不直接改源码） |
+
+> 改完本文档请顺手更新顶部「最后核对」的日期与 commit，别让它腐坏。

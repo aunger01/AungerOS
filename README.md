@@ -12,13 +12,13 @@
 
 | 位置 | 内容 |
 |---|---|
-| 访达 › 标签 | 站点的 12 个分类（智能AI、软件聚合、办公设计、代码聚合等），点开平铺列出 |
+| 访达 › 标签 | 站点的 11 个分类（智能AI、软件聚合、办公设计、代码聚合等），点开平铺列出 |
 | 访达 › 位置 › 下载合辑 | 142 条资源，按 9 类归档；点一条展开「详情页」，各渠道链接与提取码一并列出 |
 | 访达 › 位置 › 教程文档 | 文档链接列表 |
 | 访达 › 位置 › 教程视频 | 视频作品，缩略图 + 标题，点开原页面播放 |
 | 终端 | `help` / `about` / `stats` / `team` / `docs` / `cases` / `find` / `sudo` |
 | 通讯录 | 名片与拨号动画 |
-| Safari | 四页标签：**我的主页**（本站单页版）、两个案例预览、**IP 检测**（均为点击后才加载的 iframe） |
+| Safari | 四页标签：**安杰主页**（本站单页版）、两个 Claude 案例页、**IP 检测**；点主页里的工具卡片会像案例一样**动态开新标签**（带 × 可关，首次点击才加载） |
 
 ## 目录结构
 
@@ -33,9 +33,12 @@ os/                 电脑版脚本、样式与素材
   case-sites/       案例页面本体
   apps.js desk.js wm.js ...   各 App 与窗口/桌面逻辑
 ios/                手机版脚本与样式（仿 Safari 底栏 + 标签面板）
-site/               我的主页（单页版，供 Safari 内嵌）
+site/               安杰主页（单页版，供 Safari 内嵌）
 safeip/             IP 检测（同源子目录运行，不含 docs/ 与测试）
+tools/              内嵌小工具站（SBTI / 卡面工坊 / 你不会百度吗）
 functions/          Cloudflare Pages Functions（根路径按 UA 分流）
+scripts/            数据生成器（访达数据）
+MAINTENANCE.md      维护手册：改什么、怎么验、怎么发、坑在哪
 ```
 
 ## 本地运行
@@ -50,9 +53,13 @@ python3 -m http.server 8000
 
 纯静态托管即可，现主站挂 **Cloudflare Pages**（自定义域 `os.l1n2.com`），GitHub Pages 作为备用站点并行保留。
 
-- `functions/index.js`：根路径按 UA 302 到 `/mobile` 或 `/desktop`（`?ios=1` / `?mac=1` 可强制切换）
-- `_headers`：HTML 即时校验、`os/`、`ios/`、`site/`、`safeip/` 静态资源 7 天缓存
+- `functions/index.js`：根路径按 UA **200 直出** `/mobile` 或 `/desktop` 正文（异常才兜底 302；`?ios=1` / `?mac=1` 可强制切换）
+- `_headers`：HTML 即时校验、`os/`、`ios/`、`site/`、`safeip/`、`tools/` 静态资源 7 天缓存
 - 资源引用带 `?v=` 版本号，改动后记得同步 bump，避免访客读到旧缓存
+
+## 维护
+
+改数据、加工具、发版验收、排坑，全在 **[MAINTENANCE.md](MAINTENANCE.md)**。新接手（人或 AI）先读那份。
 
 ## 说明
 
