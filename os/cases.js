@@ -17,7 +17,6 @@
       { title: "TP-7", cover: "os/cases/design-01-tp-7.webp?v=20260612-cover2", url: "os/case-sites/design/%E4%BA%A7%E5%93%81%E6%B8%B2%E6%9F%93/TP-7.html" },
       { title: "数据可视化三重奏", cover: "os/cases/design-02-case.webp", url: "os/case-sites/design/%E4%BA%A7%E5%93%81%E6%B8%B2%E6%9F%93/data-visualization.html" },
       { title: "四页演示 · 地图 / K线 / 代码 / 公式", cover: "os/cases/design-05-k.webp", url: "os/case-sites/design/%E5%9C%B0%E5%9B%BE%E3%80%81k%20%E7%BA%BF%E3%80%81%E4%BB%A3%E7%A0%81%E3%80%81%E5%85%AC%E5%BC%8F/%E5%9B%9B%E9%A1%B5%E6%BC%94%E7%A4%BA.html" },
-      { title: "AI 狂奔时，普通人需要知道的真相", cover: "os/cases/design-07-ai.webp", url: "os/case-sites/design/%E5%B0%8F%E7%BA%A2%E4%B9%A6%E5%88%86%E4%BA%AB/deck.html" },
       { title: "NEXBOT · 概念展示", cover: "os/cases/design-08-nexbot.webp", url: "os/case-sites/design/%E6%9C%BA%E5%99%A8%E4%BA%BA/Nexbot%20Deck.html" },
       { title: "NEXBOT — Concept N°07", cover: "os/cases/design-09-nexbot-concept-n-07.webp?v=20260612-cover2", url: "os/case-sites/design/%E6%9C%BA%E5%99%A8%E4%BA%BA/Nexbot%20Deck.html" },
       { title: "2025 年度复盘 — 市场营销", cover: "os/cases/design-10-2025.webp", url: "os/case-sites/design/%E6%B1%87%E6%8A%A5%20PPT/Year%20End%20Review%20v1.html" },
