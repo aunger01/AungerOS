@@ -9,11 +9,13 @@
   var SEND_MS = 70;
   var STALE_MS = 9000;
   var RECONNECT_MS = [900, 1800, 3500, 6000];
+  // Aunger 定制：不内置任何第三方端点，只认本地自建服务（需显式指定）。
   var endpoint = window.XZ_PRESENCE_WS ||
     (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
       ? "ws://127.0.0.1:8787/ws"
-      : "wss://presence.dsxzai.com/ws");
-  var room = "dsxzai-site";
+      : "");
+  if (!endpoint) return;
+  var room = "aunger-os";
   var ws = null;
   var selfId = "";
   var reconnectTry = 0;

@@ -375,10 +375,10 @@
   }
 
   var TERM_CMDS = {
-    help: ['可用命令：', '  about     品牌定位与理念', '  stats     关键数据', '  roadmap   2026 关键目标', '  team      打开通讯录', '  docs      打开文档（访达）', '  cases     打开上线效果（Safari）', '  find      各平台入口', '  clear     清屏'],
+    help: ['可用命令：', '  about     品牌定位与理念', '  stats     关键数据', '  roadmap   正在做的事', '  team      打开通讯录', '  docs      打开文档（访达）', '  cases     打开上线效果（Safari）', '  find      各平台入口', '  clear     清屏'],
     about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
     stats: ['<span class="ok">✓</span> 我的主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
-    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
+    roadmap: ['[1] 内容与作品 — 案例、教程、工具持续上新', '[2] 记录与分享 — 博客与站点收藏同步维护'],
     find: ['公众号   <a href="https://l1n2.com" target="_blank" rel="noopener" class="hl">主页底部扫码关注</a>',
            '导航站   <a href="https://nav.l1n2.com" target="_blank" rel="noopener" class="hl">nav.l1n2.com</a>   安杰导航',
            '博客     <a href="https://blog.l1n2.com/timeline" target="_blank" rel="noopener" class="hl">blog.l1n2.com</a>   记录与分享']

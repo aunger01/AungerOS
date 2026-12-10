@@ -6,10 +6,12 @@
   if (/数据看板/.test(decodeURIComponent(location.pathname))) return;
 
   var STORE_KEY = "xz-analytics-sid";
+  // Aunger 定制：不内置任何第三方端点，只认本地自建服务（需显式指定）。
   var endpoint = window.XZ_ANALYTICS_ENDPOINT ||
     (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
       ? "http://127.0.0.1:8787/track"
-      : "https://presence.dsxzai.com/track");
+      : "");
+  if (!endpoint) return;
 
   function sid() {
     try {
