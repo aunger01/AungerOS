@@ -1,14 +1,11 @@
 // Aunger OS · 收藏数据（自动生成，请勿手改）
 // cats   : 导航站一级类目（访达「标签」区顺序）
 // sites  : 私藏好站 —— 来自 NavSphere 导航站数据，按 cat 归标签
-// drives : 网盘收集 —— 来自本地网盘与下载链接汇总，放访达「位置」区
-// 生成时间: 2026-12-09 16:33
+// drives : 下载合辑 —— 来自本地网盘与下载链接汇总，放访达「位置」区
+// 生成时间: 2026-12-10 17:20
 window.XZCollections = {
-  cats: ["常用推荐", "智能AI", "导航搜索", "影视阅读", "游戏聚合", "软件聚合", "工具聚合", "网盘资源", "邮箱短信", "代码聚合", "办公设计", "公共服务"],
+  cats: ["智能AI", "导航搜索", "影视阅读", "游戏聚合", "软件聚合", "工具聚合", "网盘资源", "邮箱短信", "代码聚合", "办公设计", "公共服务"],
   sites: [
-    {"title":"安杰主页","url":"https://l1n2.com/","source":"常用推荐","cat":"常用推荐","sub":"常用推荐"},
-    {"title":"聚合网盘搜索","url":"https://1.10000101.xyz/icloud/","source":"常用推荐","cat":"常用推荐","sub":"常用推荐"},
-    {"title":"天气预报","url":"https://weather.cma.cn/","source":"常用推荐","cat":"常用推荐","sub":"常用推荐"},
     {"title":"豆包","url":"https://doubao.com","source":"智能AI · 国内大模型","cat":"智能AI","sub":"国内大模型"},
     {"title":"DeepSeek","url":"https://deepseek.com","source":"智能AI · 国内大模型","cat":"智能AI","sub":"国内大模型"},
     {"title":"元宝","url":"https://yuanbao.tencent.com","source":"智能AI · 国内大模型","cat":"智能AI","sub":"国内大模型"},
