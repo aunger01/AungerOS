@@ -409,7 +409,7 @@ CF Pages 做 pretty URL 规范化，`/desktop.html` → `/desktop`。脚本验�
 **12.3 刚 push 完访问到「Aunger OS 首页壳」（200 但内容不对）**
 CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署未完成时新文件也表现为软 404**。判断方法：
 - 看 `curl -sS -H 'Accept-Encoding: identity' <url> | head -c 200` 是不是目标内容；
-- 隔 1–2 分钟重试；
+- 隔 1–2 分钟重试（CF 边缘缓存偶有短滞；带 `?<随机串>` 可穿透验证是不是部署已生效）；
 - 不要据此改代码。
 
 **12.4 内嵌页 iframe 白屏**
