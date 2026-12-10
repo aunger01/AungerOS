@@ -701,16 +701,13 @@
     var web = el.getAttribute('href');
     if (!scheme) return false;
     ev.preventDefault();
-    var t = Date.now(), left = false;
-    function onVis() { if (document.hidden) left = true; }
-    document.addEventListener('visibilitychange', onVis);
+    // 甲案：在用户手势内同步开新标签承载网页，回退时不再覆盖当前 OS 桌面。
+    // 关掉新标签即可回到原页面，无需重新进首页。
+    var w = null;
+    try { w = window.open(web, '_blank'); if (w) { try { w.opener = null; } catch (_) {} } } catch (_) {}
+    if (!w) { try { window.location.href = web; } catch (_) {} }  // 被拦截则兜底，保证仍可打开
+    // 照常尝试唤起原生 App；新标签已承载网页，用户取消也不会覆盖当前页。
     try { window.location.href = scheme; } catch (_) {}
-    setTimeout(function () {
-      document.removeEventListener('visibilitychange', onVis);
-      if (!left && !document.hidden && Date.now() - t < 2500) {
-        window.location.href = web;   // App 未唤起 → 回退网页版
-      }
-    }, 1200);
     return true;
   }
   document.body.addEventListener('click', function (e) {
