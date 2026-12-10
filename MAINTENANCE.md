@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-10（commit `dae689f`）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-10（当日多笔；最新提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 
 ---
 
@@ -41,6 +41,8 @@
 5. **导航站数据只读**——访达的站点来自 NavSphere，但 NavSphere 本身禁止直接改源码，改动一律走 GitHub Issue。访达侧要剔除的类目，加进生成器 `SKIP_CATS`。
 6. **先本地验、再 push；push 后必线上复验**——本地通过不等于线上通过（Functions、缓存头、MIME 只在线上生效）。
 7. **隐私**——仓库公开：不写令牌、不写后台地址、不开第三方埋点（`analytics.js` / `presence.js` 默认关闭）。
+8. **`10000101.xyz` 是圣上自有域名**——收藏、主页推荐与内嵌工具里出现的一律视为自有，**勿当上游残留清掉**（含 `1.` / `iweb.` 子域）。
+9. **原作者署名与许可声明保留**——第三方工具搬进来时不得抹去署名：`tools/sbti/index.html` 的 B站@蛆肉儿串儿（UID 417038183）、`tools/help/*/js/script.js` 头部的「转载请保留」；去上游化只清无主内容，不清作者。
 
 ---
 
@@ -50,30 +52,45 @@
 index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
 desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
 mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
-manifest.json           PWA manifest（icons 用 *-v2.png）
-apple-touch-icon*.png   添加到主屏幕图标（**无 alpha**，见 §11）
+manifest.json           PWA manifest（icons 用 *-v2.png；description 文案也要与新标签一致）
+apple-touch-icon-v2.png **当前生效**的主屏图标（无 alpha，见 §11）
+apple-touch-icon.png / apple-touch-icon-precomposed.png  历史遗留，勿当现行图标改；head 与 manifest 均不引用
+favicon.ico             站点根 favicon（与 site/favicon.ico 是两个文件）
+image-slot.js           上游 omelette 脚手架的 `<image-slot>` 组件，桌面页加载，保持原样别接业务
 os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
   apps.js               应用注册表 + 各 App 渲染 + 访达 + Safari 标签
   desk.js               桌面图标、框选、Quick Look
   collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
-  content.js            视频、文档等文案数据
-  cases.js              案例列表（标题/链接/来源）
+  content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
+  cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
   case-sites/           案例页面本体（目录名带 `大师-`/`文奎-` 前缀，改名需同步 cases.js）
-  appstyles.css os.css  样式
-  icons/ avatars/ qrs/ covers/ media/   素材
-  analytics.js presence.js              埋点/多人光标（默认关）
+  cases/                案例封面图（webp/jpg，由 cases.js 的 cover 字段引用）
+  covers/               教程视频封面（70 张，由 content.js 的 cover 字段引用）
+  media/                壁纸、拨号/接通音效、贴纸素材（os.css 与 apps.js 引用）
+  appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
+  icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
+  avatars/ qrs/         通讯录头像与扫码图片
+  analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
 ios/apps.js             手机版全部逻辑（文件 App、仿 Safari、通讯录、标签面板）
+ios/ios.css             手机端基础样式（锁屏/主屏/App）
+ios/ios26.css           iOS 26 风格追加样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
 site/                   安杰主页（单页版，供 Safari 内嵌；也可独立访问）
-safeip/                 IP 检测工具箱（同源子目录，自带严格 CSP）
+  index.html            自带 css/assets/favicon，独立访问时走真外链
+  css/ assets/         样式与素材（含公众号二维码 logo）；当前 HTML 引用**无 `?v=`**，改动须手动加 query 破缓存（见 §12.11）
+safeip/                 IP 检测工具箱——**部署副本**，真身在独立仓库 `safeIP/repo`（见 §12.10）
+  21 个 js + 16 个 js/pages/ + css/style.css + assets/（favicon/og/manifest/flags）
+  无构建，改完直接生效；CSP meta 写在 head（勿挪）
 tools/                  内嵌小工具站（sbti / aircard / help）—— 见 §10
 functions/index.js      CF Pages Functions：根路径按 UA 200 直出 /mobile 或 /desktop
 _headers                CF Pages 缓存头与 MIME
 scripts/gen_collections.py              访达数据生成器
 小灶 OS · 电脑版/手机版.html            旧链接跳转壳（location.replace + noindex）
+.gitignore / LICENSE                   上游自带，通常不动
 ```
 
 **双端分工**：桌面逻辑几乎全在 `os/apps.js`；手机版**不复用**它，独立写在 `ios/apps.js`。同一个功能通常要在两处各改一次。
+**目录地图核对法**：`git ls-files | grep -vE 'case-sites/|covers/|icons/|avatars/|qrs/|media/|assets/|flags/|img/|css/'` 可列出全部有逻辑/配置的文件；若出现本文没写到的，补进这张表。
 
 ---
 
@@ -136,9 +153,12 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
 | `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
 | `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
-| `os/wm.js` / `os/desk.js` / 样式 | 两页（或桌面页）对应 `?v=` |
-| `site/` 内的 css/js | `site/index.html` 里引用处 |
-| `_headers` / `functions/` | 不需要（服务端，随部署生效） |
+| `os/wm.js` / `os/desk.js` | 桌面页对应 `?v=` |
+| `os/os.css` / `os/appstyles.css` | `desktop.html` 里两处 `?v=` |
+| `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
+| `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
+| `site/` 内的 css/素材 | 当前 HTML 引用**没有** `?v=`——改后必须**新增** `?v=`，否则 7 天内访客看不到（见 §12.11） |
+| `manifest.json` / `_headers` / `functions/` | 不需要（清单 `max-age=0`；服务端配置随部署生效） |
 
 命名约定：`?v=YYYYMMDD-N`，同日多次改动递增末位。
 
@@ -262,7 +282,18 @@ var APPS = {
 
 ### 7.4 案例（Safari 里的「上线效果」）
 
-`os/cases.js` 提供列表，`os/case-sites/` 存页面本体。点卡片 → `openPreview()` 动态建标签 + iframe。案例目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
+`os/cases.js` 提供列表，`os/case-sites/` 存页面本体；`os/cases/` 是它们对应的封面图（21 条，由 `cover` 字段引用）。点卡片 → `openPreview()` 动态建标签 + iframe。案例目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
+
+### 7.5 Aunger 定制开关（别「修好」这些故意关掉的东西）
+
+| 开关 | 位置 | 默认 | 作用 |
+|---|---|---|---|
+| `window.XZ_REMOTE_ENABLED` | `os/analytics.js`、`os/presence.js` | 未设＝关 | 切断原作者后端，不外发埋点/光标；设为 `true` 才恢复远端 |
+| `window.XZ_DANMAKU` | 两端 apps.js | 未设＝关 | 弹幕默认关 |
+| `window.XZ_DESK_VIDEOS` | `os/desk.js` | 仅 `=== true` 才显示 | 桌面不铺视频图标，视频收进访达 › 教程视频 |
+| 开机弹窗 | `desktop.html` | 移除 | 开机不自动弹窗，由访客自己点 Dock |
+| 真人抠像贴纸 | `desktop.html` | 移除 | 桌面保持干净（原作者素材） |
+| 在线人数显示 | `desktop.html` | 移除 | 后端已切断，不再显示「在线 N」 |
 
 ---
 
@@ -331,7 +362,7 @@ window.addEventListener('message', onToolMsg);
 
 以 `/tools/xxx/` 为例：
 
-1. **放源码**：`tools/xxx/index.html`（能单文件就单文件；带资源的按原相对结构放，`../js/` 之类相对路径天然成立）。
+1. **放源码**：`tools/xxx/index.html`（能单文件就单文件；带资源的按原相对结构放，`../js/` 之类相对路径天然成立）。**保留原作者署名/许可头**（铁律 9），不要为「统一格式」删掉。
 2. **加缓存头**（`_headers`）：
    ```nginx
    /tools/xxx/index.html
@@ -398,6 +429,12 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 
 **12.9 案例旧链接 404**
 删案例后旧 URL 会被软 404 成首页壳，不白屏。若要彻底干净，需另加跳转壳。
+
+**12.10 把 safeIP 真身覆盖进来 → 站点变样 / 脚本加载变慢**
+`safeip/` 是**部署副本**，真身在独立仓库 `safeIP/repo`（6.3MB，含 docs/tests/scripts）。副本已做本站化改造：canonical/og/作者改为 `os.l1n2.com`，去掉 docs/tests，仅留运行时 735KB。**不要整目录覆盖**。另外 `index.html` 的严格 CSP meta 写在 head、30+ 个 `defer` 脚本集中在 head——原因是 CSP meta 让浏览器预加载扫描器失效，挪到 body 末尾会变成串行下载；改脚本清单时要同步改 CSP 白名单（见 12.8）。
+
+**12.11 改了 `site/` 的 css/图片但线上没变**
+`site/index.html` 对 `css/main.css`、`css/style.css`、`assets/*` 的引用**没带 `?v=`**，而 `_headers` 给它们 7 天长缓存。改完必须在引用处**新增** `?v=YYYYMMDD-N` 破缓存（别指望服务器配置救你）。
 
 ---
 

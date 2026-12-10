@@ -1,7 +1,7 @@
 {
   "name": "Aunger OS · Aunger 的个人主页",
   "short_name": "Aunger OS",
-  "description": "仿 macOS / iOS 桌面的个人主页，内置浏览器四页标签：我的主页、Claude Fable、Claude Design、IP 检测。",
+  "description": "仿 macOS / iOS 桌面的个人主页，内置浏览器四页标签：安杰主页、Claude Fable、Claude Design、IP 检测。",
   "id": "/",
   "start_url": "/",
   "scope": "/",
