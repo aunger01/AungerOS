@@ -17,10 +17,6 @@
 /os/*
   Cache-Control: public, max-age=604800
 
-# 案例内页：文案随改随生效，不让 7 天缓存把改动挡住
-/os/case-sites/*
-  Cache-Control: public, max-age=0, must-revalidate
-
 /ios/*
   Cache-Control: public, max-age=604800
 
