@@ -613,9 +613,27 @@
   }
   function goHome() { while (stack.length) back(); }
 
+  // Aunger 定制：主屏 App 图标——手机端唤起原生 App，未安装则回退网页版
+  function openWithScheme(el, ev) {
+    var scheme = el.getAttribute('data-scheme');
+    var web = el.getAttribute('href');
+    if (!scheme) return false;
+    ev.preventDefault();
+    var t = Date.now(), left = false;
+    function onVis() { if (document.hidden) left = true; }
+    document.addEventListener('visibilitychange', onVis);
+    try { window.location.href = scheme; } catch (_) {}
+    setTimeout(function () {
+      document.removeEventListener('visibilitychange', onVis);
+      if (!left && !document.hidden && Date.now() - t < 2500) {
+        window.location.href = web;   // App 未唤起 → 回退网页版
+      }
+    }, 1200);
+    return true;
+  }
   document.body.addEventListener('click', function (e) {
     var b;
-    if ((b = e.target.closest('[data-back]'))) { stopIOSCall(); back(); return; }
+    if ((b = e.target.closest('[data-scheme]'))) { if (openWithScheme(b, e)) return; }
     if ((b = e.target.closest('[data-qr]'))) { showQr(b.getAttribute('data-qr')); return; }
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
