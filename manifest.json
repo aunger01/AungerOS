@@ -1,0 +1,31 @@
+{
+  "name": "Aunger OS · Aunger 的个人主页",
+  "short_name": "Aunger OS",
+  "description": "仿 macOS / iOS 桌面的个人主页，内置浏览器四页标签：我的主页、Claude Fable、Claude Design、IP 检测。",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1c1c1e",
+  "theme_color": "#1c1c1e",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/os/icons/aunger-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/os/icons/aunger-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
