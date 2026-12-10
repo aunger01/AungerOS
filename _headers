@@ -22,3 +22,25 @@
 
 /image-slot.js
   Cache-Control: public, max-age=604800
+
+# 内嵌单页：HTML 即时校验，静态资源带 ?v= 长缓存
+/site/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/site/css/*
+  Cache-Control: public, max-age=604800
+
+/site/assets/*
+  Cache-Control: public, max-age=604800
+
+/safeip/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/safeip/css/*
+  Cache-Control: public, max-age=604800
+
+/safeip/js/*
+  Cache-Control: public, max-age=604800
+
+/safeip/assets/*
+  Cache-Control: public, max-age=604800

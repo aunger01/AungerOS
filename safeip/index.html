@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://ipservice.ws.126.net https://whois.pconline.com.cn https://vv.video.qq.com https://opendata.baidu.com https://*.dns-detect.alicdn.com https://r.inews.qq.com; style-src 'self'; connect-src https:; img-src 'self' https://cdn.jsdelivr.net data: blob:; base-uri 'none'; form-action 'none'">
+  <!-- 冷门国家码的旗图回退到 jsdelivr，预连省掉 DNS+TLS 串行等待 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <title>SafeIP · 全球 IP 分流检测 · WebRTC / DNS 泄露 · AI 地区检测</title>
+  <meta name="description" content="开了代理分流，国内外网站分别看到哪个 IP？SafeIP 用国内外几十个服务同时检测你的出口 IP，并检查 WebRTC / DNS 泄露、ChatGPT / Claude 判定的地区和 IP 风险评分。">
+  <!-- 本 fork 部署于 os.l1n2.com；上游源码见仓库 README。SEO 元信息已指向本站，搜索引擎才能正确归属 -->
+  <link rel="canonical" href="https://os.l1n2.com/safeip/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <!-- PWA：添加到主屏幕用；无 Service Worker，不影响本地 file:// 双击打开 -->
+  <link rel="manifest" href="assets/manifest.webmanifest?v=202611131003">
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SafeIP">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://os.l1n2.com/safeip/">
+  <meta property="og:title" content="SafeIP · 全球 IP 分流检测">
+  <meta property="og:description" content="开了代理分流，国内外网站分别看到哪个 IP？用国内外几十个服务同时检测出口 IP，并检查 WebRTC / DNS 泄露、AI 服务地区和 IP 风险评分。纯前端开源，无后端。">
+  <meta property="og:image" content="https://os.l1n2.com/safeip/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SafeIP · 全球 IP 分流检测">
+  <meta name="twitter:card" content="summary_large_image">
+  <!--
+    脚本全部 defer 并放在 head：上面的 CSP meta 标签会让 Chrome 的预加载扫描器失效，
+    放在 body 末尾的普通脚本只能等解析器走到才下载，35 个文件会一个接一个串行下载。
+    defer 脚本在这里就被发现并立即并行下载，文档解析完后按顺序执行；
+    fetchpriority="high" 让它们与样式表同时下载，不被排进低优先级队列。
+    第一个脚本放在样式表之前：部分安全软件会在页面第一个 <script> 前插入同步脚本，
+    插在样式表之后时它要等样式表下载完才执行，后面所有脚本的下载都会被推迟一次往返。
+  -->
+  <script defer fetchpriority="high" src="js/util.js?v=202611131003"></script>
+  <link rel="stylesheet" href="css/style.css?v=202611131003">
+  <!-- 数据与逻辑模块 -->
+  <script defer fetchpriority="high" src="js/sources.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/geo.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/webrtc.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/dns.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/connectivity.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/analyze.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/risk.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/whois.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/gping.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/svcstatus.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/fingerprint.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/china.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/splittest.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/ipcard.js?v=202611131003"></script>
+  <!-- 调度、组件与页面 -->
+  <script defer fetchpriority="high" src="js/flags.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/logos.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/core.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/ui.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/home.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/lookup.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/split.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/ai.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/risk.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/conn.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/dns.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/webrtc.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/cloudflare.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/ping.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/fingerprint.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/china.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/status.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/whois.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/asn.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/pages/card.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/router.js?v=202611131003"></script>
+  <script defer fetchpriority="high" src="js/app.js?v=202611131003"></script>
+  <!-- 结构化数据（只是数据，不会执行，不受 CSP 限制） -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SafeIP",
+    "alternateName": "SafeIP · 全球 IP 分流检测",
+    "url": "https://os.l1n2.com/safeip/",
+    "description": "用国内外几十个服务同时检测出口 IP，判断代理分流是否生效，检查 WebRTC / DNS 泄露、ChatGPT / Claude 判定的地区和 IP 风险评分，另有全球 Ping、浏览器指纹、Whois 与 ASN 查询。",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "需要启用 JavaScript",
+    "inLanguage": "zh-CN",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+    "license": "https://opensource.org/licenses/MIT",
+    "author": { "@type": "Person", "name": "tsix2019", "url": "https://github.com/tsix2019" },
+    "sameAs": ["https://github.com/tsix2019/safeIP", "https://github.com/aunger01/safeIP"]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-main">
+      <a class="brand" href="#/" aria-label="SafeIP 首页">
+        <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="currentColor"/>
+          <circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2.2"/>
+          <path d="M7 16h18M16 7c-3.6 4-3.6 14 0 18M16 7c3.6 4 3.6 14 0 18" fill="none" stroke="#fff" stroke-width="1.6"/>
+        </svg>
+        <span class="brand-text"><strong>SafeIP</strong><small>全球 IP 分流检测</small></span>
+      </a>
+      <div class="actions">
+        <label class="switch" title="截图分享前打开，全页 IP 打码">
+          <input type="checkbox" id="mask">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-label">隐藏 IP</span>
+        </label>
+        <button type="button" id="theme" class="icon-btn icon-btn-lg" aria-label="切换主题">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="copy" class="btn">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
+          <span>复制报告</span>
+        </button>
+        <button type="button" id="export" class="btn" title="导出 JSON 格式的检测结果文件">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          <span>导出</span>
+        </button>
+        <button type="button" id="rerun" class="btn btn-primary">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          <span>重新检测</span>
+        </button>
+      </div>
+    </div>
+    <nav class="wrap nav" id="nav" aria-label="功能导航"></nav>
+    <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+  </header>
+
+  <!-- 启动页：脚本加载完成、路由挂载页面时被替换；不执行 JS 的搜索引擎也能读到这段介绍 -->
+  <main class="wrap" id="view">
+    <section class="boot">
+      <h1 class="boot-title">SafeIP · 全球 IP 分流检测</h1>
+      <p class="boot-desc">开了代理分流，国内外网站分别看到哪个 IP？SafeIP 从国内外几十个服务和网站的视角同时检测你的出口 IP，判断分流规则是否生效，并检查 WebRTC / DNS 泄露、ChatGPT / Claude 判定的地区和 IP 风险评分。所有检测都在浏览器里完成，没有后端。</p>
+      <p class="boot-status" id="boot" role="status"><span class="st-icon st-muted" aria-hidden="true"></span>正在加载…</p>
+      <noscript><p class="boot-status">SafeIP 需要启用 JavaScript 才能运行。</p></noscript>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>所有检测请求都由你的浏览器直接发往对应的第三方服务；本工具没有后端，不收集任何数据。</p>
+      <p><a href="https://github.com/tsix2019/safeIP" target="_blank" rel="noopener">GitHub</a> · MIT License · <span id="build-ver" title="静态资源版本戳；与页面脚本一致即为最新版">v202611131003</span></p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

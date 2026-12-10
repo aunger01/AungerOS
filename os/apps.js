@@ -2,7 +2,6 @@
 (function () {
   var CONTENT = window.XZContent || {};
   var BILI = 'https://space.bilibili.com/3537118131391269';
-  var QUN = 'https://u.wechat.com/MEW2EgIp6wvap_Y8C3Zuzzk';
   var CALL_DIALING = 'os/media/call-dialing.m4a?v=20260612';
   var CALL_CONNECTED = 'os/media/call-connected.m4a?v=20260612';
   var CALL_DIALING_MS = 7660;
@@ -290,17 +289,30 @@
       c.cases.map(function (item, i) { return csCase(item, String(i + 1).padStart(2, '0')); }).join('') +
       '</div></div></div>';
   }
+  /* 内嵌单页（主页 / IP 检测）：先占位，点开才挂 iframe，不点不请求 */
+  var IP_ICON = '<svg class="fav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.3-2.9 7.9-7 9.4-4.1-1.5-7-5.1-7-9.4V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/></svg>';
+  function lazyPane(key, src, active, title) {
+    return '<div class="web-pane lazy-pane" data-pane-key="' + key + '" data-src="' + escAttr(src) + '"' +
+      ' data-title="' + escAttr(title) + '"' + (active ? '' : ' style="display:none"') + '></div>';
+  }
   function browserHtml() {
     return '<div class="web-tabbar">' +
-      '<button class="web-tab on" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Fable</button>' +
+      '<div class="web-tabs-scroll">' +
+      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" />我的主页</button>' +
+      '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Fable</button>' +
       '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Design</button>' +
       '</div>' +
-      '<div class="web-page">' + csSite('fable') + csSite('design') + '</div>';
+      '<button class="web-tab web-tab-pin" data-tab="ip" type="button" title="IP 检测 · 出口 IP 与分流状态">' + IP_ICON + 'IP检测</button>' +
+      '</div>' +
+      '<div class="web-page">' +
+      lazyPane('site', '/site/', true, '我的主页') +
+      lazyPane('ip', '/safeip/', false, 'IP 检测') +
+      csSite('fable') + csSite('design') + '</div>';
   }
 
   /* ---------- 通讯录 · 团队 ---------- */
   var TEAM = [
-    { id: 'dashi', nm: '大师', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/dashi.jpg',
+    { id: 'dashi', nm: '安杰', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/aunger.jpg?v=20261210-2',
       bio: '擅长将复杂技术转化为实用工作流，把「看不懂」变成「马上用」。' },
     { id: 'hongdou', nm: '红豆', role: '创始人 · 运营操盘手', av: 'os/avatars/hongdou.png',
       bio: '曾带领多个爆款产品从 0 到 1，最懂内容如何触达真实需求。' },
@@ -335,9 +347,9 @@
       '<nav class="ct-list">' + list + '<p class="ct-count">3 张名片</p></nav>' +
       '<div class="ct-detail">' + cards +
       '<div class="ct-call-screen" hidden>' +
-      '<div class="ct-call-orb"><span></span><span></span><img class="ct-call-avatar" src="os/avatars/dashi.jpg" alt="" /></div>' +
+      '<div class="ct-call-orb"><span></span><span></span><img class="ct-call-avatar" src="os/avatars/aunger.jpg?v=20261210-2" alt="" /></div>' +
       '<p class="ct-call-chip">音频通话</p>' +
-      '<h3 class="ct-call-name">大师</h3>' +
+      '<h3 class="ct-call-name">安杰</h3>' +
       '<p class="ct-call-status">正在呼叫...</p>' +
       '<button class="ct-hang" type="button" aria-label="挂断"><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
       '</div></div></div>';
@@ -368,7 +380,7 @@
     about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
     stats: ['<span class="ok">✓</span> 我的主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
     roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['B站     <a href="' + BILI + '" target="_blank" rel="noopener" class="hl">完整视频教程</a>', '微信     <a href="' + QUN + '" target="_blank" rel="noopener" class="hl">关注我们</a>']
+    find: ['B站     <a href="' + BILI + '" target="_blank" rel="noopener" class="hl">完整视频教程</a>', '公众号   <a href="https://l1n2.com" target="_blank" rel="noopener" class="hl">主页底部扫码关注</a>']
   };
 
   function termRun(v, out) {
@@ -394,8 +406,8 @@
     doc:  { title: '文档', klass: 'app-finder', width: 900, height: 660, html: finderHtml(), barHtml: finderBar },
     fx:   { title: '上线效果', klass: 'app-web', width: 980, height: 680, html: browserHtml(), barHtml: webBar },
     team: { title: '通讯录', klass: 'app-ct', width: 680, height: 640, html: contactsHtml(), barHtml: ctBar },
-    qrwx: { title: '微信 · 扫码进群', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/wechat.png" alt="微信群二维码" /><p>手机微信扫一扫，进群交流</p></div>' },
-    qrsph: { title: '视频号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/shipinhao.png" alt="视频号二维码" /><p>微信扫一扫，关注视频号</p></div>' }
+    qrwx: { title: '公众号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/gzh.webp" alt="公众号二维码" /><p>微信扫一扫，关注公众号</p></div>' },
+    qrsph: { title: '视频号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/shipinhao.webp" alt="视频号二维码" /><p>微信扫一扫，关注视频号</p></div>' }
   };
 
   function wire(id, el) {
@@ -530,6 +542,7 @@
     }
     if (id === 'fx') {
       var tabbar = el.querySelector('.web-tabbar');
+      var tabScroll = el.querySelector('.web-tabs-scroll') || tabbar;
       var page = el.querySelector('.web-page');
       function displayUrl(url) {
         if (/^https?:\/\//.test(url) || /^[^/]+\.[^/]+/.test(url)) return url;
@@ -549,11 +562,25 @@
           return p.getAttribute('data-preview-url') === url;
         });
       }
+      /* 懒挂 iframe：首次切到该页才真正请求，之后复用同一实例（不重复检测） */
+      function loadPane(pane) {
+        if (!pane || pane.getAttribute('data-loaded') === '1') return;
+        var src = pane.getAttribute('data-src');
+        var title = pane.getAttribute('data-title') || '内嵌页面';
+        pane.innerHTML = '<iframe class="site-frame" src="' + escAttr(src) + '" title="' + escAttr(title) + '"></iframe>';
+        pane.setAttribute('data-loaded', '1');
+      }
       function switchTab(tab) {
         var key = tab.getAttribute('data-fx');
+        var tabKey = tab.getAttribute('data-tab');
         var previewUrl = tab.getAttribute('data-preview-url');
         if (key) {
           activateTab(tab, function (p) { return p.getAttribute('data-pane') === key; }, FX_URLS[key]);
+        } else if (tabKey) {
+          var pane = page.querySelector('.web-pane[data-pane-key="' + tabKey + '"]');
+          if (!pane) return;
+          loadPane(pane);
+          activateTab(tab, function (p) { return p.getAttribute('data-pane-key') === tabKey; }, pane.getAttribute('data-src'));
         } else if (previewUrl) {
           activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === previewUrl; }, previewUrl);
         }
@@ -634,7 +661,7 @@
             tab.innerHTML = '<span class="tab-title">' + escHtml(title) + '</span>' +
               '<span class="tab-copy" role="button" aria-label="复制链接" title="复制链接">⧉</span>' +
               '<span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span>';
-            tabbar.appendChild(tab);
+            tabScroll.appendChild(tab);
             var pane = document.createElement('div');
             pane.className = 'web-pane preview-pane';
             pane.setAttribute('data-preview-url', url);
@@ -643,9 +670,12 @@
             page.appendChild(pane);
           }
           activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === url; }, url);
-          tabbar.scrollLeft = tab.offsetLeft;
+          tabScroll.scrollLeft = tab.offsetLeft;
         });
       });
+      // 默认停在「我的主页」，等窗口动画落定再挂 iframe，避免抢首帧
+      var homeTab = el.querySelector('.web-tab[data-tab="site"]');
+      if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
     }
     if (id === 'team') {
       var callAudio = null;

@@ -18,7 +18,7 @@
 | 访达 › 位置 › 教程视频 | 视频作品，缩略图 + 标题，点开原页面播放 |
 | 终端 | `help` / `about` / `stats` / `team` / `docs` / `cases` / `find` / `sudo` |
 | 通讯录 | 名片与拨号动画 |
-| Safari | 案例预览（双标签 + iframe，案例均为站点内页面） |
+| Safari | 四页标签：**我的主页**（本站单页版）、两个案例预览、**IP 检测**（均为点击后才加载的 iframe） |
 
 ## 目录结构
 
@@ -32,7 +32,10 @@ os/                 电脑版脚本、样式与素材
   cases.js          案例列表
   case-sites/       案例页面本体
   apps.js desk.js wm.js ...   各 App 与窗口/桌面逻辑
-ios/                手机版脚本与样式
+ios/                手机版脚本与样式（仿 Safari 底栏 + 标签面板）
+site/               我的主页（单页版，供 Safari 内嵌）
+safeip/             IP 检测（同源子目录运行，不含 docs/ 与测试）
+functions/          Cloudflare Pages Functions（根路径按 UA 分流）
 ```
 
 ## 本地运行
@@ -45,13 +48,18 @@ python3 -m http.server 8000
 
 ## 部署
 
-静态托管即可（本项目现挂 GitHub Pages，走 Cloudflare 代理自定义域名）。资源带 `?v=` 版本号，改动后记得同步 bump，避免访客读到旧缓存。
+纯静态托管即可，现主站挂 **Cloudflare Pages**（自定义域 `os.l1n2.com`），GitHub Pages 作为备用站点并行保留。
+
+- `functions/index.js`：根路径按 UA 302 到 `/mobile` 或 `/desktop`（`?ios=1` / `?mac=1` 可强制切换）
+- `_headers`：HTML 即时校验、`os/`、`ios/`、`site/`、`safeip/` 静态资源 7 天缓存
+- 资源引用带 `?v=` 版本号，改动后记得同步 bump，避免访客读到旧缓存
 
 ## 说明
 
 - **不收集访客数据**：`os/presence.js`（多人光标）与 `os/analytics.js`（访问埋点）入口默认关闭，不会向任何第三方服务发送数据。如需启用，在脚本加载前设 `window.XZ_REMOTE_ENABLED = true` 并自行配置服务地址。
+- **隐私**：仓库内不含账号、令牌、手机号等凭据，也不含后台地址；通讯录中的名片为演示数据，二维码仅指向本人的公众号与视频号。
 - **旧地址兼容**：`小灶 OS · 电脑版.html`、`小灶 OS · 手机版.html` 两个文件仅为旧链接跳转保留，页面内不含其它内容。
-- 案例页面位于 `os/case-sites/`，为演示用途。
+- 案例页面位于 `os/case-sites/`，为演示用途；`site/` 与 `safeip/` 为同源内嵌页，各自保留原有许可。
 
 ## 协议
 

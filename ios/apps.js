@@ -39,7 +39,7 @@
   ];
   var CASES = window.XZCases || {};
   var TEAM = [
-    { id: 'dashi', nm: '大师', letter: 'D', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/dashi.jpg',
+    { id: 'dashi', nm: '安杰', letter: 'A', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/aunger.jpg?v=20261210-2',
       bio: '擅长将复杂技术转化为实用工作流，把「看不懂」变成「马上用」。' },
     { id: 'hongdou', nm: '红豆', letter: 'H', role: '创始人 · 运营操盘手', av: 'os/avatars/hongdou.png',
       bio: '曾带领多个爆款产品从 0 到 1，最懂内容如何触达真实需求。' },
@@ -59,8 +59,8 @@
     }
   };
   var QRS = {
-    wechat: { t: '微信 · 进群', img: 'os/qrs/wechat.png', hint: '微信扫一扫，进群交流' },
-    shipinhao: { t: '视频号', img: 'os/qrs/shipinhao.png', hint: '微信扫一扫，关注视频号' }
+    wechat: { t: '公众号', img: 'os/qrs/gzh.webp', hint: '微信扫一扫，关注公众号' },
+    shipinhao: { t: '视频号', img: 'os/qrs/shipinhao.webp', hint: '微信扫一扫，关注视频号' }
   };
 
   /* ---------- 模板 ---------- */
@@ -256,7 +256,7 @@
       '<p class="cts-title">联系人</p>' +
       '<button class="fl-float rgt" type="button">＋</button>' +
       '<div class="scr-body">' +
-      '<div class="me-row"><img src="os/avatars/dashi.jpg" alt="" /><span><span class="nm">Aunger OS</span><span class="sub">我的名片</span></span></div>' +
+      '<div class="me-row"><img src="os/avatars/aunger.jpg?v=20261210-2" alt="" /><span><span class="nm">Aunger OS</span><span class="sub">我的名片</span></span></div>' +
       body +
       '<p class="fl-count">3 张名片</p></div>' +
       '<div class="alpha-index">' + alpha + '</div>' +
@@ -276,6 +276,8 @@
   function fillDetail(m) {
     var body = document.getElementById('ct-detail-body');
     body.classList.remove('is-calling');
+    var dScr = document.getElementById('scr-team-d');
+    if (dScr) dScr.classList.remove('in-call');
     var callAttr = m.id === 'dashi' ? ' data-ios-call="' + m.id + '"' : '';
     body.innerHTML =
       '<img class="cg-avatar" src="' + m.av + '" alt="' + m.nm + '" />' +
@@ -315,6 +317,8 @@
   function fillCall(m, statusText, cls) {
     var body = document.getElementById('ct-detail-body');
     body.classList.add('is-calling');
+    var callScr = document.getElementById('scr-team-d');
+    if (callScr) callScr.classList.add('in-call');
     body.innerHTML =
       '<div class="cg-call ' + cls + '">' +
       '<div class="cg-call-orb"><span></span><span></span><img src="' + m.av + '" alt="" /></div>' +
@@ -375,16 +379,96 @@
         '<span class="cov"><img src="' + attr(c.cover) + '" alt="" loading="lazy" decoding="async" /></span>' +
         '<span class="row"><span class="idx">CASE ' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(c.title) + '</span><span class="go">→</span></span></a>';
     }).join('');
-    return '<div class="cs-wrap pane-' + key + '" data-pane="' + key + '"' + (key === 'fable' ? '' : ' style="display:none"') + '>' +
+    return '<div class="cs-wrap fx-page pane-' + key + '" data-page="' + key + '">' +
       '<div class="cs-brand"><img src="os/icons/claude.svg" alt="" /><b>' + f.wm + '</b><span class="x">×</span><span class="by">Aunger OS</span></div>' +
       '<h1 class="cs-h-m">' + f.h + '</h1>' + cases + '</div>';
   }
+  /* ---------- 仿 Safari：四页标签 + 底部工具条 + 标签面板 ---------- */
+  var IP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.3-2.9 7.9-7 9.4-4.1-1.5-7-5.1-7-9.4V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/></svg>';
+  var FX_ORDER = ['site', 'fable', 'design', 'ip'];
+  var FX_PAGES = {
+    site:   { name: '我的主页', icon: 'os/icons/aunger-48.png', src: '/site/' },
+    fable:  { name: 'Claude Fable', icon: 'os/icons/claude.svg' },
+    design: { name: 'Claude Design', icon: 'os/icons/claude.svg' },
+    ip:     { name: 'IP检测', icon: '', src: '/safeip/' }
+  };
+  var fxCur = 'site';
+  var fxInited = false;
+  function fxSheetHtml() {
+    return '<h4>标签页 · ' + FX_ORDER.length + '</h4>' + FX_ORDER.map(function (k) {
+      var p = FX_PAGES[k];
+      var ico = p.icon
+        ? '<img src="' + attr(p.icon) + '" alt="" />'
+        : '<span class="fx-shield">' + IP_SVG + '</span>';
+      return '<button class="fx-sheet-item" type="button" data-fxpage="' + k + '">' + ico +
+        '<span>' + esc(p.name) + '</span><span class="ck">✓</span></button>';
+    }).join('');
+  }
+  function fxGo(key) {
+    var scr = document.getElementById('scr-fx');
+    if (!scr || FX_ORDER.indexOf(key) < 0) return;
+    fxCur = key;
+    scr.querySelectorAll('.fx-page').forEach(function (p) {
+      p.classList.toggle('on', p.getAttribute('data-page') === key);
+    });
+    var cfg = FX_PAGES[key];
+    var pane = scr.querySelector('.fx-page[data-page="' + key + '"]');
+    if (cfg.src && pane && !pane.querySelector('iframe')) {
+      var f = document.createElement('iframe');
+      f.className = 'fx-frame';
+      f.setAttribute('src', cfg.src);
+      f.setAttribute('title', cfg.name);
+      pane.classList.add('frame');
+      pane.appendChild(f);
+    }
+    var nameEl = scr.querySelector('.fx-name');
+    if (nameEl) nameEl.textContent = cfg.name;
+    var fav = scr.querySelector('.fx-pill .fx-fav');
+    if (fav) {
+      fav.src = cfg.icon || 'os/icons/aunger-48.png';
+      fav.style.visibility = cfg.icon ? '' : 'hidden';
+    }
+    var i = FX_ORDER.indexOf(key);
+    var prev = scr.querySelector('[data-fxnav="prev"]');
+    var next = scr.querySelector('[data-fxnav="next"]');
+    if (prev) prev.disabled = i <= 0;
+    if (next) next.disabled = i >= FX_ORDER.length - 1;
+    scr.querySelectorAll('[data-fxpage]').forEach(function (x) {
+      x.classList.toggle('on', x.getAttribute('data-fxpage') === key);
+    });
+    fxSheet(false);
+  }
+  function fxSheet(open) {
+    var scr = document.getElementById('scr-fx');
+    if (!scr) return;
+    var sh = scr.querySelector('.fx-sheet');
+    var mask = scr.querySelector('.fx-mask');
+    if (!sh) return;
+    if (typeof open !== 'boolean') open = !sh.classList.contains('open');
+    if (open) sh.removeAttribute('hidden');
+    sh.classList.toggle('open', open);
+    if (mask) mask.classList.toggle('open', open);
+    if (!open) setTimeout(function () {
+      if (!sh.classList.contains('open')) sh.setAttribute('hidden', '');
+    }, 300);
+  }
   function fxScr() {
-    return '<div class="scr safari" id="scr-fx">' + nav('主屏', '上线效果') +
-      '<div class="scr-body">' +
-      '<div class="seg"><button class="on" data-seg="fable">Claude Fable</button><button data-seg="design">Claude Design</button></div>' +
+    return '<div class="scr safari" id="scr-fx">' +
+      '<header class="nav fx-nav"><button class="back" data-back><span class="chev">‹</span> 主屏</button></header>' +
+      '<div class="scr-body fx-body">' +
+      '<div class="fx-page" data-page="site"></div>' +
+      '<div class="fx-page" data-page="ip"></div>' +
       fxPane('fable') + fxPane('design') +
-      '</div></div>';
+      '</div>' +
+      '<div class="fx-bar">' +
+      '<button class="fx-arrow" data-fxnav="prev" type="button" aria-label="上一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
+      '<button class="fx-pill" data-fxsheet type="button"><img class="fx-fav" src="os/icons/aunger-48.png" alt="" /><span class="fx-name">我的主页</span></button>' +
+      '<button class="fx-arrow" data-fxnav="next" type="button" aria-label="下一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
+      '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">' + FX_ORDER.length + '</button>' +
+      '</div>' +
+      '<div class="fx-mask" data-fxsheet></div>' +
+      '<div class="fx-sheet" hidden>' + fxSheetHtml() + '</div>' +
+      '</div>';
   }
   function termScr() {
     return '<div class="scr term" id="scr-term">' + nav('主屏', 'aunger —— -zsh') +
@@ -402,13 +486,12 @@
 
   /* ---------- 终端命令 ---------- */
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  var QUN = 'https://u.wechat.com/MEW2EgIp6wvap_Y8C3Zuzzk';
   var CMDS = {
     help: ['可用命令：', '  about    品牌定位与理念', '  stats    关键数据', '  roadmap  2026 关键目标', '  find     各平台入口', '  clear    清屏'],
     about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
     stats: ['<span class="ok">✓</span> 我的主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
     roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['B站   <a class="hl" href="' + BILI + '" target="_blank" rel="noopener">完整视频教程</a>', '微信   <a class="hl" href="' + QUN + '" target="_blank" rel="noopener">关注我们</a>']
+    find: ['B站   <a class="hl" href="' + BILI + '" target="_blank" rel="noopener">完整视频教程</a>', '公众号 <a class="hl" href="https://l1n2.com" target="_blank" rel="noopener">主页底部扫码关注</a>']
   };
   function runCmd(v, out) {
     var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
@@ -558,6 +641,7 @@
     el.style.setProperty('--launch-radius', Math.min(28, Math.max(18, r.width * 0.24)) + 'px');
   }
   function openScr(id, origin) {
+    if (id === 'scr-fx' && !fxInited) { fxInited = true; fxGo(fxCur); }
     if (id === 'scr-videos') {
       var vs = document.getElementById(id);
       if (vs && !vs.querySelector('.glist')) {
@@ -651,6 +735,7 @@
       if (fp.length) { fp = fp.slice(0, -1); renderFiles(); } else { back(); }
       return;
     }
+    if (e.target.closest('[data-back]')) { back(); return; }
     if ((b = e.target.closest('[data-fhome]'))) {
       if (fp.length) { fp = []; renderFiles(); }
       return;
@@ -667,13 +752,18 @@
       if (m) { stopIOSCall(); fillDetail(m); openScr('scr-team-d'); }
       return;
     }
-    if ((b = e.target.closest('[data-seg]'))) {
-      var key = b.getAttribute('data-seg');
-      var scr = document.getElementById('scr-fx');
-      scr.querySelectorAll('[data-seg]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      scr.querySelectorAll('[data-pane]').forEach(function (p) {
-        p.style.display = p.getAttribute('data-pane') === key ? '' : 'none';
-      });
+    if ((b = e.target.closest('#scr-fx [data-fxpage]'))) {
+      fxGo(b.getAttribute('data-fxpage'));
+      return;
+    }
+    if ((b = e.target.closest('#scr-fx [data-fxnav]'))) {
+      var step = b.getAttribute('data-fxnav') === 'next' ? 1 : -1;
+      var ni = FX_ORDER.indexOf(fxCur) + step;
+      if (ni >= 0 && ni < FX_ORDER.length) fxGo(FX_ORDER[ni]);
+      return;
+    }
+    if (e.target.closest('#scr-fx [data-fxsheet]')) {
+      fxSheet();
       return;
     }
   });

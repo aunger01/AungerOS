@@ -458,3 +458,117 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ===== 仿 Safari：内嵌主页 / IP 检测 · 底部工具条 + 标签面板 ===== */
+.scr.safari .fx-body { position: relative; overflow: hidden; padding-bottom: 0; }
+
+.fx-page { position: absolute; inset: 0; overflow: auto; display: none; -webkit-overflow-scrolling: touch; }
+.fx-page.on { display: block; }
+.fx-page.cs-wrap { padding: 16px 16px 20px; }
+.fx-page.frame { overflow: hidden; padding: 0; }
+.fx-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+
+.fx-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(250, 248, 252, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--i-line);
+}
+.fx-arrow { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--i-ink); flex: none; }
+.fx-arrow:disabled { opacity: 0.28; }
+.fx-pill {
+  flex: 1; min-width: 0; height: 34px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 12px;
+  background: rgba(60, 60, 67, 0.09);
+  border-radius: 10px;
+  font-size: 13.5px; font-weight: 600; color: var(--i-ink);
+}
+.fx-pill .fx-fav { width: 15px; height: 15px; border-radius: 3px; flex: none; }
+.fx-pill .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-count {
+  flex: none; min-width: 34px; height: 34px; padding: 0 6px;
+  border-radius: 9px;
+  border: 1.6px solid rgba(60, 60, 67, 0.42);
+  font-size: 13px; font-weight: 700; color: var(--i-ink);
+  display: grid; place-items: center;
+}
+
+.fx-mask {
+  position: absolute; inset: 0; z-index: 4;
+  background: rgba(0, 0, 0, 0.22);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+.fx-mask.open { opacity: 1; pointer-events: auto; }
+
+.fx-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+  padding: 8px 12px calc(14px + env(safe-area-inset-bottom));
+  background: rgba(250, 249, 252, 0.97);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -10px 40px rgba(20, 16, 32, 0.22);
+  transform: translateY(102%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0.25, 1);
+}
+.fx-sheet.open { transform: translateY(0); }
+.fx-sheet h4 { font-size: 12.5px; font-weight: 600; color: var(--i-ink-3); padding: 8px 8px; }
+.fx-sheet-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 11px 10px;
+  border-radius: 12px;
+  font-size: 14.5px; color: var(--i-ink); text-align: left;
+}
+.fx-sheet-item.on { background: rgba(60, 60, 67, 0.1); font-weight: 600; }
+.fx-sheet-item img { width: 21px; height: 21px; border-radius: 5px; flex: none; }
+.fx-sheet-item .fx-shield { width: 21px; height: 21px; display: grid; place-items: center; color: var(--i-ink-2); flex: none; }
+.fx-sheet-item .fx-shield svg { width: 19px; height: 19px; }
+.fx-sheet-item .ck { margin-left: auto; color: #0a84ff; font-weight: 700; display: none; }
+.fx-sheet-item.on .ck { display: block; }
+
+/* ---------- 通讯录详情 · 可读性优化（仿 iOS 通讯录：浅底深字 + 实心白按钮） ---------- */
+.scr.ct-glass .fl-float {
+  background: rgba(255, 255, 255, 0.86);
+  color: #16203a;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 3px 12px rgba(40, 52, 96, 0.16);
+  font-weight: 600;
+  transition: transform .14s ease, background .14s ease;
+}
+.scr.ct-glass .fl-float:active { transform: scale(.94); background: rgba(255, 255, 255, 1); }
+.cg-name { color: #121a30; text-shadow: 0 1px 3px rgba(255, 255, 255, 0.55); }
+.cg-role { color: #46506c; text-shadow: none; }
+.cg-acts button {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 18px rgba(40, 52, 96, 0.12);
+  transition: transform .14s ease, background .14s ease;
+}
+.cg-acts button:active { transform: scale(.93); background: #fff; }
+.cg-acts img { filter: none; opacity: 0.82; }
+.cg-card {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: #16203a;
+  box-shadow: 0 6px 20px rgba(40, 52, 96, 0.08);
+}
+.cg-kv { border-top-color: rgba(60, 72, 110, 0.14); }
+.cg-kv .k { color: #5a6583; opacity: 1; }
+.cg-kv .v { color: #16203a; }
+.cg-photo .t { color: #16203a; }
+.cg-photo .chev { color: rgba(60, 72, 110, 0.5); }
+/* 通话态恢复深色玻璃，白字与红色挂断才立得住 */
+.scr.ct-glass.in-call {
+  background:
+    radial-gradient(85% 60% at 18% 12%, rgba(96, 116, 176, 0.92) 0%, transparent 60%),
+    radial-gradient(90% 70% at 85% 22%, rgba(84, 140, 132, 0.92) 0%, transparent 62%),
+    radial-gradient(110% 80% at 50% 105%, rgba(64, 74, 130, 0.95) 0%, transparent 70%),
+    linear-gradient(170deg, #3a4468 0%, #333c5c 45%, #262e4c 100%);
+}

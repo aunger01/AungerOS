@@ -99,7 +99,7 @@
       return;
     }
     if ((el = e.target.closest("[data-ios-call], .ct-call-action[data-call]"))) {
-      track("call_start", { target: "dashi", label: labelOf(el) || "拨打大师" });
+      track("call_start", { target: "dashi", label: labelOf(el) || "拨打安杰" });
       return;
     }
     if ((el = e.target.closest("[data-ios-hang], .ct-hang"))) {
