@@ -2,7 +2,7 @@
 // cats   : 导航站一级类目（访达「标签」区顺序）
 // sites  : 私藏好站 —— 来自 NavSphere 导航站数据，按 cat 归标签
 // drives : 下载合辑 —— 来自本地网盘与下载链接汇总，放访达「位置」区
-// 生成时间: 2026-12-10 17:20
+// 生成时间: 2026-12-11 18:17
 window.XZCollections = {
   cats: ["智能AI", "导航搜索", "影视阅读", "游戏聚合", "软件聚合", "工具聚合", "网盘资源", "邮箱短信", "代码聚合", "办公设计", "公共服务"],
   sites: [
@@ -1091,7 +1091,8 @@ window.XZCollections = {
     {"title":"高码率资源（腾讯文档）","cat":"影视音视频","links":[{"ch":"下载 / 官网","url":"https://docs.qq.com/doc/DR2RCWk1raFFKYkZq","code":""}]},
     {"title":"CleanYourTV","cat":"电脑软件","links":[{"ch":"下载 / 官网","url":"https://cleanyour.tv/","code":""},{"ch":"下载 / 官网","url":"https://github.com/Gathin23/cleanyourtv","code":""}]},
     {"title":"Aerial","cat":"电脑软件","links":[{"ch":"下载 / 官网","url":"https://aerial.qust.me/","code":""},{"ch":"下载 / 官网","url":"https://github.com/pengchujin/aerial-tv","code":""}]},
-    {"title":"追剧么","cat":"影视音视频","links":[{"ch":"下载 / 官网","url":"https://zhuiju.me/","code":""},{"ch":"下载 / 官网","url":"https://github.com/laoma528/awesome-zhuiju-free","code":""}]}
+    {"title":"追剧么","cat":"影视音视频","links":[{"ch":"下载 / 官网","url":"https://zhuiju.me/","code":""},{"ch":"下载 / 官网","url":"https://github.com/laoma528/awesome-zhuiju-free","code":""}]},
+    {"title":"iDroid","cat":"安卓应用","links":[{"ch":"下载 / 官网","url":"https://idroid.run/","code":""},{"ch":"下载 / 官网","url":"https://github.com/tiann/idroid","code":""}]}
   ],
   driveCats: ["AI 工具", "电脑软件", "安卓应用", "苹果 / iOS", "影视音视频", "游戏", "办公设计", "下载网络", "其他"]
 };
