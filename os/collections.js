@@ -2,7 +2,7 @@
 // cats   : 导航站一级类目（访达「标签」区顺序）
 // sites  : 私藏好站 —— 来自 NavSphere 导航站数据，按 cat 归标签
 // drives : 下载合辑 —— 来自本地网盘与下载链接汇总，放访达「位置」区
-// 生成时间: 2026-12-11 18:17
+// 生成时间: 2026-12-11 18:20
 window.XZCollections = {
   cats: ["智能AI", "导航搜索", "影视阅读", "游戏聚合", "软件聚合", "工具聚合", "网盘资源", "邮箱短信", "代码聚合", "办公设计", "公共服务"],
   sites: [
@@ -26,7 +26,7 @@ window.XZCollections = {
     {"title":"Mistral","url":"https://chat.mistral.ai","source":"智能AI · 海外大模型","cat":"智能AI","sub":"海外大模型"},
     {"title":"Perplexity","url":"https://perplexity.ai","source":"智能AI · 海外大模型","cat":"智能AI","sub":"海外大模型"},
     {"title":"Poke AI","url":"https://poke.com","source":"智能AI · 海外大模型","cat":"智能AI","sub":"海外大模型"},
-    {"title":"Wajo-Fo Mini","url":"https://wajo.ai/","source":"智能AI · 海外大模型","cat":"智能AI","sub":"海外大模型"},
+    {"title":"Fo by Wajo","url":"https://wajo.ai/","source":"智能AI · 海外大模型","cat":"智能AI","sub":"海外大模型"},
     {"title":"Cursor","url":"https://cursor.com","source":"智能AI · AI 编程助手","cat":"智能AI","sub":"AI 编程助手"},
     {"title":"GitHub Copilot","url":"https://github.com/features/copilot","source":"智能AI · AI 编程助手","cat":"智能AI","sub":"AI 编程助手"},
     {"title":"Claude Code","url":"https://claude.com/claude-code","source":"智能AI · AI 编程助手","cat":"智能AI","sub":"AI 编程助手"},
@@ -44,7 +44,8 @@ window.XZCollections = {
     {"title":"Melobytes","url":"https://melobytes.com/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"Amymind","url":"https://amymind.com","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"Gen2","url":"https://research.runwayml.com/gen2","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
-    {"title":"Agnes","url":"https://agnes-ai.com","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
+    {"title":"Agnes 海外版","url":"https://agnes-ai.com","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
+    {"title":"Agnes 大陆版","url":"https://agnes-ai.cn","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"Hermes Agent（NousResearch）","url":"https://hermes-agent.nousresearch.com/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"DeepSeek Harness","url":"https://www.deepseek.com/harness/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"OpenMAIC","url":"https://open.maic.chat/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
@@ -86,6 +87,9 @@ window.XZCollections = {
     {"title":"Remote Buddy 遥控搭子","url":"https://remote.zfdang.com/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"POKI","url":"https://poki.bot","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"Atomic.chat","url":"https://atomic.chat","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
+    {"title":"Muse AI","url":"https://muse.ai","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
+    {"title":"Pickle AI","url":"https://pickle.com/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
+    {"title":"2.5频道（2.5ちゃんねる）","url":"https://25ch.jp/","source":"智能AI · 其他AI工具","cat":"智能AI","sub":"其他AI工具"},
     {"title":"未来百科","url":"https://www.futurepedia.io","source":"智能AI · 大模型指南","cat":"智能AI","sub":"大模型指南"},
     {"title":"Thereisan AI for that","url":"https://theresanaiforthat.com","source":"智能AI · 大模型指南","cat":"智能AI","sub":"大模型指南"},
     {"title":"FutureTools","url":"https://www.futuretools.io","source":"智能AI · 大模型指南","cat":"智能AI","sub":"大模型指南"},
@@ -326,6 +330,7 @@ window.XZCollections = {
     {"title":"安卓去广告","url":"https://rddmwmddr.github.io/android-ad-cleaner/","source":"软件聚合 · 安卓软件","cat":"软件聚合","sub":"安卓软件"},
     {"title":"NOIR — 安卓隐私审计","url":"https://verlintas.dev/noir/zh/","source":"软件聚合 · 安卓软件","cat":"软件聚合","sub":"安卓软件"},
     {"title":"啾咪","url":"https://jiumi.ybblab.com","source":"软件聚合 · 安卓软件","cat":"软件聚合","sub":"安卓软件"},
+    {"title":"App Ops","url":"https://appops.rikka.app/zh-hans/","source":"软件聚合 · 安卓软件","cat":"软件聚合","sub":"安卓软件"},
     {"title":"收藏猫","url":"https://pictureknow.com","source":"软件聚合 · 插件聚合","cat":"软件聚合","sub":"插件聚合"},
     {"title":"Tamper Monkey","url":"https://www.tampermonkey.net","source":"软件聚合 · 插件聚合","cat":"软件聚合","sub":"插件聚合"},
     {"title":"Greasy Fork","url":"https://greasyfork.org/","source":"软件聚合 · 插件聚合","cat":"软件聚合","sub":"插件聚合"},
@@ -441,6 +446,7 @@ window.XZCollections = {
     {"title":"DaedalOS","url":"https://dustinbrett.com","source":"工具聚合 · 仿真系统","cat":"工具聚合","sub":"仿真系统"},
     {"title":"Virtual x86","url":"https://copy.sh/v86/","source":"工具聚合 · 仿真系统","cat":"工具聚合","sub":"仿真系统"},
     {"title":"wasmdroid","url":"https://wasmdroid.dev","source":"工具聚合 · 仿真系统","cat":"工具聚合","sub":"仿真系统"},
+    {"title":"iDroid","url":"https://idroid.run/","source":"工具聚合 · 仿真系统","cat":"工具聚合","sub":"仿真系统"},
     {"title":"天翼云盘","url":"https://cloud.189.cn","source":"网盘资源 · 云盘空间","cat":"网盘资源","sub":"云盘空间"},
     {"title":"阿里云盘","url":"https://www.aliyundrive.com","source":"网盘资源 · 云盘空间","cat":"网盘资源","sub":"云盘空间"},
     {"title":"微软OneDrive","url":"https://office.live.com/start/OneDrive.aspx","source":"网盘资源 · 云盘空间","cat":"网盘资源","sub":"云盘空间"},
@@ -768,6 +774,7 @@ window.XZCollections = {
     {"title":"Pixiv","url":"https://www.pixiv.net/","source":"办公设计 · 设计灵感","cat":"办公设计","sub":"设计灵感"},
     {"title":"Fragments","url":"https://fragments.pro","source":"办公设计 · 设计灵感","cat":"办公设计","sub":"设计灵感"},
     {"title":"Fragments","url":"https://www.figma.com/community/file/1248375255495415511/Apple-Design-Resources","source":"办公设计 · 设计灵感","cat":"办公设计","sub":"设计灵感"},
+    {"title":"Liquid Glass UI","url":"https://liquidglass.onemorethink.dev","source":"办公设计 · 设计灵感","cat":"办公设计","sub":"设计灵感"},
     {"title":"在线色环配色器","url":"https://www.yasuotu.com/sehuan","source":"办公设计 · 配色参考","cat":"办公设计","sub":"配色参考"},
     {"title":"Coolors","url":"https://coolors.co/","source":"办公设计 · 配色参考","cat":"办公设计","sub":"配色参考"},
     {"title":"Color Leap","url":"https://colorleap.app/home","source":"办公设计 · 配色参考","cat":"办公设计","sub":"配色参考"},
@@ -916,6 +923,7 @@ window.XZCollections = {
     {"title":"12321举报中心","url":"https://www.12321.cn/","source":"公共服务 · 政务平台","cat":"公共服务","sub":"政务平台"},
     {"title":"国家信访局网上大厅","url":"https://www.gjxfj.gov.cn/","source":"公共服务 · 政务平台","cat":"公共服务","sub":"政务平台"},
     {"title":"人民网领导留言板","url":"https://liuyan.people.com.cn/home/","source":"公共服务 · 政务平台","cat":"公共服务","sub":"政务平台"},
+    {"title":"组织部广场","url":"https://ccporg.org/","source":"公共服务 · 政务平台","cat":"公共服务","sub":"政务平台"},
     {"title":"福建省作品自愿登记系统","url":"http://copyright.fjxuanchuan.cn/indexPage","source":"公共服务 · 版权登记","cat":"公共服务","sub":"版权登记"},
     {"title":"河北省版权服务平台","url":"https://hebeibanquan.com.cn/","source":"公共服务 · 版权登记","cat":"公共服务","sub":"版权登记"},
     {"title":"山东省版权保护与服务平台","url":"https://sdszpdj.com/","source":"公共服务 · 版权登记","cat":"公共服务","sub":"版权登记"},
