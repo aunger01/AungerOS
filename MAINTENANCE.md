@@ -81,7 +81,7 @@ site/                   安杰主页（单页版，供 Safari 内嵌；也可独
 safeip/                 IP 检测工具箱——**部署副本**，真身在独立仓库 `safeIP/repo`（见 §12.10）
   21 个 js + 16 个 js/pages/ + css/style.css + assets/（favicon/og/manifest/flags）
   无构建，改完直接生效；CSP meta 写在 head（勿挪）
-tools/                  内嵌小工具站（sbti / aircard / help）—— 见 §10
+tools/                  内嵌小工具站（sbti / aircard / help / zhangzhongjue）—— 来源台账与接入见 §10
 functions/index.js      CF Pages Functions：根路径按 UA 200 直出 /mobile 或 /desktop
 _headers                CF Pages 缓存头与 MIME
 scripts/gen_collections.py              访达数据生成器
@@ -358,7 +358,21 @@ window.addEventListener('message', onToolMsg);
 
 ---
 
-## 10. 新增一个内嵌工具（照抄这六步）
+## 10. 内嵌工具与来源台账
+
+**这些目录是静态副本，不会随原站自动更新。** 原站有更新时，按下表回到源码/原站重新获取，再走 §10.1 的六步接入；不要直接把线上抓取的 HTML 整包覆盖，否则容易再次漏资源（SBTI 曾漏掉整个 `image/`，见 §12.12）。
+
+| 内嵌名称 | 本仓库目录 | 源码 / 原站来源 | 更新方式与注意事项 |
+|---|---|---|---|
+| SBTI 测试 | `tools/sbti/` | 原站 <https://10000101.xyz/SBTI/>；源码仓库未确认 | 获取完整站点，**必须连 `image/` 的 27 张结果图一起搬**。保留页内 B站@蛆肉儿串儿署名。 |
+| 卡面工坊 | `tools/aircard/` | 源码 <https://github.com/Susie-Meow/card-design-generator>（默认分支 `main`）；原站 <https://10000101.xyz/aircard/> | 从源码仓库取最新版构建/静态产物；当前为单文件，保留其 CSP 与内联资源。 |
+| 你不会百度吗 | `tools/help/` | 源码在 `aunger01/webpage` 的 `app/help/`；原站 <https://l1n2.com/app/help> | 从 webpage 仓库同步整个目录（含三引擎 js/css/img），保留 `js/script.js` 头部转载声明。 |
+| 掌中诀 · 小六壬 | `tools/zhangzhongjue/` | 源码 <https://github.com/aunger01/zhangzhongjue>（默认分支 `main`）；原站 <https://dao.l1n2.com/> | 在源码目录运行 `npm run test:serial && npm run build`，复制 `dist/` 全部内容，另补 `public/favicon.svg`。不要只搬 `index.html`。 |
+| IP 检测 | `safeip/` | 源码 <https://github.com/aunger01/safeIP>（fork 自 `tsix2019/safeIP`）；本地真身 `WorkBuddy/safeIP/repo` | **部署副本已本站化，禁止整目录覆盖**；按 §12.10 只同步运行时文件并保留 canonical/og/CSP 改造。 |
+
+主页卡片采用「真实 href + `data-tb-url`」双地址：`href` 用于独立访问、鼠标悬浮和复制链接，已与同源内嵌地址保持一致；`data-tb-url` 用于仿 Safari 内开标签。新增工具时两者都要填。
+
+### 10.1 新增一个内嵌工具（照抄这六步）
 
 以 `/tools/xxx/` 为例：
 
@@ -435,6 +449,9 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 
 **12.11 改了 `site/` 的 css/图片但线上没变**
 `site/index.html` 对 `css/main.css`、`css/style.css`、`assets/*` 的引用**没带 `?v=`**，而 `_headers` 给它们 7 天长缓存。改完必须在引用处**新增** `?v=YYYYMMDD-N` 破缓存（别指望服务器配置救你）。
+
+**12.12 SBTI 结果页图片不显示**
+2026-12-10 实锤：内嵌时只搬了 `tools/sbti/index.html`，漏搬 `image/` 下 27 张结果图。CF Pages 软 404 返回 **200 + HTML 首页壳**，所以不能只看状态码；必须确认 `Content-Type: image/png|image/jpeg`，并在浏览器验证 `img.complete && img.naturalWidth > 0`。已补齐并加 `/tools/sbti/image/*` 7 天缓存。以后更新 SBTI 按 §10 台账核对完整资源清单。
 
 ---
 

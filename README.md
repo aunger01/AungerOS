@@ -35,7 +35,7 @@ os/                 电脑版脚本、样式与素材
 ios/                手机版脚本与样式（仿 Safari 底栏 + 标签面板）
 site/               安杰主页（单页版，供 Safari 内嵌）
 safeip/             IP 检测（同源子目录运行，不含 docs/ 与测试）
-tools/              内嵌小工具站（SBTI / 卡面工坊 / 你不会百度吗）
+tools/              内嵌小工具站（SBTI / 卡面工坊 / 你不会百度吗 / 掌中诀）
 functions/          Cloudflare Pages Functions（根路径按 UA 分流）
 scripts/            数据生成器（访达数据）
 MAINTENANCE.md      维护手册：改什么、怎么验、怎么发、坑在哪

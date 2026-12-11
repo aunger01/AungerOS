@@ -56,11 +56,23 @@
 /tools/sbti/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/tools/sbti/image/*
+  Cache-Control: public, max-age=604800
+
 /tools/aircard/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /tools/help/index.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/tools/zhangzhongjue/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/tools/zhangzhongjue/assets/*
+  Cache-Control: public, max-age=604800
+
+/tools/zhangzhongjue/favicon.svg
+  Cache-Control: public, max-age=604800
 
 /tools/help/js/*
   Cache-Control: public, max-age=604800
