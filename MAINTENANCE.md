@@ -61,6 +61,7 @@ os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
   apps.js               应用注册表 + 各 App 渲染 + 访达 + Safari 标签
   desk.js               桌面图标、框选、Quick Look
+  menu.js               菜单栏下拉（文件/编辑/显示/前往/帮助），接 XZApps/XZWM/Fullscreen
   collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
   content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
   cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
@@ -153,7 +154,7 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
 | `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
 | `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
-| `os/wm.js` / `os/desk.js` | 桌面页对应 `?v=` |
+| `os/wm.js` / `os/desk.js` / `os/menu.js` | 桌面页对应 `?v=` |
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里两处 `?v=` |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
@@ -278,7 +279,15 @@ var APPS = {
 
 ### 7.3 终端命令
 
-`TERM_CMDS` 里一段一个命令（`help/about/stats/roadmap/team/docs/cases/find/sudo`），返回字符串数组，可含 `<span class="hl">`。**「已上线」等文案是原站内容，非 AI 添加，勿擅自删**。
+命令表分两块：静态 `TERM_CMDS`（`help/about/stats/roadmap/find` 等返回字符串数组，可含 `<span class="hl">`）＋ `termRun()` 里的动态分支（`clear/team/docs/cases/ls/cd/find/open/reveal/neofetch/whoami/date/uname/echo/matrix/sudo/konami/exit/theme`）。
+
+- **手感**：`↑↓` 历史、`Tab` 补全、打字机逐行输出。ctx 传 `{out, body, inp, el, state.lastFind, reduce}`。
+- **彩蛋**：`neofetch`（ASCII 系统卡）、`matrix`（数字雨 canvas：24fps / 6 秒自停 / 任意键停 / 1 秒宽限期防误触 / 尊重 `prefers-reduced-motion`）、`sudo`、`konami`、`exit`（关机遮罩）、`theme light|dark`（终端换肤，仅加/去 `.term-light`）。
+- **打通 OS**：`find 关键词` 内存检索 collections（实测 942 条 0.19ms，零网络）、`open N` 开网址、`reveal N` 打开访达并高亮定位、`ls`/`cd` 列目录、`stats` 读真实数据。
+- **访达定位接口**：`wire('doc')` 内 `enter()` 是闭包，改造后把 `el.__reveal(path, hitTitle)` 挂到窗口元素供终端调用；高亮用 `.term-hit` class，3.6 秒后移除。
+- **手机端**：`cd`/`reveal` 简化为打开访达屏（手机访达是 tab 式、无深层目录树，不做深层定位）。
+
+**「已上线」等文案是原站内容，非 AI 添加，勿擅自删。**
 
 ### 7.4 案例（Safari 里的「上线效果」）
 
@@ -294,6 +303,16 @@ var APPS = {
 | 开机弹窗 | `desktop.html` | 移除 | 开机不自动弹窗，由访客自己点 Dock |
 | 真人抠像贴纸 | `desktop.html` | 移除 | 桌面保持干净（原作者素材） |
 | 在线人数显示 | `desktop.html` | 移除 | 后端已切断，不再显示「在线 N」 |
+
+### 7.6 菜单栏下拉（`os/menu.js`）
+
+桌面页顶部五个菜单（文件/编辑/显示/前往/帮助）原先是装饰，现由 `os/menu.js` 接管为数据驱动下拉：
+
+- 菜单结构在 `MENUS` 对象里定义（`label` / `hint` / `action` / `sep`），加菜单项往这里加即可。
+- 动作全部接现成对象：`XZApps.open(id)` 开应用、`XZWM.close(id)` 关窗口、Fullscreen API 全屏、剪贴板复制链接。
+- **显示▸进入/退出全屏**：`requestFullscreen`/`exitFullscreen`，文案随 `fullscreenchange` 同步；浏览器拒绝则静默忽略，原生 F11 仍可用。这是 PWA 安装引导的替代方案（不改 manifest）。
+- 交互：点触发项开合、划过其它菜单自动切换、点外部/Esc/缩放关闭；面板 `z-index:4200`（盖窗口 11+ 与右键菜单 3600，低于锁屏 5000）。
+- 手机端无菜单栏，全屏属电脑端功能，不在 `ios/` 实现。
 
 ---
 
