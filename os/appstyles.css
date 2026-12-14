@@ -278,8 +278,7 @@
 .web-bar .navs img.dis { opacity: 0.25; }
 .web-url {
   flex: 1;
-  max-width: 420px;
-  margin: 0 auto;
+  min-width: 0;
   background: rgba(28, 24, 34, 0.07);
   border: 0;
   outline: 0;
@@ -293,6 +292,14 @@
   text-overflow: ellipsis;
   user-select: text;
   -webkit-user-select: text;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.web-url::placeholder { color: var(--os-ink-3); opacity: .55; }
+.web-url:focus {
+  background: #fff;
+  color: var(--os-ink);
+  text-align: left;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
 }
 .web-bar .acts { display: flex; align-items: center; gap: 14px; }
 .web-bar .acts img { width: 15px; height: 15px; display: block; opacity: 0.7; }
@@ -376,6 +383,18 @@
 .tab-close:hover { background: rgba(28, 24, 34, 0.1); color: var(--os-ink); }
 .tab-copy.copied { background: rgba(40, 200, 64, 0.18); color: #16892d; }
 .tab-close { font-size: 15px; }
+/* 固定标签（主页 / Claude Fable / Claude Design）也带关闭键：
+   常显淡色（一眼看得见，不抢标题），hover 或激活时加深，且不挤压标题文字 */
+.web-tabs-scroll > .web-tab:not(.preview-tab) .tab-close {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.6;
+  transition: opacity 0.12s ease;
+}
+.web-tabs-scroll > .web-tab:not(.preview-tab):hover .tab-close,
+.web-tabs-scroll > .web-tab:not(.preview-tab).on .tab-close { opacity: 1; }
 /* 右侧常驻的 IP 检测按钮 */
 .web-tab-pin { flex: 0 0 auto; padding: 7px 13px; gap: 6px; }
 .web-tab-pin .fav { width: 13px; height: 13px; }
@@ -388,7 +407,7 @@
   border: 0;
   background: #fff;
 }
-.web-page { flex: 1; min-height: 0; background: #efeae0; padding: 0; overflow: auto; }
+.web-page { flex: 1; min-height: 0; background: #efeae0; padding: 0; overflow: auto; position: relative; }
 .web-page,
 .web-page * {
   user-select: text;
@@ -401,114 +420,59 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.preview-pane { height: 100%; min-height: 0; background: #fff; }
+.preview-pane { height: 100%; min-height: 0; background: #fff; position: relative; }
 .case-preview { width: 100%; height: 100%; min-height: 520px; display: block; border: 0; background: #fff; }
-/* ---- 案例集站点（Claude 质感） ---- */
-.cs-site {
-  min-height: 100%;
-  padding: 26px 34px 40px;
-  background: linear-gradient(180deg, #f8f4eb 0%, #efe9dc 100%);
-}
-.cs-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
-.cs-nav img { width: 21px; height: 21px; flex: none; }
-.cs-nav .wm { font-weight: 800; font-size: 14px; color: #1f1d18; white-space: nowrap; }
-.cs-nav .x { color: #a89e8a; font-size: 11px; }
-.cs-nav .by { font-size: 12.5px; font-weight: 700; color: #7a7263; white-space: nowrap; }
-.cs-pill {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #9a4a2c;
-  border: 1px solid rgba(217, 119, 87, 0.5);
-  padding: 4px 13px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.cs-h {
-  font-family: var(--font);
-  font-size: 29px;
-  font-weight: 600;
-  color: #201d16;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-.cs-h em { font-style: normal; color: #c15f3c; }
-.cs-sub { font-size: 13px; color: #857c6b; margin: 10px 0 22px; }
-/* 特写案例 */
-.cs-feature {
-  display: block;
+
+/* ---- 地址栏 & 内嵌站点辅助 UI ---- */
+/* 地址栏右侧两枚带气泡的键：分享（新标签打开当前网址）、叠窗（新建窗口） */
+.web-share,
+.web-new-win {
   position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(32, 29, 22, 0.16);
-  box-shadow: 0 16px 36px rgba(83, 58, 34, 0.14);
-  transition: transform 0.18s ease;
-}
-.cs-feature:hover { transform: translateY(-3px); }
-.cs-feature .cov { display: block; position: relative; aspect-ratio: 21 / 9; background: #e5dccb; }
-.cs-cap {
-  position: absolute;
-  left: 12px; right: 12px; bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: rgba(251, 248, 241, 0.94);
-  border: 1px solid rgba(32, 29, 22, 0.08);
-  border-radius: 11px;
-  padding: 11px 16px;
+  z-index: 6;
+  cursor: pointer;
 }
-.cs-idx { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: #a3522f; letter-spacing: 0.12em; }
-.cs-cap .nm { font-size: 14.5px; font-weight: 800; color: #201d16; }
-.cs-go {
-  margin-left: auto;
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #c15f3c;
+.web-share:focus-visible,
+.web-new-win:focus-visible { outline: 2px solid rgba(10, 132, 255, 0.5); outline-offset: 3px; border-radius: 4px; }
+.web-tip {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(12, 8, 20, 0.86);
   color: #fff;
-  font-size: 13px;
-  flex: none;
-  transition: transform 0.15s ease;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(12, 8, 20, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
 }
-.cs-feature:hover .cs-go, .cs-card:hover .cs-go { transform: translateX(3px); }
-/* 三列案例卡片 */
-.cs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.cs-card {
-  display: flex;
-  flex-direction: column;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(32, 29, 22, 0.14);
-  background: #fbf8f1;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+.web-share:hover .web-tip,
+.web-share:focus-within .web-tip,
+.web-new-win:hover .web-tip,
+.web-new-win:focus-within .web-tip { opacity: 1; }
+
+/* 新标签页（空白） */
+.web-blank {
+  height: 100%; min-height: 460px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: #fbfafc; color: var(--os-ink-3); font-size: 13px;
 }
-.cs-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(83, 58, 34, 0.14); }
-.cs-card .cov { display: block; position: relative; aspect-ratio: 16 / 9; background: #e5dccb; border-bottom: 1px solid rgba(32, 29, 22, 0.1); }
-.cs-card .cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cs-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 11px 13px; }
-.cs-row .nm {
-  min-width: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 700;
-  color: #201d16;
+.web-blank b { font-size: 15px; color: var(--os-ink); font-weight: 600; }
+
+/* 顶部轻提示（站点不支持内嵌等） */
+.web-toast {
+  position: absolute; left: 50%; top: 14px; transform: translate(-50%, -8px);
+  z-index: 8; padding: 8px 16px; border-radius: 999px;
+  background: rgba(30, 26, 38, 0.9); color: #fff; font-size: 12.5px;
+  opacity: 0; pointer-events: none; white-space: nowrap;
+  transition: opacity .18s ease, transform .18s ease;
 }
-.cs-row .cs-go { width: 24px; height: 24px; font-size: 11px; }
-/* Claude Design 变体：紫调 */
-.cs-site.design { background: linear-gradient(180deg, #f4f2f8 0%, #eae7f2 100%); }
-.cs-site.design .cs-pill { color: #4f4596; border-color: rgba(106, 91, 168, 0.5); }
-.cs-site.design .cs-h em { color: #6a5ba8; }
-.cs-site.design .cs-idx { color: #5a4f9e; }
-.cs-site.design .cs-go { background: #6a5ba8; }
-.cs-site.design .cs-feature .cov, .cs-site.design .cs-card .cov { background: #dedae9; }
-.cs-site.design .cs-card { background: #f9f8fc; }
-.cs-site.design .cs-cap { background: rgba(250, 249, 253, 0.94); }
+.web-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ============ 通讯录 · 团队（暗色名片） ============ */
 .window.app-ct { background: #fff; }
@@ -700,7 +664,6 @@
   .ct-item .nm-wrap { border-bottom: 0; }
   .ct-count { display: none; }
   .web-cases { grid-template-columns: 1fr; }
-  .cs-grid { grid-template-columns: 1fr; }
 }
 
 /* ---------- 网盘资源详情（仿 txt 阅读视图） ---------- */

@@ -291,7 +291,51 @@ var APPS = {
 
 ### 7.4 案例（Safari · 浏览器里的封面案例）
 
-`os/cases.js` 提供列表，`os/case-sites/` 存页面本体；`os/cases/` 是它们对应的封面图（21 条，由 `cover` 字段引用）。点卡片 → `openPreview()` 动态建标签 + iframe。案例目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
+**两个案例集是实体页**（2026-12-14 起）：`os/case-sites/claude-fable.html`、`claude-design.html`，浏览器地址栏直接输就能单独打开。Safari 里用 `csPane()` 懒加载 iframe 承载它们，地址栏因此显示真实路径（`os/case-sites/claude-fable.html`），分享键也能直接跳出。
+
+| 文件 | 职责 |
+|---|---|
+| `os/cases.js` | **唯一数据源**（`window.XZCases.fable / .design`，21 条：10 + 11）；手机端 `ios/apps.js` 也在读 |
+| `os/case-sites/cases.css` | 案例集页样式（从 `appstyles.css` 整段抽出，主站已不再保留副本） |
+| `os/case-sites/cases-page.js` | 按 `body[data-kind]` 渲染卡片 + 内嵌时转发点击；`desktop.html` 已不再引入 `cases.js` |
+| `os/case-sites/{fable,design}/` | 案例页面本体；`os/cases/` 是封面图 |
+
+**改案例只改 `os/cases.js`**，两个 HTML 是骨架，别往里手写卡片（否则又变成双份数据）。目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
+
+**点卡片的两条路径**：独立打开 → 走卡片原生 `href`；被 Safari 内嵌 → `cases-page.js` 拦下点击，`postMessage({__aungerTab:1, url（绝对化）, title, from})` 给父页，父页 `onToolMsg()` 校验**同源 + 路径白名单**（`/tools/ /safeip/ /os/case-sites/`）后 `openPreview()` 开标签，`from` 决定关标签后切回哪个固定标签。
+
+**地址栏与内嵌浏览（2026-12-14 起）**：`#fx-url` 可输入，回车走 `openAddress()` 分流：
+
+- **像网址**（`looksLikeUrl()`：带协议 / IPv4 / `域名.字母后缀`，`1.5` 这类不会误判）→ 补 `https://` 后 `openPreview()` 内嵌；
+- **不像网址**（如「豆包」）→ 内嵌 `https://so.qq.com/isearch?query=关键词`（元宝搜索，实测**允许** iframe 嵌套，无 X-Frame-Options 拒绝）；
+- 回车即新开标签；「＋」开空白标签页并聚焦地址栏；地址栏失焦自动还原当前标签地址，`displayUrl()` 会 `decodeURI` 让地址栏显示中文而非 `%E8%B1%86`。
+
+**跨域 iframe 被拒无法自动检测**（同源策略不许读内容，且 Chrome 被拒时 `onload` 仍会触发），故只做两条兜底：
+
+1. `NO_FRAME` 黑名单（Google / GitHub / 淘宝 / B站 / 知乎 / 微信公众号 等）命中 → 直接 `window.open` + 顶部瞬时 toast；
+2. 地址栏右侧**分享键**常驻（`[data-web-share]`，hover 浮出「在新标签页打开当前网址」气泡），点击随时跳出。
+
+**2026-12-14 起移除了页面内的 `web-hint`（「页面空白？改用新标签打开」）**：跨域判定本来就不准，正常站点也照弹，反而碍眼；出口交给常驻分享键就够了。同时删掉了 `localStorage['xz.web.extHosts']` 记忆机制（`extHosts()` / `markExtHost()`），别再加回来。黑名单外被拒嵌的站点就是白屏，用户点分享键即可——这是有意接受的取舍。
+
+**必踩的坑**：`os/wm.js` 的 `makeDraggable()` 在 `pointerdown` 时调 `bar.setPointerCapture()`，会吃掉标题栏内图标的 click。所以 `.web-bar [data-web-add]`（＋）、`.web-bar [data-web-share]`（分享键）、`.web-bar [data-web-new-win]`（新窗口）必须从拖拽中排除，否则按钮点了毫无反应——**真实用户同样失效**，不只是自动化测试。其余区域仍可拖动窗口。
+
+**元宝风控**：`so.qq.com` 有 IP 级验证码（机房/异常 IP 会弹，真人家庭宽带一般不会），这也是保留分享键逃生的缘由。
+
+**固定三标签可关闭（2026-12-14 起）**：「安杰主页 / Claude Fable / Claude Design」三枚静态标签与预览标签一样带 `×`（`closeTab()` 统一入口）。三条纪律：
+
+1. **只在当前窗口内消失**，关闭状态绝不写 `localStorage`／`sessionStorage`；`APPS.fx.html` 是脚本加载时 `browserHtml()` 生成一次的字符串，`XZApps.open('fx')` 每次开窗都克隆新 DOM，所以关窗重开三标签必然复活——这就是「只显示关闭、重开恢复」的实现方式，**别给它加持久化**。
+2. 关非激活标签不夺焦（`wasActive` 判断）；关激活标签按 Safari 习惯右邻优先、无右邻取左邻；三枚全关光则自动补一张空白标签页并聚焦地址栏（`newBlankTab()`）。
+3. 固定标签的 `×` 用绝对定位 `right:4px` 常显（opacity .6，hover/激活 1），**不能用 flex 占位**，否则标题会离开居中位置。右侧常驻的「IP检测」pin 不提供关闭。
+
+**多窗口 / Safari 新窗口（2026-12-14 起）**：地址栏右侧第三枚「叠窗」键（`[data-web-new-win]`，气泡「新窗口」）→ `XZApps.openNew('fx', {html: freshBrowserHtml(), barHtml: webBarHtml('')})`，开一个**干净的 Safari 窗口**：一张空白标签页、地址栏空、不带三枚固定标签（「IP检测」pin 是工具栏常驻件，照旧保留）。
+
+实现落在窗口管理器的多实例能力上，动 `wm.js` 时三条不能破：
+
+1. `XZWM.open(id, title, html, opts)` 新增 `opts.key`（实例键，如 `fx#1`）；`wins[key]` 管实例，`el.__id = key`，但 **`el.dataset.app` 必须仍是应用 id（`fx`）**——样式 `.window.app-web`、Dock 灯、`XZApps.open('fx')` 唤起全靠它，改错就变「点 Dock 不开已有窗口」。
+2. `closeWin()` 用 `alive` 判定同一 `appId` 是否还有别的实例，再决定熄不熄 Dock 灯；否则关掉第二个 Safari 窗口会把还开着的主窗口 Dock 灯熄灭。
+3. `wire()` 末尾：有 `[data-tab="site"]` 就切主页；没有且标签栏为空（新窗口）就 `newBlankTab()` 补一张空白标签并聚焦地址栏。地址栏初始值由 `webBarHtml(initial)` 决定，主窗口传 `FX_URLS.fable`，新窗口传空串。
+
+新窗口与主窗口互不影响（各自独立的 tab／pane／地址栏）；点 Dock 只唤起 `fx` 那个主实例，这是有意的简化。
 
 ### 7.5 Aunger 定制开关（别「修好」这些故意关掉的东西）
 

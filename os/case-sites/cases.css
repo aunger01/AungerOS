@@ -1,0 +1,128 @@
+/* Claude Fable / Claude Design 案例集页样式
+   由 os/appstyles.css 抽出（原 .cs-site 段落），两端共用一份，改版只改这里 */
+:root {
+  color-scheme: light;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+html, body { height: 100%; }
+body.cs-page {
+  margin: 0;
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+/* 独立打开时铺满视口；在 Safari 内嵌时 100% 跟随 iframe */
+.cs-page .cs-site { min-height: 100vh; }
+a.cs-card { text-decoration: none; color: inherit; }
+.cs-card:focus-visible { outline: 2px solid rgba(193, 95, 60, 0.65); outline-offset: 3px; }
+.cs-site.design .cs-card:focus-visible { outline-color: rgba(106, 91, 168, 0.7); }
+@media (max-width: 720px) {
+  .cs-site { padding: 20px 18px 32px; }
+  .cs-grid { grid-template-columns: 1fr; }
+}
+
+.cs-site {
+  min-height: 100%;
+  padding: 26px 34px 40px;
+  background: linear-gradient(180deg, #f8f4eb 0%, #efe9dc 100%);
+}
+.cs-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.cs-nav img { width: 21px; height: 21px; flex: none; }
+.cs-nav .wm { font-weight: 800; font-size: 14px; color: #1f1d18; white-space: nowrap; }
+.cs-nav .x { color: #a89e8a; font-size: 11px; }
+.cs-nav .by { font-size: 12.5px; font-weight: 700; color: #7a7263; white-space: nowrap; }
+.cs-pill {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #9a4a2c;
+  border: 1px solid rgba(217, 119, 87, 0.5);
+  padding: 4px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.cs-h {
+  font-family: var(--font);
+  font-size: 29px;
+  font-weight: 600;
+  color: #201d16;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.cs-h em { font-style: normal; color: #c15f3c; }
+.cs-sub { font-size: 13px; color: #857c6b; margin: 10px 0 22px; }
+/* 特写案例 */
+.cs-feature {
+  display: block;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(32, 29, 22, 0.16);
+  box-shadow: 0 16px 36px rgba(83, 58, 34, 0.14);
+  transition: transform 0.18s ease;
+}
+.cs-feature:hover { transform: translateY(-3px); }
+.cs-feature .cov { display: block; position: relative; aspect-ratio: 21 / 9; background: #e5dccb; }
+.cs-cap {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(251, 248, 241, 0.94);
+  border: 1px solid rgba(32, 29, 22, 0.08);
+  border-radius: 11px;
+  padding: 11px 16px;
+}
+.cs-idx { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: #a3522f; letter-spacing: 0.12em; }
+.cs-cap .nm { font-size: 14.5px; font-weight: 800; color: #201d16; }
+.cs-go {
+  margin-left: auto;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c15f3c;
+  color: #fff;
+  font-size: 13px;
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.cs-feature:hover .cs-go, .cs-card:hover .cs-go { transform: translateX(3px); }
+/* 三列案例卡片 */
+.cs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cs-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(32, 29, 22, 0.14);
+  background: #fbf8f1;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cs-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(83, 58, 34, 0.14); }
+.cs-card .cov { display: block; position: relative; aspect-ratio: 16 / 9; background: #e5dccb; border-bottom: 1px solid rgba(32, 29, 22, 0.1); }
+.cs-card .cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 11px 13px; }
+.cs-row .nm {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #201d16;
+}
+.cs-row .cs-go { width: 24px; height: 24px; font-size: 11px; }
+/* Claude Design 变体：紫调 */
+.cs-site.design { background: linear-gradient(180deg, #f4f2f8 0%, #eae7f2 100%); }
+.cs-site.design .cs-pill { color: #4f4596; border-color: rgba(106, 91, 168, 0.5); }
+.cs-site.design .cs-h em { color: #6a5ba8; }
+.cs-site.design .cs-idx { color: #5a4f9e; }
+.cs-site.design .cs-go { background: #6a5ba8; }
+.cs-site.design .cs-feature .cov, .cs-site.design .cs-card .cov { background: #dedae9; }
+.cs-site.design .cs-card { background: #f9f8fc; }
+.cs-site.design .cs-cap { background: rgba(250, 249, 253, 0.94); }

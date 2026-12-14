@@ -248,65 +248,52 @@
       '<p class="finder-status"><span class="doc-count">' + (DOC_TAGS.length + DOC_PLACES.filter(docCount).length) + '</span><span class="doc-hint"> 个项目 · 点击文件夹进入子目录</span></p>';
   }
 
-  /* ---------- Safari · 浏览器（双标签页 + 封面案例） ---------- */
-  var CASES = window.XZCases || {};
-  var FX_URLS = { fable: 'claude-fable.example.com/cases', design: 'claude-design.example.com/cases' };
-  var webBar = '<div class="web-bar">' +
-    '<span class="navs"><img src="os/icons/ctl/back.svg" alt="后退" /><img class="dis" src="os/icons/ctl/forward.svg" alt="前进" /></span>' +
-    '<input class="web-url" id="fx-url" type="text" value="' + escAttr(FX_URLS.fable) + '" readonly aria-label="地址" />' +
-    '<span class="acts"><img src="os/icons/ctl/web-share.svg" alt="分享" /><img src="os/icons/ctl/web-add.svg" alt="新建标签页" /><img src="os/icons/ctl/web-tabs.svg" alt="标签页概览" /></span></div>';
-  function csCase(c, idx) {
-    var inner = '<span class="cov"><img src="' + escAttr(c.cover) + '" alt="" loading="lazy" decoding="async" /></span>' +
-      '<span class="cs-row">' +
-      '<span class="cs-idx">CASE ' + idx + '</span>' +
-      '<span class="nm">' + escHtml(c.title) + '</span>' +
-      '<span class="cs-go">→</span></span>';
-    return '<a class="cs-card" href="' + escAttr(c.url) + '" data-case-title="' + escAttr(c.title) + '">' + inner + '</a>';
+  /* ---------- Safari · 浏览器（固定标签 + 实体案例集 + 自由标签） ---------- */
+  /* 两个案例集是实体页（os/case-sites/claude-fable.html / claude-design.html），
+     Safari 内用 iframe 加载 —— 地址栏显示真实路径，分享键 / 新窗口都能单独打开 */
+  var FX_URLS = { fable: 'os/case-sites/claude-fable.html', design: 'os/case-sites/claude-design.html' };
+  /* 地址栏初始值随窗口类型变：主窗口停在 Fable 案例集，新窗口留空 */
+  function webBarHtml(initial) {
+    return '<div class="web-bar">' +
+      '<span class="navs"><img src="os/icons/ctl/back.svg" alt="后退" /><img class="dis" src="os/icons/ctl/forward.svg" alt="前进" /></span>' +
+      '<input class="web-url" id="fx-url" type="text" value="' + escAttr(initial || '') + '" placeholder="输入网址或搜索词，回车打开" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="地址栏：输入网址或搜索词" />' +
+      '<span class="acts"><span class="web-share"><img src="os/icons/ctl/web-share.svg" alt="分享" data-web-share role="button" tabindex="0" aria-label="在新标签页打开当前网址" /><span class="web-tip" role="tooltip">在新标签页打开当前网址</span></span><img src="os/icons/ctl/web-add.svg" alt="新建标签页" data-web-add role="button" tabindex="0" /><span class="web-new-win"><img src="os/icons/ctl/web-tabs.svg" alt="新建窗口" data-web-new-win role="button" tabindex="0" aria-label="新建 Safari 窗口" /><span class="web-tip" role="tooltip">新窗口</span></span></span></div>';
   }
-  var CS_CONF = {
-    fable: {
-      cls: '', wm: 'Claude Fable',
-      h: '用 Claude Fable，<em>把故事做成作品</em>',
-      cases: CASES.fable || []
-    },
-    design: {
-      cls: ' design', wm: 'Claude Design',
-      h: '用 Claude Design，<em>把灵感做成界面</em>',
-      cases: CASES.design || []
-    }
-  };
-  function csSite(key) {
-    var c = CS_CONF[key];
-    return '<div class="web-pane" data-pane="' + key + '"' + (key === 'fable' ? '' : ' style="display:none"') + '>' +
-      '<div class="cs-site' + c.cls + '">' +
-      '<div class="cs-nav"><img src="os/icons/claude.svg" alt="" /><span class="wm">' + c.wm + '</span>' +
-      '<span class="x">×</span><span class="by">Aunger OS</span>' +
-      '<span class="cs-pill">案例集</span></div>' +
-      '<h1 class="cs-h">' + c.h + '</h1>' +
-      '<p class="cs-sub">' + c.cases.length + ' 个真实工程效果，来自实测项目。</p>' +
-      '<div class="cs-grid">' +
-      c.cases.map(function (item, i) { return csCase(item, String(i + 1).padStart(2, '0')); }).join('') +
-      '</div></div></div>';
-  }
-  /* 内嵌单页（主页 / IP 检测）：先占位，点开才挂 iframe，不点不请求 */
+  var webBar = webBarHtml(FX_URLS.fable);
+  /* 内嵌单页（主页 / IP 检测 / 案例集）：先占位，点开才挂 iframe，不点不请求 */
   var IP_ICON = '<svg class="fav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.3-2.9 7.9-7 9.4-4.1-1.5-7-5.1-7-9.4V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/></svg>';
   function lazyPane(key, src, active, title) {
     return '<div class="web-pane lazy-pane" data-pane-key="' + key + '" data-src="' + escAttr(src) + '"' +
       ' data-title="' + escAttr(title) + '"' + (active ? '' : ' style="display:none"') + '></div>';
   }
+  /* 案例集用 data-pane（fx 标签按这个键选 pane），懒加载方式与主页一致 */
+  function csPane(key, src, title) {
+    return '<div class="web-pane lazy-pane" data-pane="' + key + '" data-src="' + escAttr(src) + '"' +
+      ' data-title="' + escAttr(title) + '" style="display:none"></div>';
+  }
   function browserHtml() {
     return '<div class="web-tabbar">' +
       '<div class="web-tabs-scroll">' +
-      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" />安杰主页</button>' +
-      '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Fable</button>' +
-      '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" />Claude Design</button>' +
+      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" /><span class="tab-title">安杰主页</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
+      '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Fable</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
+      '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Design</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '</div>' +
       '<button class="web-tab web-tab-pin" data-tab="ip" type="button" title="IP 检测 · 出口 IP 与分流状态">' + IP_ICON + 'IP检测</button>' +
       '</div>' +
       '<div class="web-page">' +
       lazyPane('site', '/site/', true, '安杰主页') +
       lazyPane('ip', '/safeip/', false, 'IP 检测') +
-      csSite('fable') + csSite('design') + '</div>';
+      csPane('fable', FX_URLS.fable, 'Claude Fable') + csPane('design', FX_URLS.design, 'Claude Design') +
+      '</div>';
+  }
+  /* 新窗口（右上那枚叠窗键）：干净的一张空白标签页，不重复三枚固定标签；
+     IP 检测 pin 是工具栏常驻件，照旧保留 */
+  function freshBrowserHtml() {
+    return '<div class="web-tabbar">' +
+      '<div class="web-tabs-scroll"></div>' +
+      '<button class="web-tab web-tab-pin" data-tab="ip" type="button" title="IP 检测 · 出口 IP 与分流状态">' + IP_ICON + 'IP检测</button>' +
+      '</div>' +
+      '<div class="web-page"></div>';
   }
 
   /* ---------- 通讯录 · 团队 ---------- */
@@ -786,17 +773,20 @@
       var tabScroll = el.querySelector('.web-tabs-scroll') || tabbar;
       var page = el.querySelector('.web-page');
       function displayUrl(url) {
-        if (/^https?:\/\//.test(url) || /^[^/]+\.[^/]+/.test(url)) return url;
-        return new URL(url, location.href).href;
+        var out = (/^https?:\/\//.test(url) || /^[^/]+\.[^/]+/.test(url)) ? url : new URL(url, location.href).href;
+        try { return decodeURI(out); } catch (e) { return out; }   // 地址栏里显示中文比 %E8% 好看
       }
+      var curUrl = '';   // 当前标签地址，供地址栏失焦时还原
       function activateTab(tab, paneMatch, url) {
         el.querySelectorAll('.web-tab').forEach(function (x) { x.classList.toggle('on', x === tab); });
         el.querySelectorAll('.web-pane').forEach(function (p) { p.style.display = paneMatch(p) ? '' : 'none'; });
         var u = el.querySelector('#fx-url');
+        var shown = url ? displayUrl(url) : '';
         if (u) {
-          u.value = displayUrl(url);
-          u.title = u.value;
+          u.value = shown;
+          u.title = shown;
         }
+        curUrl = shown;
       }
       function tabPane(url) {
         return [].slice.call(page.querySelectorAll('.preview-pane')).find(function (p) {
@@ -816,6 +806,8 @@
         var tabKey = tab.getAttribute('data-tab');
         var previewUrl = tab.getAttribute('data-preview-url');
         if (key) {
+          var csPaneEl = page.querySelector('.web-pane[data-pane="' + key + '"]');
+          if (csPaneEl) loadPane(csPaneEl);   // 案例集是实体页，首次切到才拉 iframe
           activateTab(tab, function (p) { return p.getAttribute('data-pane') === key; }, FX_URLS[key]);
         } else if (tabKey) {
           var pane = page.querySelector('.web-pane[data-pane-key="' + tabKey + '"]');
@@ -823,7 +815,9 @@
           loadPane(pane);
           activateTab(tab, function (p) { return p.getAttribute('data-pane-key') === tabKey; }, pane.getAttribute('data-src'));
         } else if (previewUrl) {
-          activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === previewUrl; }, previewUrl);
+          // 空白标签页不显示地址，避免把「blank-xxx」拼成假网址
+          var blank = tab.hasAttribute('data-blank');
+          activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === previewUrl; }, blank ? '' : previewUrl);
         }
       }
       function fallbackCopy(text) {
@@ -856,10 +850,31 @@
         var wasActive = tab.classList.contains('on');
         var pane = tabPane(url);
         var prevPreview = tab.previousElementSibling && tab.previousElementSibling.hasAttribute('data-preview-url') ? tab.previousElementSibling : null;
-        var next = prevPreview || (origin && tabbar.querySelector('[data-fx="' + origin + '"]')) || tab.previousElementSibling || tab.nextElementSibling || tabbar.querySelector('.web-tab');
+        var next = prevPreview ||
+          (origin && (tabbar.querySelector('[data-fx="' + origin + '"]') || tabbar.querySelector('[data-tab="' + origin + '"]'))) ||
+          tab.previousElementSibling || tab.nextElementSibling || tabbar.querySelector('.web-tab');
         tab.remove();
         if (pane) pane.remove();
         if (wasActive && next) switchTab(next);
+      }
+      /* 固定标签（主页 / Claude Fable / Claude Design）也可关闭：
+         只在本窗口内移除，不写任何持久化 —— 关窗重开时 browserHtml() 重新生成，标签自然回来 */
+      function closeTab(tab) {
+        if (!tab) return;
+        var fxKey = tab.getAttribute('data-fx');
+        var tabKey = tab.getAttribute('data-tab');
+        if (!fxKey && !tabKey) { closePreviewTab(tab); return; }
+        var wasActive = tab.classList.contains('on');
+        var idx = [].slice.call(tabScroll.querySelectorAll('.web-tab')).indexOf(tab);
+        var pane = fxKey
+          ? page.querySelector('.web-pane[data-pane="' + fxKey + '"]')
+          : page.querySelector('.web-pane[data-pane-key="' + tabKey + '"]');
+        tab.remove();
+        if (pane) { pane.style.display = 'none'; pane.setAttribute('data-closed', '1'); }
+        if (!wasActive) return;
+        var list = [].slice.call(tabScroll.querySelectorAll('.web-tab'));
+        var next = list[Math.min(idx, list.length - 1)];
+        if (next) switchTab(next); else newBlankTab();   // 全关光：补一张空白标签，光标落地址栏
       }
       tabbar.addEventListener('click', function (e) {
         var copy = e.target.closest('.tab-copy');
@@ -871,7 +886,7 @@
         var close = e.target.closest('.tab-close');
         if (close) {
           e.stopPropagation();
-          closePreviewTab(close.closest('.web-tab'));
+          closeTab(close.closest('.web-tab'));
           return;
         }
         var b = e.target.closest('.web-tab');
@@ -901,40 +916,181 @@
           pane.className = 'web-pane preview-pane';
           pane.setAttribute('data-preview-url', url);
           pane.style.display = 'none';
-          pane.innerHTML = '<iframe class="case-preview" src="' + escAttr(url) + '" title="' + escAttr(title) + '"></iframe>';
+          // 不在页面里挂任何「被拒嵌」提示：跨域无法判定，常驻提示又碍眼；
+          // 出口交给地址栏右侧常驻的分享键（hover 有说明，点击即开新标签）
+          pane.innerHTML = '<iframe class="case-preview" src="' + escAttr(url) + '" title="' + escAttr(title) +
+            '" referrerpolicy="no-referrer"></iframe>';
           page.appendChild(pane);
         }
         activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === url; }, url);
         tabScroll.scrollLeft = tab.offsetLeft;
       }
-      el.querySelectorAll('.cs-card').forEach(function (card) {
-        card.addEventListener('click', function (e) {
-          e.preventDefault();
-          var url = card.getAttribute('href');
-          var title = card.getAttribute('data-case-title') || card.textContent.trim();
-          var originPane = card.closest('.web-pane');
-          var origin = originPane && originPane.getAttribute('data-pane');
-          openPreview(url, title, origin);
-        });
-      });
-      // 主页 iframe 内点工具卡片：请外层开新标签（同源校验，防止外部滥用）
+      // 内嵌页（主页工具卡 / 案例集卡片）请外层开新标签：同源 + 路径白名单双重校验
       function onToolMsg(e) {
         if (e.origin !== location.origin) return;
         var d = e.data;
         if (!d || d.__aungerTab !== 1 || typeof d.url !== 'string') return;
-        if (!/^\/tools\/|^\/safeip\//.test(d.url)) return; // 仅放行本站工具路径
+        var u, path;
+        try { u = new URL(d.url, location.href); path = u.pathname; } catch (err) { return; }
+        if (u.origin !== location.origin) return;
+        if (!/^\/(tools|safeip|os\/case-sites)\//.test(path)) return;
         // IP 检测复用右下角既有的「IP检测」标签，不重复开同名页
-        if (/^\/safeip\//.test(d.url)) {
+        if (/^\/safeip\//.test(path)) {
           var ipTab = el.querySelector('.web-tab[data-tab="ip"]');
           if (ipTab) { switchTab(ipTab); return; }
         }
-        var siteTab = el.querySelector('.web-tab[data-tab="site"]');
-        openPreview(d.url, d.title || '工具', siteTab ? siteTab.getAttribute('data-tab') : '');
+        // from：关掉预览标签后切回来源标签（fable / design / site）
+        var from = typeof d.from === 'string' ? d.from.slice(0, 16) : 'site';
+        openPreview(u.href, d.title || '页面', from);
       }
       window.addEventListener('message', onToolMsg);
       // 默认停在「安杰主页」，等窗口动画落定再挂 iframe，避免抢首帧
       var homeTab = el.querySelector('.web-tab[data-tab="site"]');
       if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
+      // 新窗口：标签栏是空的，补一张空白标签页并聚焦地址栏
+      else if (!el.querySelector('.web-tabs-scroll .web-tab')) setTimeout(newBlankTab, 90);
+
+      /* ---------- 地址栏：输入网址或搜索词，回车即在 Safari 内打开 ---------- */
+      // 常见禁止 iframe 嵌套的站点：命中直接用系统新标签，省一次白屏
+      var NO_FRAME = ['google.com', 'googleusercontent.com', 'github.com', 'x.com', 'twitter.com',
+        'youtube.com', 'facebook.com', 'instagram.com', 'linkedin.com', 'reddit.com', 'amazon.com',
+        'taobao.com', 'tmall.com', 'jd.com', 'weibo.com', 'zhihu.com', 'xiaohongshu.com',
+        'bilibili.com', 'douyin.com', 'iqiyi.com', 'youku.com', 'weixin.qq.com', 'baidu.com',
+        'apple.com', 'microsoft.com', 'openai.com', 'chatgpt.com', 'claude.ai', 'notion.so', 'figma.com'];
+      function hostOf(u) {
+        try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+      }
+      function inNoFrame(host) {
+        return NO_FRAME.some(function (d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; });
+      }
+      function absUrl(u) {
+        if (!u) return '';
+        if (/^https?:\/\//i.test(u)) return u;
+        try { return new URL(u, location.href).href; } catch (e) { return ''; }
+      }
+      function extOpen(u) {
+        var a = absUrl(u);
+        if (!a) return;
+        try { window.open(a, '_blank', 'noopener'); } catch (e) { window.open(a, '_blank'); }
+      }
+      // 像网址：带协议 / IPv4 / 域名.字母后缀（可带端口与路径）；其余一律当搜索词
+      function looksLikeUrl(v) {
+        if (/^https?:\/\//i.test(v)) return true;
+        if (/\s/.test(v)) return false;
+        if (/^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?(\/.*)?$/.test(v)) return true;
+        return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}(:\d{2,5})?(\/.*)?$/i.test(v);
+      }
+      function searchUrl(q) { return 'https://so.qq.com/isearch?query=' + encodeURIComponent(q); }
+      function webToast(msg) {
+        var wrap = el.querySelector('.web-page');
+        if (!wrap) return;
+        var t = wrap.querySelector('.web-toast');
+        if (!t) { t = document.createElement('div'); t.className = 'web-toast'; wrap.appendChild(t); }
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._tm);
+        t._tm = setTimeout(function () { t.classList.remove('show'); }, 2800);
+      }
+      function openAddress(raw) {
+        var v = String(raw || '').trim();
+        if (!v) return;
+        var isUrl = looksLikeUrl(v);
+        var url = isUrl ? (/^https?:\/\//i.test(v) ? v : 'https://' + v) : searchUrl(v);
+        var host = hostOf(url);
+        var title = isUrl ? (host || v) : ('搜索：' + v);
+        if (host && inNoFrame(host)) {
+          extOpen(url);
+          webToast('该站点不支持内嵌，已在新标签打开');
+          return;
+        }
+        openPreview(url, title, 'site');
+      }
+      // 新标签页：建空白标签，光标落进地址栏
+      function newBlankTab() {
+        var id = 'blank-' + Date.now();
+        var tab = document.createElement('button');
+        tab.className = 'web-tab preview-tab';
+        tab.type = 'button';
+        tab.setAttribute('data-preview-url', id);
+        tab.setAttribute('data-origin-fx', 'site');
+        tab.setAttribute('data-blank', '1');
+        tab.innerHTML = '<span class="tab-title">新标签页</span>' +
+          '<span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span>';
+        tabScroll.appendChild(tab);
+        var pane = document.createElement('div');
+        pane.className = 'web-pane preview-pane';
+        pane.setAttribute('data-preview-url', id);
+        pane.style.display = 'none';
+        pane.innerHTML = '<div class="web-blank"><b>新标签页</b><span>在上方地址栏输入网址或搜索词，回车打开</span></div>';
+        page.appendChild(pane);
+        activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === id; }, '');
+        tabScroll.scrollLeft = tab.offsetLeft;
+        setTimeout(function () { if (urlInput) { urlInput.value = ''; urlInput.focus(); } }, 40);
+      }
+      if (urlInput) {
+        urlInput.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          var v = urlInput.value.trim();
+          if (!v) return;
+          openAddress(v);
+          urlInput.blur();
+        });
+        // 没回车就离开：还原成当前标签地址
+        urlInput.addEventListener('blur', function () {
+          setTimeout(function () { urlInput.value = curUrl; }, 0);
+        });
+      }
+      // 右侧动作区：分享键 = 在新标签页打开当前网址；＋ = 新建标签
+      function currentTabUrl() {
+        var active = tabbar.querySelector('.web-tab.on');
+        if (!active || active.hasAttribute('data-blank')) return '';
+        var u = active.getAttribute('data-preview-url');
+        if (u) return u;
+        // 固定标签取各自 pane 的 data-src：/site/、/safeip/、os/case-sites/*.html
+        var key = active.getAttribute('data-fx') || active.getAttribute('data-tab');
+        if (!key) return '';
+        var pane = page.querySelector('.web-pane[data-pane="' + key + '"], .web-pane[data-pane-key="' + key + '"]');
+        return pane ? (pane.getAttribute('data-src') || '') : '';
+      }
+      function shareOpen() {
+        var u = currentTabUrl();
+        if (!u) {
+          var active = tabbar.querySelector('.web-tab.on');
+          if (active && active.hasAttribute('data-blank')) {
+            if (urlInput) urlInput.focus();
+            webToast('先输入网址，再打开新标签页');
+          } else {
+            webToast('当前标签没有可打开的网址');
+          }
+          return;
+        }
+        extOpen(u);
+        webToast('已在新标签页打开');
+      }
+      // 右上叠窗键：再开一个干净的 Safari 窗口（一张空白标签页，无三枚固定标签）
+      function openNewWindow() {
+        if (!window.XZApps || !window.XZApps.openNew) return;
+        window.XZApps.openNew('fx', {
+          title: 'Safari · 新窗口',
+          html: freshBrowserHtml(),
+          barHtml: webBarHtml('')
+        });
+      }
+      var actsEl = el.querySelector('.web-bar .acts');
+      if (actsEl) {
+        actsEl.addEventListener('click', function (e) {
+          if (e.target.closest('[data-web-add]')) newBlankTab();
+          else if (e.target.closest('[data-web-share]')) shareOpen();
+          else if (e.target.closest('[data-web-new-win]')) openNewWindow();
+        });
+        actsEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          if (e.target.closest('[data-web-add]')) { e.preventDefault(); newBlankTab(); }
+          else if (e.target.closest('[data-web-share]')) { e.preventDefault(); shareOpen(); }
+          else if (e.target.closest('[data-web-new-win]')) { e.preventDefault(); openNewWindow(); }
+        });
+      }
     }
     if (id === 'team') {
       var callAudio = null;
@@ -1037,12 +1193,24 @@
     }
   }
 
+  var openSeq = 0;
   window.XZApps = {
     open: function (id, pos) {
       var app = APPS[id];
       if (!app) return;
       var opts = pos ? Object.assign({}, app, pos) : app;
       var el = window.XZWM.open(id, app.title, app.html, opts);
+      if (el && !el.__wired) { el.__wired = true; wire(id, el); }
+      return el;
+    },
+    /* 同一应用再开一个窗口（Safari 新窗口用）：pos 可覆盖 title / html / barHtml */
+    openNew: function (id, pos) {
+      var app = APPS[id];
+      if (!app) return;
+      openSeq += 1;
+      var p = pos || {};
+      var opts = Object.assign({}, app, p, { key: id + '#' + openSeq });
+      var el = window.XZWM.open(id, p.title || app.title, p.html || app.html, opts);
       if (el && !el.__wired) { el.__wired = true; wire(id, el); }
       return el;
     }

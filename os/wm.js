@@ -51,6 +51,8 @@
     bar.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.traffic')) return;
       if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      // ＋ / 分享键 / 新建窗口键不能触发窗口拖拽：pointer capture 会吃掉它们的 click
+      if (e.target.closest('.web-bar [data-web-add], .web-bar [data-web-share], .web-bar [data-web-new-win]')) return;
       if (el.classList.contains('max')) return;
       dragging = true;
       sx = e.clientX; sy = e.clientY;
@@ -120,11 +122,16 @@
   function closeWin(id) {
     var el = wins[id];
     if (!el) return;
+    var appId = el.dataset.app || id;   // 多实例时 id 是实例键，appId 才是应用标识
     el.classList.remove('open');
     setTimeout(function () { el.remove(); }, 180);
     delete wins[id];
-    var d = document.querySelector('.dock-item[data-app="' + id + '"]');
-    if (d) d.classList.remove('running');
+    // 同一应用还有别的实例（如第二个 Safari 窗口）就别熄 Dock 灯
+    var alive = Object.keys(wins).some(function (k) { return wins[k].dataset.app === appId; });
+    if (!alive) {
+      var d = document.querySelector('.dock-item[data-app="' + appId + '"]');
+      if (d) d.classList.remove('running');
+    }
     updateHint();
     emitWin('close', id, true);
   }
@@ -199,17 +206,19 @@
 
   function openWin(id, title, html, opts) {
     opts = opts || {};
-    if (wins[id]) {
-      if (opts.silent) withSilent(function () { restoreWin(id); });
-      else restoreWin(id);
-      return wins[id];
+    // opts.key：多开实例键（如 Safari 第二个窗口 fx#2）；不传则一个应用一个窗口
+    var key = opts.key || id;
+    if (wins[key]) {
+      if (opts.silent) withSilent(function () { restoreWin(key); });
+      else restoreWin(key);
+      return wins[key];
     }
     desktop = desktop || document.querySelector('.desktop');
 
     var el = document.createElement('section');
     el.className = 'window' + (opts.klass ? ' ' + opts.klass : '');
-    el.__id = id;
-    el.dataset.app = id;
+    el.__id = key;
+    el.dataset.app = id;                 // 应用标识保持 id：样式、Dock 灯、点击唤起都靠它
     el.setAttribute('data-screen-label', title);
     if (opts.width) el.style.width = 'min(' + opts.width + 'px, calc(100vw - 32px))';
     if (opts.height) el.style.height = 'min(' + opts.height + 'px, calc(100% - 80px))';
@@ -251,14 +260,14 @@
     if (opts.x != null) el.style.left = Math.max(0, Math.min(opts.x, desktop.clientWidth - el.offsetWidth - 8)) + 'px';
     if (opts.y != null) el.style.top = Math.max(0, Math.min(opts.y, desktop.clientHeight - 60)) + 'px';
 
-    bClose.addEventListener('click', function (e) { e.stopPropagation(); closeWin(id); });
-    bMin.addEventListener('click', function (e) { e.stopPropagation(); minimizeWin(id); });
-    bMax.addEventListener('click', function (e) { e.stopPropagation(); toggleMax(id); });
+    bClose.addEventListener('click', function (e) { e.stopPropagation(); closeWin(key); });
+    bMin.addEventListener('click', function (e) { e.stopPropagation(); minimizeWin(key); });
+    bMax.addEventListener('click', function (e) { e.stopPropagation(); toggleMax(key); });
     el.addEventListener('pointerdown', function () { focusWin(el); });
     makeDraggable(el, bar);
     addResizers(el);
 
-    wins[id] = el;
+    wins[key] = el;
     focusWin(el);
     void el.offsetWidth; // 强制 reflow，确保入场过渡稳定触发
     requestAnimationFrame(function () { el.classList.add('open'); });
@@ -266,7 +275,7 @@
     var d = document.querySelector('.dock-item[data-app="' + id + '"]');
     if (d) d.classList.add('running');
     updateHint();
-    if (!opts.silent) emitWin('open', id, true);
+    if (!opts.silent) emitWin('open', key, true);
     return el;
   }
 
