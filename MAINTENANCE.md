@@ -70,6 +70,9 @@ os/                     电脑版脚本、样式、素材
   covers/               教程视频封面（70 张，由 content.js 的 cover 字段引用）
   media/                壁纸、拨号/接通音效、贴纸素材（os.css 与 apps.js 引用）
   appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
+  miniapps.css          启动台（Launchpad）与计算器等小工具样式（2026-12-14 新增）
+  launchpad.js          启动台：点 Dock 左端火箭打开，磨砂全屏宫格 + 搜索；按需建 DOM
+  calc.js               计算器小工具：由启动台首次点开时才动态加载（懒加载）
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
@@ -161,7 +164,10 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
 | `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
 | `os/wm.js` / `os/desk.js` / `os/menu.js` | 桌面页对应 `?v=` |
-| `os/os.css` / `os/appstyles.css` | `desktop.html` 里两处 `?v=` |
+| `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
+| `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
+| `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 同时决定懒加载 `calc.js?v=` 的版本 |
+| `os/calc.js` 等小工具 | 改 `os/launchpad.js` 顶部 `V`（小工具脚本 query 跟着走，desktop.html 无直接引用） |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
 | `site/` 内的 css/素材 | 当前 HTML 引用**没有** `?v=`——改后必须**新增** `?v=`，否则 7 天内访客看不到（见 §12.11） |
@@ -384,6 +390,15 @@ var APPS = {
 - **电池**：`navigator.getBattery()`（Chromium 系支持，Safari/Firefox 无）。`level` → `#st-bat-fill` 宽度 = `17 × level`（内腔 x=2..19）；`charging` → `.charging` 绿色 `#30d158` + 闪电镂空；`!charging && level<=0.2` → `.low` 红色 `#ff453a`；不支持 → `.unsupported` 压暗并写「此浏览器不支持读取」，**不假装是真数据**。
 - 气泡：`.st-tip` 悬停/键盘聚焦浮出（`right:-6px`、`top:calc(100%+10px)`、`z-index:1100`）；同时写进 `aria-label`。
 - 手机端无菜单栏状态区，不涉及。
+
+### 7.8 Launchpad 启动台与计算器（`os/launchpad.js` / `os/calc.js` / `os/miniapps.css`）
+
+- **入口**：Dock 最左端银色九宫格火箭按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
+- **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标一律用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）；新增自绘 SVG 时才需让 `viewBox` 留约 15% 边距。以后每加一个小工具：在 `APPS` 里加一条 + 图标，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
+- **懒加载**：计算器脚本不写在 `desktop.html` 里，点开「计算器」时 `launchpad.js` 动态插 `<script src="os/calc.js?v=' + V + '">`（`V` 在 launchpad.js 顶部）。以后的小工具照这个模式各占一个独立文件。
+- **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
+- **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
 
 ---
 

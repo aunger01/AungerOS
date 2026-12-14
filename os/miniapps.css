@@ -1,0 +1,229 @@
+/* ============================================================
+   Aunger OS · 小工具与启动台
+   Launchpad（磨砂全屏启动台）+ 计算器（macOS 风格）
+   ============================================================ */
+
+/* ============ Dock 上的启动台按钮 ============ */
+.dock-lp .dock-icon img,
+.dock-lp svg { pointer-events: none; }
+.dock-lp .dock-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
+}
+
+/* ============ Launchpad 启动台 ============ */
+.launchpad {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 84px 6vw 46px;
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(116, 88, 196, 0.34), transparent 62%),
+    radial-gradient(110% 85% at 86% 100%, rgba(255, 122, 69, 0.2), transparent 60%),
+    rgba(14, 11, 24, 0.44);
+  -webkit-backdrop-filter: blur(38px) saturate(160%);
+  backdrop-filter: blur(38px) saturate(160%);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.launchpad.open { opacity: 1; }
+.launchpad[hidden] { display: none; }
+
+.lp-search {
+  position: relative;
+  flex: none;
+  width: min(280px, 74vw);
+  margin-bottom: 44px;
+}
+.lp-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.lp-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 14px 0 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.lp-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+.lp-input:focus {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.lp-grid {
+  flex: 1;
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  justify-items: center;
+  align-content: start;
+  gap: 36px 18px;
+  padding: 8px 4px 20px;
+  overflow-y: auto;
+  transform: scale(1.06);
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.launchpad.open .lp-grid { transform: scale(1); }
+.lp-grid[hidden] { display: none; }
+
+.lp-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 112px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  outline: none;
+}
+.lp-ic {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 17px;
+  filter: drop-shadow(0 9px 14px rgba(0, 0, 0, 0.35));
+  transition: transform 0.14s ease;
+}
+.lp-ic img,
+.lp-ic svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.lp-app:hover .lp-ic,
+.lp-app:focus-visible .lp-ic { transform: scale(1.08); }
+.lp-app:focus-visible .lp-ic { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.lp-name {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-empty {
+  flex: 1;
+  padding-top: 48px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.lp-empty[hidden] { display: none; }
+
+/* 不支持 backdrop-filter 的浏览器：退回不透明一点的深色底，保证字看得清 */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .launchpad { background-color: rgba(20, 16, 32, 0.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launchpad, .lp-grid, .lp-ic { transition: none; }
+}
+
+/* ============ 计算器 · macOS 风格 ============ */
+.window.app-calc {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.16);
+  min-width: 244px;
+  min-height: 380px;
+}
+.window.app-calc .win-bar {
+  background: #2a2a2c;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.window.app-calc .win-title {
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 500;
+}
+.window.app-calc .win-body { overflow: hidden; }
+
+.calc-app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 12px;
+  background: #1c1c1e;
+  outline: none;
+}
+.calc-screen {
+  flex: none;
+  height: 88px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 10px 8px;
+  color: #fff;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", var(--font);
+  font-size: 46px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.calc-screen.small { font-size: 30px; }
+.calc-screen.tiny { font-size: 20px; }
+
+.calc-keys {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 8px;
+}
+.ck {
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", var(--font);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ck:hover { filter: brightness(1.18); }
+.ck:active { filter: brightness(1.38); }
+.ck:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.75); outline-offset: 2px; }
+.ck.num { background: #505050; }
+.ck.fn { background: #a5a5a5; color: #1c1c1e; }
+.ck.op { background: #ff9f0a; font-size: 24px; }
+.ck.op.on { background: #fff; color: #ff9f0a; }
+.ck.zero { grid-column: span 2; }

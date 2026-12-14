@@ -1,0 +1,146 @@
+// Aunger OS · Launchpad 启动台（磨砂全屏应用宫格）
+// 点 Dock 左端火箭打开：顶部搜索过滤，点图标开应用；Esc 或点空白收起。
+// 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
+(function () {
+  if (window.XZLaunchpad) return;
+  var V = '20261214-19';
+
+  // 只放站内应用（外链与扫码留在 Dock，不进启动台）
+  var APPS = [
+    { id: 'term', name: '终端', icon: 'os/icons/terminal.png' },
+    { id: 'doc', name: '访达', icon: 'os/icons/finder.png' },
+    { id: 'fx', name: 'Safari', icon: 'os/icons/safari.png' },
+    { id: 'team', name: '通讯录', icon: 'os/icons/contacts.png' },
+    { calc: true, name: '计算器', icon: 'os/icons/calculator.png' }
+  ];
+
+  var MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg>';
+
+  var el = null, grid = null, input = null, emptyEl = null;
+  var isOpen = false, closeTimer = 0, lastFocus = null;
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function build() {
+    el = document.createElement('div');
+    el.className = 'launchpad';
+    el.id = 'launchpad';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '启动台');
+    el.innerHTML =
+      '<div class="lp-search">' + MAG +
+        '<input class="lp-input" type="text" placeholder="搜索" aria-label="搜索应用" spellcheck="false" autocomplete="off" />' +
+      '</div>' +
+      '<div class="lp-grid" role="list"></div>' +
+      '<p class="lp-empty" hidden>没有找到匹配的应用</p>';
+    document.body.appendChild(el);
+    grid = el.querySelector('.lp-grid');
+    input = el.querySelector('.lp-input');
+    emptyEl = el.querySelector('.lp-empty');
+    grid.__list = [];
+
+    input.addEventListener('input', function () { renderGrid(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var first = grid.querySelector('.lp-app');
+        if (first) launch(first);
+      } else if (e.key === 'ArrowDown') {
+        var f = grid.querySelector('.lp-app');
+        if (f) { e.preventDefault(); f.focus(); }
+      }
+    });
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('.lp-app');
+      if (b) launch(b);
+    });
+    // 宫格内方向键移动焦点
+    grid.addEventListener('keydown', function (e) {
+      var cur = e.target.closest && e.target.closest('.lp-app');
+      if (!cur) return;
+      var items = [].slice.call(grid.querySelectorAll('.lp-app'));
+      var i = items.indexOf(cur);
+      var cols = 0, top = cur.offsetTop;
+      items.forEach(function (x) { if (x.offsetTop === top) cols += 1; });
+      cols = Math.max(1, cols);
+      var next = -1;
+      if (e.key === 'ArrowRight') next = i + 1;
+      else if (e.key === 'ArrowLeft') next = i - 1;
+      else if (e.key === 'ArrowDown') next = i + cols;
+      else if (e.key === 'ArrowUp') { if (i - cols < 0) { e.preventDefault(); input.focus(); return; } next = i - cols; }
+      if (next >= 0 && next < items.length) { e.preventDefault(); items[next].focus(); }
+      else if (e.key === 'ArrowDown' && next >= items.length) e.preventDefault();
+    });
+    el.addEventListener('click', function (e) {
+      if (e.target === el || e.target === grid || e.target === emptyEl) close();
+    });
+  }
+
+  function renderGrid(q) {
+    var kw = String(q || '').trim().toLowerCase();
+    var list = kw
+      ? APPS.filter(function (a) { return a.name.toLowerCase().indexOf(kw) > -1 || (a.id && a.id.indexOf(kw) > -1); })
+      : APPS;
+    grid.__list = list;
+    grid.innerHTML = list.map(function (a, i) {
+      var ic = '<span class="lp-ic"><img src="' + a.icon + '" alt="" draggable="false" /></span>';
+      return '<button type="button" class="lp-app" role="listitem" data-lp="' + i + '">' +
+        ic + '<span class="lp-name">' + esc(a.name) + '</span></button>';
+    }).join('');
+    grid.hidden = !list.length;
+    emptyEl.hidden = list.length > 0;
+  }
+
+  function openCalc() {
+    if (window.XZCalc) { window.XZCalc.open(); return; }
+    var s = document.createElement('script');
+    s.src = 'os/calc.js?v=' + V;
+    s.onload = function () { if (window.XZCalc) window.XZCalc.open(); };
+    document.head.appendChild(s);
+  }
+
+  function launch(btn) {
+    var a = grid.__list[+btn.getAttribute('data-lp')];
+    if (!a) return;
+    close(true);
+    if (a.href) { window.open(a.href, '_blank', 'noopener'); return; }
+    if (a.calc) { openCalc(); return; }
+    if (window.XZApps) window.XZApps.open(a.id);
+  }
+
+  function open() {
+    if (!el) build();
+    if (isOpen) return;
+    isOpen = true;
+    clearTimeout(closeTimer);
+    lastFocus = document.activeElement;
+    renderGrid('');
+    input.value = '';
+    el.hidden = false;
+    void el.offsetWidth;
+    el.classList.add('open');
+    setTimeout(function () { if (isOpen && input) input.focus(); }, 40);
+  }
+
+  function close(instant) {
+    if (!el || !isOpen) return;
+    isOpen = false;
+    el.classList.remove('open');
+    closeTimer = setTimeout(function () { if (!isOpen) el.hidden = true; }, instant ? 170 : 230);
+    if (!instant && lastFocus && typeof lastFocus.focus === 'function' && lastFocus.isConnected) {
+      try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function toggle() { if (isOpen) close(); else open(); }
+
+  document.addEventListener('keydown', function (e) {
+    if (isOpen && e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+
+  window.XZLaunchpad = { open: open, close: close, toggle: toggle };
+})();
