@@ -111,15 +111,17 @@ python -m http.server 8000        # 仓库根目录执行
 ```bash
 # 1) 改文件
 # 2) bump 版本号（见 §5 对照表）
-# 3) 提交（作者 author 与提交者 committer 都必须是 Aunger）
-git config user.name "Aunger"          # 本仓库一次性设置
-git config user.email "vip@l1n2.com"
+# 3) 提交（作者 author 与提交者 committer 都必须是 Aunger，且邮箱必须是 GitHub noreply）
+git config user.name "Aunger"                                # 本仓库一次性设置
+git config user.email "aunger01@users.noreply.github.com"    # 见下方铁律，别用 vip@l1n2.com
 git add -A
 git commit -m "一句话说明改了什么"
 git push origin main
 ```
 
-**铁律：`--author` 管不住 committer。** 只写 `git commit --author="Aunger <vip@l1n2.com>"` 时，author 是 Aunger 但 committer 仍是本机 git 默认身份（会带出真实姓名与公司邮箱 `v-bingzhupei@cogobuy.com`），而 **GitHub 仓库页提交列表显示的是 committer**——等于把个人身份挂到公开仓库上。务必先设好仓库级 `user.name`/`user.email`，再提交。
+**铁律一：`--author` 管不住 committer。** 只写 `git commit --author="Aunger <...>"` 时，author 是 Aunger 但 committer 仍是本机 git 默认身份（会带出真实姓名与公司邮箱 `v-bingzhupei@cogobuy.com`），而 **GitHub 仓库页提交列表读的是 committer**——等于把个人身份挂到公开仓库上。务必先设好仓库级 `user.name`/`user.email`，再提交。
+
+**铁律二：邮箱决定提交归到哪个 GitHub 账号。** GitHub 按提交邮箱匹配账号，匹配不上就显示成一个灰头像的独立身份。`vip@l1n2.com` 未绑定到账号，历史上一度显示为灰色的「aunger」；只有 `aunger01@users.noreply.github.com` 才归属 `aunger01` 并带真实头像。**不要用 `vip@l1n2.com`，也不要用旧格式 `aunger@users.noreply.github.com`**（用户名是 `aunger01`，少了 `01` 就匹配不上）。2026-12-14 已用 `filter-branch` 把全库 37 条统一为 noreply 地址，上游作者 `jadon7@163.com` 那条保留不动。
 
 凭据：本机 AI 用工作区「GitHub 令牌」目录里的细粒度 token，走
 `git -c credential.helper= push https://x-access-token:<TOKEN>@github.com/aunger01/new-os.git main`，
