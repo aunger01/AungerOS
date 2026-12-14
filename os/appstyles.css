@@ -49,8 +49,47 @@
   caret-color: #43e97b;
   padding: 0;
 }
+/* 终端强调色（neofetch 的 ASCII logo） */
+.term-body .accent { color: #b388ff; }
+/* 数字雨画布：铺满正文、不拦交互 */
+.window.app-term .win-body { position: relative; }
+.term-matrix {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+/* 浅色主题：整窗换皮 */
+.window.app-term.term-light { background: rgba(248, 246, 252, 0.98); border-color: rgba(28, 24, 34, 0.18); }
+.window.app-term.term-light .win-bar { background: rgba(28, 24, 34, 0.05); border-bottom-color: rgba(28, 24, 34, 0.12); }
+.window.app-term.term-light .win-title { color: rgba(28, 24, 34, 0.6); }
+.window.app-term.term-light .term-body { color: #2c2736; }
+.window.app-term.term-light .term-body .cmd { color: #111; }
+.window.app-term.term-light .term-body .prompt { color: #0a8f45; }
+.window.app-term.term-light .term-body .dim { color: #8a8496; }
+.window.app-term.term-light .term-body .accent { color: #7c3aed; }
+.window.app-term.term-light .term-in { color: #111; caret-color: #0a8f45; }
+/* 关机遮罩 */
+.term-shutdown {
+  position: absolute; inset: 0; z-index: 9;
+  background: #05040a; color: #d8d2e4;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); text-align: center;
+}
+.term-shutdown .ts-inner p { font-size: 15px; margin: 14px 0 6px; letter-spacing: 2px; }
+.term-shutdown .ts-inner small { color: #6f6781; font-size: 11px; }
+.term-shutdown .ts-spinner {
+  width: 26px; height: 26px; margin: 0 auto;
+  border: 2px solid rgba(255,255,255,0.15);
+  border-top-color: #43e97b; border-radius: 50%;
+  animation: term-spin 0.9s linear infinite;
+}
+@keyframes term-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .term-shutdown .ts-spinner { animation: none; } }
 
 /* ============ 访达 · 文档（列表视图） ============ */
+/* 终端 reveal 命中的行：短暂高亮 */
+.fl-row.term-hit { background: rgba(124, 58, 237, 0.14); box-shadow: inset 3px 0 0 #7c3aed; transition: background 0.2s; }
 .window.app-finder { background: #fff; }
 .window.app-finder .win-bar { background: rgba(243, 240, 247, 0.92); }
 .finder-bar { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }

@@ -500,33 +500,161 @@
       '<p class="ln">理念  更多内容，欢迎探索。</p>' +
       '<p class="ln">      分享与记录，<span class="hl">都在其中</span>。</p>' +
       '<p class="ln">&nbsp;</p>' +
-      '<p class="ln"><span class="dim"># 输入 help 查看可用命令，回车执行。</span></p>' +
+      '<p class="ln"><span class="dim"># help 看命令 · 彩蛋自己找</span></p>' +
       '</div>' +
       '<div class="term-line-m"><span class="prompt">aunger@os</span><span class="dim">&nbsp;~ $</span><input id="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></div></div>';
   }
 
   /* ---------- 终端命令 ---------- */
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  var CMDS = {
-    help: ['可用命令：', '  about    品牌定位与理念', '  stats    关键数据', '  roadmap  2026 关键目标', '  find     各平台入口', '  clear    清屏'],
-    about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 安杰主页      已上线', '<span class="ok">✓</span> 内容作品      持续更新', '<span class="ok">✓</span> 联系方式      见通讯录'],
-    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶'],
-    find: ['公众号 <a class="hl" href="https://l1n2.com" target="_blank" rel="noopener">主页底部扫码关注</a>',
-           '导航站 <a class="hl" href="https://nav.l1n2.com" target="_blank" rel="noopener">nav.l1n2.com</a>  安杰导航',
-           '博客   <a class="hl" href="https://blog.l1n2.com/timeline" target="_blank" rel="noopener">blog.l1n2.com</a>  记录与分享']
-  };
-  function runCmd(v, out) {
-    var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
-    if (cmd === 'clear') { out.innerHTML = ''; return; }
-    var lines = /^sudo\b/.test(cmd) ? ['权限不足：需要管理员权限。'] :
-      CMDS[cmd] || ['zsh: command not found: ' + esc(v) + '<span class="dim">（试试 help）</span>'];
-    lines.forEach(function (l) {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function tData() { return window.XZCollections || {}; }
+  function tSites() { return tData().sites || []; }
+  function tFind(kw) {
+    kw = String(kw || '').toLowerCase().trim();
+    if (!kw) return [];
+    return tSites().filter(function (s) {
+      return ((s.title || '') + ' ' + (s.source || '') + ' ' + (s.cat || '') + ' ' + (s.sub || '')).toLowerCase().indexOf(kw) > -1;
+    }).slice(0, 8);
+  }
+  function tPrint(out, lines, speed) {
+    speed = (speed == null) ? 22 : speed;
+    var i = 0;
+    function step() {
+      if (i >= lines.length) return;
       var p = document.createElement('p');
       p.className = 'ln';
-      p.innerHTML = l;
+      p.innerHTML = lines[i++];
       out.appendChild(p);
-    });
+      out.scrollTop = out.scrollHeight;
+      if (speed > 0) setTimeout(step, speed); else step();
+    }
+    step();
+  }
+  function tMatrix(out, inp, reduce) {
+    if (reduce) { tPrint(out, ['<span class="dim">（系统已开启「减少动态效果」，数字雨改为静态呈现）</span>', '<span class="ok">01 10 11 00 10 01 11 00</span>'], 22); return; }
+    var host = out.parentNode;
+    var cv = document.createElement('canvas');
+    cv.className = 'term-matrix';
+    host.appendChild(cv);
+    var g = cv.getContext('2d');
+    var rect = host.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.floor(rect.width * dpr));
+    cv.height = Math.max(1, Math.floor(rect.height * dpr));
+    cv.style.width = rect.width + 'px'; cv.style.height = rect.height + 'px';
+    g.scale(dpr, dpr);
+    var font = 13, cols = Math.max(1, Math.floor(rect.width / font));
+    var rows = Math.max(1, Math.ceil(rect.height / font));
+    var drops = [], chars = 'アイウエオカキクケコサシスセソ01<>/$#*';
+    for (var i = 0; i < cols; i++) drops[i] = Math.random() * rows;
+    var last = 0, raf = 0, start = Date.now(), stopped = false, armed = false;
+    var armTimer = setTimeout(function () { armed = true; }, 1000);
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      if (t - last < 42) return;
+      last = t;
+      g.fillStyle = 'rgba(20,16,28,0.16)'; g.fillRect(0, 0, rect.width, rect.height);
+      g.font = 'bold ' + font + 'px monospace';
+      for (var i = 0; i < cols; i++) {
+        var ch = chars.charAt(Math.floor(Math.random() * chars.length));
+        var y = drops[i] * font;
+        g.fillStyle = Math.random() > 0.94 ? '#eafff2' : '#5dff9a';
+        g.fillText(ch, i * font, y);
+        if (y > rect.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i] += 0.6;
+      }
+      if (Date.now() - start > 6000) stop();
+    }
+    function stop() {
+      if (stopped || !armed) return;
+      stopped = true; clearTimeout(armTimer); cancelAnimationFrame(raf);
+      if (cv.parentNode) cv.parentNode.removeChild(cv);
+      inp.removeEventListener('keydown', stop);
+    }
+    inp.addEventListener('keydown', stop);
+    raf = requestAnimationFrame(frame);
+  }
+  var T_NEOf = [
+    '      █████╗ ██████╗ ██╗   ██╗',
+    '     ██╔══██╗██╔══██╗██║   ██║',
+    '     ███████║██████╔╝██║   ██║',
+    '     ██╔══██║██╔══██╗██║   ██║',
+    '     ██║  ██║██████╔╝╚██████╔╝',
+    '     ╚═╝  ╚═╝╚═════╝  ╚═════╝ '
+  ];
+  var T_CMDS = {
+    help: ['<span class="hl">可用命令</span>', '  <span class="ok">浏览</span>  ls · cd · find 关键词 · open 序号', '  <span class="ok">信息</span>  about · stats · whoami · date · uname · echo', '  <span class="ok">趣味</span>  neofetch · matrix · sudo · konami · exit', '  <span class="dim">↑↓ 历史 · Tab 补全 · clear 清屏</span>'],
+    about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
+    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶']
+  };
+  var T_ORDER = ['help','about','stats','roadmap','ls','cd','find','open','whoami','date','uname','echo','neofetch','matrix','sudo','konami','exit','clear'];
+  var tState = { lastFind: [] };
+  function runCmd(v, out, ctx) {
+    var raw = String(v).trim();
+    var cmd = raw.toLowerCase().replace(/^aunger\s+--?/, '');
+    var sp = cmd.indexOf(' ');
+    var name = sp > -1 ? cmd.slice(0, sp) : cmd;
+    var arg = sp > -1 ? cmd.slice(sp + 1).trim() : '';
+    var d = tData(), lines;
+
+    if (name === 'clear' || name === 'cls') { out.innerHTML = ''; return; }
+    if (T_CMDS[name]) lines = T_CMDS[name];
+    else if (name === 'stats') {
+      lines = [
+        '<span class="ok">✓</span> 私藏好站   <span class="hl">' + (d.sites || []).length + '</span> 个',
+        '<span class="ok">✓</span> 下载合辑   <span class="hl">' + (d.drives || []).length + '</span> 条',
+        '<span class="ok">✓</span> 教程视频   <span class="hl">' + ((CONTENT.videos || []).length) + '</span> 部',
+        '<span class="ok">✓</span> 教程文档   <span class="hl">' + ((CONTENT.docs || []).length) + '</span> 篇'
+      ];
+    }
+    else if (name === 'whoami') lines = ['<span class="hl">aunger</span> — 本站主人，爱折腾、爱分享的一个人。'];
+    else if (name === 'date') lines = [new Date().toLocaleString('zh-CN', { hour12: false })];
+    else if (name === 'uname') lines = ['Darwin AungerOS 26.0.0 · 一台跑在浏览器里的"电脑"'];
+    else if (name === 'echo') lines = [esc(arg)];
+    else if (name === 'ls') {
+      var cats = d.cats || [];
+      lines = ['<span class="dim">访达标签 · ' + cats.length + ' 类：</span>'];
+      cats.forEach(function (c) { lines.push('  <span class="hl">' + esc(c) + '</span>'); });
+      lines.push('<span class="dim">→ find 关键词 搜索</span>');
+    }
+    else if (name === 'cd') { lines = ['正在打开访达…']; setTimeout(function () { window.XZIOS.openScr('scr-doc'); }, 220); }
+    else if (name === 'find') {
+      if (!arg) lines = ['用法：<span class="hl">find 关键词</span> · 例：find AI'];
+      else {
+        var hits = tFind(arg);
+        tState.lastFind = hits;
+        if (!hits.length) lines = ['<span class="dim">没找到「' + esc(arg) + '」。换个词试试。</span>'];
+        else {
+          lines = ['<span class="dim">命中 ' + hits.length + ' 条：</span>'];
+          hits.forEach(function (s, i) { lines.push('[' + (i + 1) + '] <span class="hl">' + esc(s.title) + '</span> <span class="dim">' + esc(s.cat) + '</span>'); });
+          lines.push('<span class="dim">→ open 序号 打开网址</span>');
+        }
+      }
+    }
+    else if (name === 'open') {
+      var s1 = tState.lastFind[parseInt(arg, 10) - 1];
+      if (s1 && s1.url) { lines = ['正在打开 <span class="hl">' + esc(s1.title) + '</span> …']; window.open(s1.url, '_blank', 'noopener'); }
+      else lines = ['<span class="dim">先 find 出结果，再 open 序号。</span>'];
+    }
+    else if (name === 'neofetch') {
+      lines = T_NEOf.map(function (l) { return '<span class="accent">' + l + '</span>'; }).concat([
+        '', '<span class="hl">aunger@os</span>', 'OS      <span class="hl">Aunger OS v2026.06</span>',
+        'Sites   <span class="ok">' + (d.sites || []).length + '</span> · Downloads <span class="ok">' + (d.drives || []).length + '</span>'
+      ]);
+    }
+    else if (name === 'matrix') { lines = ['<span class="dim"># 数字雨启动 · 任意键或 6 秒后停止…</span>']; tMatrix(out, ctx.inp, ctx.reduce); }
+    else if (name === 'konami') lines = ['<span class="hl">↑ ↑ ↓ ↓ ← → ← → B A</span>', '<span class="ok">✓ 秘籍已识破。你是个有故事的人。</span>'];
+    else if (name === 'exit' || name === 'shutdown') {
+      lines = ['<span class="dim">正在关机…（彩蛋，2 秒后回来）</span>'];
+      var scr = document.getElementById('scr-term');
+      if (scr) { scr.classList.add('term-off'); setTimeout(function () { scr.classList.remove('term-off'); }, 2000); }
+    }
+    else if (name === 'sudo') lines = /rm\s+-rf\s+\//.test(arg)
+      ? ['<span class="dim">sudo: 拒绝执行。这里是个人主页，不是你的生产服务器。</span>']
+      : ['<span class="dim">[sudo] aunger 的密码：</span>', '<span class="dim">sorry, try again.</span>', '权限不足：需要管理员权限。<span class="dim">（彩蛋：试试 konami）</span>'];
+    else lines = ['zsh: command not found: ' + esc(raw) + '<span class="dim">（试试 help）</span>'];
+
+    tPrint(out, lines, 22);
   }
 
   /* ---------- 二维码弹层（微信 / 视频号） ---------- */
@@ -803,14 +931,33 @@
   // 终端输入
   var tin = document.getElementById('term-in');
   var tout = document.getElementById('term-out');
+  var tHist = [], tHi = 0;
+  var tCtx = { inp: tin, reduce: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) };
   tin.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp') {
+      if (!tHist.length) return;
+      e.preventDefault(); tHi = Math.max(0, tHi - 1); tin.value = tHist[tHi]; return;
+    }
+    if (e.key === 'ArrowDown') {
+      if (!tHist.length) return;
+      e.preventDefault(); tHi = Math.min(tHist.length, tHi + 1); tin.value = tHist[tHi] || ''; return;
+    }
+    if (e.key === 'Tab') {
+      var cur = tin.value.trim().toLowerCase().replace(/^aunger\s+--?/, '');
+      if (!cur) return;
+      e.preventDefault();
+      var m = T_ORDER.filter(function (c) { return c.indexOf(cur) === 0; });
+      if (m.length === 1) tin.value = m[0] + ' ';
+      else if (m.length > 1) tPrint(tout, ['<span class="dim">' + m.join('  ') + '</span>'], 0);
+      return;
+    }
     if (e.key !== 'Enter') return;
     var v = tin.value.trim();
     var echo = document.createElement('p');
     echo.className = 'ln';
     echo.innerHTML = '<span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">' + esc(tin.value) + '</span>';
     tout.appendChild(echo);
-    if (v) runCmd(v, tout);
+    if (v) { tHist.push(v); tHi = tHist.length; runCmd(v, tout, tCtx); }
     tin.value = '';
     tout.scrollTop = tout.scrollHeight;
   });

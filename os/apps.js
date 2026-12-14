@@ -354,7 +354,7 @@
       '</div></div></div>';
   }
 
-  /* ---------- 终端 · 关于 Aunger OS ---------- */
+  /* ---------- 终端 · 可交互命令行 ---------- */
   function termHtml() {
     return '<div class="term-body">' +
       '<div class="term-out">' +
@@ -364,42 +364,237 @@
       '<p class="ln">理念      更多内容，欢迎探索。</p>' +
       '<p class="ln">          分享与记录，<span class="hl">都在其中</span>。</p>' +
       '<p class="ln">&nbsp;</p>' +
-      '<p class="ln"><span class="dim"># 输入 help 查看可用命令，回车执行。</span></p>' +
+      '<p class="ln"><span class="dim"># help 看命令 · ↑↓ 翻历史 · Tab 补全 · 彩蛋自己找</span></p>' +
       '</div>' +
       '<p class="ln term-inline"><span class="prompt">aunger@os</span>&nbsp;<span class="dim">~</span>&nbsp;$&nbsp;<input class="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></p>' +
       '</div>';
   }
 
   function termEsc(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  var TERM_CMDS = {
-    help: ['可用命令：', '  about     品牌定位与理念', '  stats     关键数据', '  roadmap   正在做的事', '  team      打开通讯录', '  docs      打开文档（访达）', '  cases     打开上线效果（Safari）', '  find      各平台入口', '  clear     清屏'],
-    about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    stats: ['<span class="ok">✓</span> 安杰主页        已上线', '<span class="ok">✓</span> 内容作品        持续更新', '<span class="ok">✓</span> 联系方式        见通讯录'],
-    roadmap: ['[1] 内容与作品 — 案例、教程、工具持续上新', '[2] 记录与分享 — 博客与站点收藏同步维护'],
-    find: ['公众号   <a href="https://l1n2.com" target="_blank" rel="noopener" class="hl">主页底部扫码关注</a>',
-           '导航站   <a href="https://nav.l1n2.com" target="_blank" rel="noopener" class="hl">nav.l1n2.com</a>   安杰导航',
-           '博客     <a href="https://blog.l1n2.com/timeline" target="_blank" rel="noopener" class="hl">blog.l1n2.com</a>   记录与分享']
-  };
+  // 收藏数据：只读内存，零网络请求
+  function termData() { return window.XZCollections || {}; }
+  function termSites() { return termData().sites || []; }
+  function termFind(kw) {
+    kw = String(kw || '').toLowerCase().trim();
+    if (!kw) return [];
+    return termSites().filter(function (s) {
+      return ((s.title || '') + ' ' + (s.source || '') + ' ' + (s.cat || '') + ' ' + (s.sub || '')).toLowerCase().indexOf(kw) > -1;
+    }).slice(0, 8);
+  }
+  function termCatCount(cat) {
+    return termSites().filter(function (s) { return s.cat === cat; }).length;
+  }
 
-  function termRun(v, out) {
-    var cmd = v.toLowerCase().replace(/^aunger\s+--?/, '');
-    var lines;
-    if (cmd === 'clear') { out.innerHTML = ''; return; }
-    if (cmd === 'team') { lines = ['正在打开 通讯录…']; setTimeout(function () { window.XZApps.open('team'); }, 250); }
-    else if (cmd === 'docs') { lines = ['正在打开 访达…']; setTimeout(function () { window.XZApps.open('doc'); }, 250); }
-    else if (cmd === 'cases') { lines = ['正在打开 Safari…']; setTimeout(function () { window.XZApps.open('fx'); }, 250); }
-    else if (/^sudo\b/.test(cmd)) { lines = ['权限不足：需要管理员权限。']; }
-    else if (TERM_CMDS[cmd]) { lines = TERM_CMDS[cmd]; }
-    else { lines = ['zsh: command not found: ' + termEsc(v) + '<span class="dim">（试试 help）</span>']; }
-    lines.forEach(function (l) {
+  // 打字机：逐行吐出，默认 26ms/行
+  function termPrint(out, lines, speed, scroller) {
+    speed = (speed == null) ? 26 : speed;
+    var i = 0;
+    function step() {
+      if (i >= lines.length) return;
       var p = document.createElement('p');
       p.className = 'ln';
-      p.innerHTML = l;
+      p.innerHTML = lines[i++];
       out.appendChild(p);
-    });
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      if (speed > 0) setTimeout(step, speed); else step();
+    }
+    step();
+  }
+
+  // 数字雨：限帧 ~24fps / 6 秒自动收 / 任意键停 / 尊重减少动态效果
+  function termMatrix(ctx) {
+    if (ctx.reduce) {
+      termPrint(ctx.out, ['<span class="dim">（系统已开启「减少动态效果」，数字雨改为静态呈现）</span>', '<span class="ok">01 10 11 00 10 01 11 00 01 10</span>'], 26, ctx.body);
+      return;
+    }
+    var body = ctx.body;
+    var cv = document.createElement('canvas');
+    cv.className = 'term-matrix';
+    body.appendChild(cv);
+    var g = cv.getContext('2d');
+    var rect = body.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.floor(rect.width * dpr));
+    cv.height = Math.max(1, Math.floor(rect.height * dpr));
+    cv.style.width = rect.width + 'px';
+    cv.style.height = rect.height + 'px';
+    g.scale(dpr, dpr);
+    var font = 15, cols = Math.max(1, Math.floor(rect.width / font));
+    var rows = Math.max(1, Math.ceil(rect.height / font));
+    var drops = [], chars = 'アイウエオカキクケコサシスセソタチツテト01<>/$#*';
+    // 满屏初始分布：一启动就看得见（旧版从窗口上方 40 行起步，前 1 秒几乎空白）
+    for (var i = 0; i < cols; i++) drops[i] = Math.random() * rows;
+    var last = 0, raf = 0, start = Date.now(), stopped = false, armed = false;
+    // 1 秒宽限期：避免敲完 matrix 回车后手搭键盘误触、立刻停掉
+    var armTimer = setTimeout(function () { armed = true; }, 1000);
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      if (t - last < 42) return;
+      last = t;
+      g.fillStyle = 'rgba(8,6,14,0.16)';
+      g.fillRect(0, 0, rect.width, rect.height);
+      g.font = 'bold ' + font + 'px monospace';
+      for (var i = 0; i < cols; i++) {
+        var ch = chars.charAt(Math.floor(Math.random() * chars.length));
+        var y = drops[i] * font;
+        g.fillStyle = Math.random() > 0.94 ? '#eafff2' : '#5dff9a';
+        g.fillText(ch, i * font, y);
+        if (y > rect.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i] += 0.6;
+      }
+      if (Date.now() - start > 6000) stop();
+    }
+    function stop() {
+      if (stopped || !armed) return;
+      stopped = true;
+      clearTimeout(armTimer);
+      cancelAnimationFrame(raf);
+      if (cv.parentNode) cv.parentNode.removeChild(cv);
+      ctx.inp.removeEventListener('keydown', stop);
+    }
+    ctx.inp.addEventListener('keydown', stop);
+    raf = requestAnimationFrame(frame);
+  }
+
+  // 关机彩蛋
+  function termShutdown(ctx) {
+    var ov = document.createElement('div');
+    ov.className = 'term-shutdown';
+    ov.innerHTML = '<div class="ts-inner"><div class="ts-spinner"></div><p>正在关机…</p><small>别慌，这是个彩蛋 · 按任意键唤醒</small></div>';
+    ctx.body.appendChild(ov);
+    function wake() {
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      ctx.inp.removeEventListener('keydown', wake);
+    }
+    ctx.inp.addEventListener('keydown', wake);
+    setTimeout(wake, 5000);
+  }
+
+  var NEO = [
+    '      █████╗ ██████╗ ██╗   ██╗',
+    '     ██╔══██╗██╔══██╗██║   ██║',
+    '     ███████║██████╔╝██║   ██║',
+    '     ██╔══██║██╔══██╗██║   ██║',
+    '     ██║  ██║██████╔╝╚██████╔╝',
+    '     ╚═╝  ╚═╝╚═════╝  ╚═════╝ '
+  ];
+
+  var TERM_CMDS = {
+    help: [
+      '<span class="hl">可用命令</span>  <span class="dim">↑↓ 历史 · Tab 补全 · clear 清屏</span>',
+      '  <span class="ok">浏览</span>  ls 列分类 · cd 分类 · find 关键词 · open 序号 · reveal 序号',
+      '  <span class="ok">信息</span>  about · stats · roadmap · whoami · date · uname · echo',
+      '  <span class="ok">趣味</span>  neofetch · matrix · theme [light|dark] · sudo · konami · exit',
+      '  <span class="ok">打开</span>  team 通讯录 · docs 访达 · cases Safari'
+    ],
+    about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
+    roadmap: ['[1] 内容与作品 — 案例、教程、工具持续上新', '[2] 记录与分享 — 博客与站点收藏同步维护']
+  };
+
+  // Tab 补全候选
+  var TERM_ORDER = ['help','about','stats','roadmap','ls','cd','find','open','reveal','whoami','date','uname','echo','neofetch','matrix','theme','sudo','konami','exit','team','docs','cases','clear'];
+
+  function termRun(v, out, ctx) {
+    var raw = String(v).trim();
+    var cmd = raw.toLowerCase().replace(/^aunger\s+--?/, '');
+    var sp = cmd.indexOf(' ');
+    var name = sp > -1 ? cmd.slice(0, sp) : cmd;
+    var arg = sp > -1 ? cmd.slice(sp + 1).trim() : '';
+    var d = termData(), lines;
+
+    if (name === 'clear' || name === 'cls') { out.innerHTML = ''; return; }
+    if (TERM_CMDS[name]) { lines = TERM_CMDS[name]; }
+    else if (name === 'stats') {
+      lines = [
+        '<span class="ok">✓</span> 私藏好站        <span class="hl">' + (d.sites || []).length + '</span> 个',
+        '<span class="ok">✓</span> 下载合辑        <span class="hl">' + (d.drives || []).length + '</span> 条',
+        '<span class="ok">✓</span> 教程视频        <span class="hl">' + ((CONTENT.videos || []).length) + '</span> 部',
+        '<span class="ok">✓</span> 教程文档        <span class="hl">' + ((CONTENT.docs || []).length) + '</span> 篇',
+        '<span class="ok">✓</span> 一级类目        <span class="hl">' + (d.cats || []).length + '</span> 类'
+      ];
+    }
+    else if (name === 'whoami') { lines = ['<span class="hl">aunger</span> — 本站主人，爱折腾、爱分享的一个人。']; }
+    else if (name === 'date') { lines = [new Date().toLocaleString('zh-CN', { hour12: false })]; }
+    else if (name === 'uname') { lines = ['Darwin AungerOS 26.0.0 root:xnu-0~1/RELEASE_ARM64 · 一台跑在浏览器里的"电脑"']; }
+    else if (name === 'echo') { lines = [termEsc(arg)]; }
+    else if (name === 'ls') {
+      var cats = d.cats || [];
+      lines = ['<span class="dim">访达标签 · ' + cats.length + ' 类：</span>'];
+      cats.forEach(function (c) { lines.push('  <span class="hl">' + termEsc(c) + '</span>  <span class="dim">' + termCatCount(c) + ' 站</span>'); });
+      lines.push('<span class="dim">→ cd 分类名 进入 · find 关键词 搜索</span>');
+    }
+    else if (name === 'cd') {
+      if (!arg) lines = ['用法：<span class="hl">cd 分类名</span> · 输入 ls 看有哪些分类'];
+      else {
+        var hit = null;
+        (d.cats || []).forEach(function (c) { if (!hit && (c === arg || c.indexOf(arg) > -1 || arg.indexOf(c) > -1)) hit = c; });
+        if (hit) {
+          lines = ['正在打开 访达 → <span class="hl">' + termEsc(hit) + '</span> …'];
+          setTimeout(function () { var e = window.XZApps.open('doc'); if (e && e.__reveal) e.__reveal([hit]); }, 240);
+        } else lines = ['<span class="dim">没有这个分类。输入 ls 看看。</span>'];
+      }
+    }
+    else if (name === 'find') {
+      if (!arg) lines = ['用法：<span class="hl">find 关键词</span> · 例：find AI 生图'];
+      else {
+        var hits = termFind(arg);
+        ctx.state.lastFind = hits;
+        if (!hits.length) lines = ['<span class="dim">没找到「' + termEsc(arg) + '」。换个词试试。</span>'];
+        else {
+          lines = ['<span class="dim">命中 ' + hits.length + ' 条（共 ' + termSites().length + ' 站）：</span>'];
+          hits.forEach(function (s, i) {
+            lines.push('[' + (i + 1) + '] <span class="hl">' + termEsc(s.title) + '</span> <span class="dim">' + termEsc(s.cat) + (s.sub && s.sub !== s.cat ? ' · ' + termEsc(s.sub) : '') + '</span>');
+          });
+          lines.push('<span class="dim">→ open 序号 打开网址 · reveal 序号 在访达里定位</span>');
+        }
+      }
+    }
+    else if (name === 'open') {
+      var s1 = ctx.state.lastFind[parseInt(arg, 10) - 1];
+      if (s1 && s1.url) { lines = ['正在新标签打开 <span class="hl">' + termEsc(s1.title) + '</span> …']; window.open(s1.url, '_blank', 'noopener'); }
+      else lines = ['<span class="dim">先 find 出结果，再 open 序号。</span>'];
+    }
+    else if (name === 'reveal') {
+      var s2 = ctx.state.lastFind[parseInt(arg, 10) - 1];
+      if (s2) {
+        var path = [s2.cat];
+        if (s2.sub && s2.sub !== s2.cat) path.push(s2.sub);
+        lines = ['正在访达定位 <span class="hl">' + termEsc(s2.title) + '</span> …'];
+        setTimeout(function () { var e = window.XZApps.open('doc'); if (e && e.__reveal) e.__reveal(path, s2.title); }, 240);
+      } else lines = ['<span class="dim">先 find 出结果，再 reveal 序号。</span>'];
+    }
+    else if (name === 'neofetch') {
+      lines = NEO.map(function (l) { return '<span class="accent">' + l + '</span>'; }).concat([
+        '', '<span class="hl">aunger@os</span><span class="dim"> -----------------</span>',
+        'OS      <span class="hl">Aunger OS v2026.06</span>',
+        'Shell   zsh',
+        'Sites   <span class="ok">' + (d.sites || []).length + '</span> · Downloads <span class="ok">' + (d.drives || []).length + '</span>',
+        'Theme   <span class="ok">' + (ctx.el.classList.contains('term-light') ? 'light' : 'dark') + '</span>'
+      ]);
+    }
+    else if (name === 'matrix') { lines = ['<span class="dim"># 数字雨启动 · 任意键或 6 秒后停止…</span>']; termMatrix(ctx); }
+    else if (name === 'theme') {
+      var light = arg === 'light';
+      ctx.el.classList.toggle('term-light', light);
+      lines = ['终端主题 → <span class="hl">' + (light ? '浅色' : '深色') + '</span>'];
+    }
+    else if (name === 'konami') { lines = ['<span class="hl">↑ ↑ ↓ ↓ ← → ← → B A</span>', '<span class="ok">✓ 秘籍已识破。你是个有故事的人。</span>']; }
+    else if (name === 'exit' || name === 'shutdown') { termShutdown(ctx); return; }
+    else if (name === 'team' || name === 'docs' || name === 'cases') {
+      var mp = { team: ['通讯录', 'team'], docs: ['访达', 'doc'], cases: ['Safari', 'fx'] }[name];
+      lines = ['正在打开 ' + mp[0] + '…'];
+      setTimeout(function () { window.XZApps.open(mp[1]); }, 250);
+    }
+    else if (name === 'sudo') {
+      if (/rm\s+-rf\s+\//.test(arg)) lines = ['<span class="dim">sudo: 拒绝执行。这里是个人主页，不是你的生产服务器。</span>'];
+      else lines = ['<span class="dim">[sudo] aunger 的密码：</span>', '<span class="dim">sorry, try again.</span>', '权限不足：需要管理员权限。<span class="dim">（彩蛋：试试 konami）</span>'];
+    }
+    else { lines = ['zsh: command not found: ' + termEsc(raw) + '<span class="dim">（试试 help）</span>']; }
+
+    termPrint(out, lines, 26, ctx.body);
   }
 
   var APPS = {
@@ -416,17 +611,48 @@
       var out = el.querySelector('.term-out');
       var inp = el.querySelector('.term-in');
       var body = el.querySelector('.win-body');
+      var hist = [], hi = 0;
+      var ctx = {
+        out: out, body: body, inp: inp, el: el,
+        state: { lastFind: [] },
+        reduce: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      };
       body.addEventListener('click', function (e) {
         if (!window.getSelection().toString()) inp.focus();
       });
       inp.addEventListener('keydown', function (e) {
+        // 历史上下翻阅
+        if (e.key === 'ArrowUp') {
+          if (!hist.length) return;
+          e.preventDefault();
+          hi = Math.max(0, hi - 1);
+          inp.value = hist[hi];
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          if (!hist.length) return;
+          e.preventDefault();
+          hi = Math.min(hist.length, hi + 1);
+          inp.value = hist[hi] || '';
+          return;
+        }
+        // Tab 补全命令名
+        if (e.key === 'Tab') {
+          var cur = inp.value.trim().toLowerCase().replace(/^aunger\s+--?/, '');
+          if (!cur) return;
+          e.preventDefault();
+          var m = TERM_ORDER.filter(function (c) { return c.indexOf(cur) === 0; });
+          if (m.length === 1) inp.value = m[0] + ' ';
+          else if (m.length > 1) termPrint(out, ['<span class="dim">' + m.join('  ') + '</span>'], 0, body);
+          return;
+        }
         if (e.key !== 'Enter') return;
         var v = inp.value.trim();
         var echo = document.createElement('p');
         echo.className = 'ln';
         echo.innerHTML = '<span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">' + termEsc(inp.value) + '</span>';
         out.appendChild(echo);
-        if (v) termRun(v, out);
+        if (v) { hist.push(v); hi = hist.length; termRun(v, out, ctx); }
         inp.value = '';
         body.scrollTop = body.scrollHeight;
       });
@@ -486,6 +712,20 @@
         closeDv();
         paint();
       }
+      // 供终端 reveal 调用：跳到指定目录并高亮目标行
+      el.__reveal = function (path, hitTitle) {
+        enter(Array.isArray(path) ? path : []);
+        if (!hitTitle) return;
+        var rows = listEl.querySelectorAll('.fl-row');
+        for (var i = 0; i < rows.length; i++) {
+          if ((rows[i].textContent || '').indexOf(hitTitle) > -1) {
+            rows[i].classList.add('term-hit');
+            try { rows[i].scrollIntoView({ block: 'center' }); } catch (_) {}
+            (function (r) { setTimeout(function () { r.classList.remove('term-hit'); }, 3600); })(rows[i]);
+            break;
+          }
+        }
+      };
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closeDv();
       });
