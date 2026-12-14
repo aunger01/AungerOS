@@ -111,11 +111,15 @@ python -m http.server 8000        # 仓库根目录执行
 ```bash
 # 1) 改文件
 # 2) bump 版本号（见 §5 对照表）
-# 3) 提交
+# 3) 提交（作者 author 与提交者 committer 都必须是 Aunger）
+git config user.name "Aunger"          # 本仓库一次性设置
+git config user.email "vip@l1n2.com"
 git add -A
 git commit -m "一句话说明改了什么"
 git push origin main
 ```
+
+**铁律：`--author` 管不住 committer。** 只写 `git commit --author="Aunger <vip@l1n2.com>"` 时，author 是 Aunger 但 committer 仍是本机 git 默认身份（会带出真实姓名与公司邮箱 `v-bingzhupei@cogobuy.com`），而 **GitHub 仓库页提交列表显示的是 committer**——等于把个人身份挂到公开仓库上。务必先设好仓库级 `user.name`/`user.email`，再提交。
 
 凭据：本机 AI 用工作区「GitHub 令牌」目录里的细粒度 token，走
 `git -c credential.helper= push https://x-access-token:<TOKEN>@github.com/aunger01/new-os.git main`，
