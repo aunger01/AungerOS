@@ -107,6 +107,7 @@
   DRIVE_ORDER.forEach(function (c) { if (DRIVE_CATS.indexOf(c) < 0) DRIVE_CATS.push(c); });
 
   var fp = [];   // 文件 App 当前路径
+  var fSearch = '';   // 文件 App 搜索关键词（空＝不搜索）
 
   function foldIc() { return '<span class="fl-fold">' + SVG.folder + '</span>'; }
   function rowNav(key, name, meta) {
@@ -206,9 +207,56 @@
       hint = VIDEOS.length + ' 个视频';
     }
 
+    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表
+    if (fSearch) {
+      var kw = fSearch.toLowerCase();
+      var hits = [];
+      SITES.forEach(function (s) {
+        if (((s.title || '') + ' ' + (s.source || '') + ' ' + (s.cat || '') + ' ' + (s.sub || '') + ' ' + (s.url || '')).toLowerCase().indexOf(kw) > -1) {
+          hits.push({ url: s.url, name: s.title, meta: s.source || (s.cat + (s.sub && s.sub !== s.cat ? ' · ' + s.sub : '')) });
+        }
+      });
+      DRIVES.forEach(function (d) {
+        if ((d.title || '').toLowerCase().indexOf(kw) > -1) hits.push({ nav: 'drive|' + d.cat + '|#' + d._i, name: d.title, meta: '下载合辑 · ' + d.cat });
+      });
+      DOCS.forEach(function (x) {
+        if (((x.title || '') + ' ' + (x.source || '')).toLowerCase().indexOf(kw) > -1) hits.push({ url: x.url, name: x.title, meta: '教程文档 · ' + (x.source || '') });
+      });
+      VIDEOS.forEach(function (v) {
+        if (((v.title || '') + ' ' + (v.platform || '')).toLowerCase().indexOf(kw) > -1) hits.push({ url: v.url, name: v.title, meta: '教程视频 · ' + (v.platform || '') });
+      });
+      title = '搜索结果';
+      rows = hits.length
+        ? hits.slice(0, 80).map(function (h) {
+            var inner = '<span class="fl-doc"></span><span class="col"><span class="fn">' + hl(h.name, fSearch) +
+              '</span><span class="fmeta">' + hl(h.meta, fSearch) + '</span></span>';
+            return h.url
+              ? '<a class="fl-row" href="' + attr(h.url) + '" target="_blank" rel="noopener">' + inner + '<span class="dl">' + SVG.cloud + '</span></a>'
+              : '<button class="fl-row" type="button" data-fnav="' + attr(h.nav) + '">' + inner + '<span class="fchev">›</span></button>';
+          }).join('')
+        : '<p class="fl-none">没有找到「' + esc(fSearch) + '」相关内容</p>';
+      hint = hits.length + ' 条命中' + (hits.length > 80 ? '（显示前 80）' : '');
+    }
+
+    // 搜索框 DOM 固定：清除键/麦克风由 CSS :placeholder-shown 切换。
+    // 输入时只重绘 .fl-results，绝不重建 input——否则中文 IME 拼音组合会被打断。
+    var searchBox = '<div class="fl-search">' + SVG.mag +
+      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜索站点、资源、文档…" aria-label="搜索收藏" />' +
+      '<button class="fl-search-clear" type="button" aria-label="清除搜索">✕</button>' +
+      '<span class="mic">' + SVG.mic + '</span></div>';
+
     return '<h1 class="fl-title">' + esc(title || '收藏') + '</h1>' +
-      '<div class="fl-search">' + SVG.mag + ' 搜索 <span class="mic">' + SVG.mic + '</span></div>' +
-      rows + '<p class="fl-count">' + esc(hint) + '</p>';
+      searchBox + '<div class="fl-results">' +
+      rows + '<p class="fl-count">' + esc(hint) + '</p>' +
+      '</div>';
+  }
+
+  // 搜索命中高亮
+  function hl(text, kw) {
+    var s = String(text == null ? '' : text);
+    var i = s.toLowerCase().indexOf(kw.toLowerCase());
+    if (i < 0 || !kw) return esc(s);
+    return esc(s.slice(0, i)) + '<em class="fl-hl">' + esc(s.slice(i, i + kw.length)) + '</em>' + esc(s.slice(i + kw.length));
   }
 
   function siteCount(cat) {
@@ -226,6 +274,25 @@
     box.scrollTop = 0;
     var homeBtn = document.querySelector('#scr-doc [data-fhome]');
     if (homeBtn) homeBtn.style.display = fp.length ? '' : 'none';
+    // 全量重绘后同步搜索框的值（进入/切目录时 fSearch 已清空，这里仅为稳妥）
+    var inp = document.querySelector('#scr-doc .fl-search-in');
+    if (inp) inp.value = fSearch;
+  }
+
+  // 仅重绘搜索结果区：搜索输入框 DOM 保持稳定，中文 IME 拼音组合不会被打断。
+  function renderResults() {
+    var box = document.getElementById('fl-body');
+    if (!box) return;
+    var wrap = box.querySelector('.fl-results');
+    if (!wrap) { renderFiles(); return; }
+    var tmp = document.createElement('div');
+    tmp.innerHTML = filesBody();
+    var nw = tmp.querySelector('.fl-results');
+    var nt = tmp.querySelector('.fl-title');
+    var ht = box.querySelector('.fl-title');
+    if (nw) wrap.innerHTML = nw.innerHTML;
+    if (ht && nt) ht.textContent = nt.textContent;
+    box.scrollTop = 0;
   }
 
   function filesScr() {
@@ -863,19 +930,34 @@
     try { window.location.href = scheme; } catch (_) {}
     return true;
   }
+  // 搜索框：实时输入过滤。只重绘结果区，输入框 DOM 不动——中文 IME 组词不被打断。
+  document.body.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('fl-search-in')) return;
+    fSearch = e.target.value.trim();
+    renderResults();
+  });
+
   document.body.addEventListener('click', function (e) {
     var b;
+    if ((b = e.target.closest('.fl-search-clear'))) {
+      fSearch = '';
+      var inp = document.querySelector('#scr-doc .fl-search-in');
+      if (inp) { inp.value = ''; inp.focus(); }
+      renderResults();
+      return;
+    }
     if ((b = e.target.closest('[data-scheme]'))) { if (openWithScheme(b, e)) return; }
     if ((b = e.target.closest('[data-qr]'))) { showQr(b.getAttribute('data-qr')); return; }
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
     if ((b = e.target.closest('[data-act]'))) {
-      if (b.getAttribute('data-act') === 'doc') { fp = []; renderFiles(); }
+      if (b.getAttribute('data-act') === 'doc') { fp = []; fSearch = ''; renderFiles(); }
       openScr('scr-' + b.getAttribute('data-act'), b);
       return;
     }
     if ((b = e.target.closest('[data-fnav]'))) {
       fp = b.getAttribute('data-fnav').split('|');
+      fSearch = '';
       renderFiles();
       return;
     }

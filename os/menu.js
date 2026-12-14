@@ -104,7 +104,7 @@
     '前往': [
       { label: '终端', action: function () { openApp('term'); } },
       { label: '文档 · 访达', action: function () { openApp('doc'); } },
-      { label: '上线效果 · Safari', action: function () { openApp('fx'); } },
+      { label: 'Safari · 浏览器', action: function () { openApp('fx'); } },
       { label: '通讯录', action: function () { openApp('team'); } },
       { sep: true },
       { label: '安杰主页 ↗', action: function () { openExternal('https://l1n2.com'); } },

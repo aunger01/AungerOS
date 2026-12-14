@@ -88,8 +88,27 @@
   align-items: center;
   gap: 9px;
 }
-.fl-search .mic { margin-left: auto; }
-.fl-search svg { width: 17px; height: 17px; display: block; opacity: 0.7; }
+.fl-search .mic { margin-left: auto; display: block; }
+.fl-search svg { width: 17px; height: 17px; display: block; opacity: 0.7; flex: none; }
+.fl-search.searching, .fl-search:focus-within { background: rgba(120, 120, 128, 0.2); }
+/* 输入框保持稳定：有值时显示清除键、隐藏麦克风；不重建 input，中文 IME 才能正常组词 */
+.fl-search .fl-search-clear { display: none; }
+.fl-search-in:not(:placeholder-shown) ~ .fl-search-clear { display: block; margin-left: auto; }
+.fl-search-in:not(:placeholder-shown) ~ .mic { display: none; }
+.fl-search-in {
+  flex: 1; min-width: 0; border: 0; outline: none; background: none;
+  font: inherit; color: var(--i-ink); caret-color: var(--i-blue, #0a84ff);
+  -webkit-appearance: none; appearance: none;
+}
+.fl-search-in::-webkit-search-cancel-button { display: none; }
+.fl-search-in::placeholder { color: var(--i-ink-3); }
+.fl-search-clear {
+  flex: none; width: 20px; height: 20px; border: 0; border-radius: 50%;
+  background: rgba(120, 120, 128, 0.35); color: #fff; font-size: 11px;
+  line-height: 20px; text-align: center; padding: 0; cursor: pointer;
+}
+.fl-hl { font-style: normal; color: var(--i-accent, #ff7a45); background: rgba(255, 122, 69, 0.14); border-radius: 3px; padding: 0 1px; }
+.fl-none { padding: 40px 22px; text-align: center; color: var(--i-ink-3); font-size: 14px; }
 .fl-row {
   display: flex;
   align-items: center;

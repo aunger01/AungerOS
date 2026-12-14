@@ -248,7 +248,7 @@
       '<p class="finder-status"><span class="doc-count">' + (DOC_TAGS.length + DOC_PLACES.filter(docCount).length) + '</span><span class="doc-hint"> 个项目 · 点击文件夹进入子目录</span></p>';
   }
 
-  /* ---------- Safari · 上线效果（双标签页 + 封面案例） ---------- */
+  /* ---------- Safari · 浏览器（双标签页 + 封面案例） ---------- */
   var CASES = window.XZCases || {};
   var FX_URLS = { fable: 'claude-fable.example.com/cases', design: 'claude-design.example.com/cases' };
   var webBar = '<div class="web-bar">' +
@@ -600,7 +600,7 @@
   var APPS = {
     term: { title: 'aunger —— -zsh —— 80×24', klass: 'app-term', width: 600, height: 420, html: termHtml() },
     doc:  { title: '文档', klass: 'app-finder', width: 900, height: 660, html: finderHtml(), barHtml: finderBar },
-    fx:   { title: '上线效果', klass: 'app-web', width: 980, height: 680, html: browserHtml(), barHtml: webBar },
+    fx:   { title: 'Safari · 浏览器', klass: 'app-web', width: 980, height: 680, html: browserHtml(), barHtml: webBar },
     team: { title: '通讯录', klass: 'app-ct', width: 680, height: 640, html: contactsHtml(), barHtml: ctBar },
     qrwx: { title: '公众号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/gzh.webp" alt="公众号二维码" /><p>微信扫一扫，关注公众号</p></div>' },
     qrsph: { title: '视频号 · 扫码关注', width: 320, html: '<div class="qr-win"><img class="qr-img" src="os/qrs/shipinhao.webp" alt="视频号二维码" /><p>微信扫一扫，关注视频号</p></div>' }

@@ -263,7 +263,7 @@ window.XZCollections = {
 var APPS = {
   term: { title, klass, width, height, html: termHtml() },
   doc:  { title:'文档', klass:'app-finder', html: finderHtml(), barHtml: finderBar },
-  fx:   { title:'上线效果', klass:'app-web', html: browserHtml(), barHtml: webBar },
+  fx:   { title:'Safari · 浏览器', klass:'app-web', html: browserHtml(), barHtml: webBar },
   ...
 };
 ```
@@ -289,7 +289,7 @@ var APPS = {
 
 **「已上线」等文案是原站内容，非 AI 添加，勿擅自删。**
 
-### 7.4 案例（Safari 里的「上线效果」）
+### 7.4 案例（Safari · 浏览器里的封面案例）
 
 `os/cases.js` 提供列表，`os/case-sites/` 存页面本体；`os/cases/` 是它们对应的封面图（21 条，由 `cover` 字段引用）。点卡片 → `openPreview()` 动态建标签 + iframe。案例目录名带 `大师-` / `文奎-` 前缀，改名必须同步 `cases.js` 的百分号编码路径。
 
@@ -320,6 +320,10 @@ var APPS = {
 
 - **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team` 等）切换 `.scr`。
 - **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
+- **文件 App 搜索**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。
+  - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
+  - **坑二（致命，勿回退）**：输入时**只能重绘 `.fl-results`**（调 `renderResults()`），绝不能 `renderFiles()` 整块重建。否则 input 每敲一个字就被销毁重建，**中文输入法（IME）拼音组合被打断，字母直接上屏成英文，中文永远打不出来**（电脑浏览器模拟手机时尤其明显）。清除键/麦克风改由 CSS `:placeholder-shown` 切换，不靠重建 DOM；输入框也不再需要重新 focus / 恢复光标。
+  - 点导航项/进 doc 清 `fSearch`；全量重绘后 `renderFiles()` 会把 `fSearch` 回填到输入框。
 - **仿 Safari**：`FX_PAGES` 存放页定义，`FX_ORDER` 存放顺序，`fxGo(key)` 切页**并懒建 iframe**：
 
 ```js
