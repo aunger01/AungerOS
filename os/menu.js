@@ -212,6 +212,24 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && currentKey) closePanel();
   });
+
+  /* ---- 全局快捷键：兑现「文件」菜单里标的 ⌘T / ⌘F（Windows 上 Ctrl 同效） ----
+     输入框 / 终端里不抢键：否则会在打字、选词时误触。*/
+  function inTyping(e) {
+    var t = e.target;
+    if (!t || !t.tagName) return false;
+    var tag = t.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable === true;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+    // 输入框里只放行 ⌘（macOS 上 ⌘T/⌘F 不与文本编辑冲突）；Ctrl 在输入框内会让位给文本操作
+    if (inTyping(e) && !e.metaKey) return;
+    var k = (e.key || '').toLowerCase();
+    if (k === 't') { e.preventDefault(); openApp('term'); }
+    else if (k === 'f') { e.preventDefault(); openApp('doc'); }
+  });
+
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
   window.addEventListener('resize', function () { if (currentKey) closePanel(); });
 })();

@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="stylesheet" href="os/os.css?v=20261209-2" />
+<link rel="stylesheet" href="os/os.css?v=20261214-18" />
 <link rel="stylesheet" href="os/appstyles.css?v=20261214-17" />
 <script>
   // 设备路由：手机访问时进入 iOS 版（加 ?mac=1 可强制留在桌面版）
@@ -56,9 +56,15 @@
   <span class="menu">前往</span>
   <span class="menu">帮助</span>
   <span class="spacer"></span>
-  <span class="status" aria-hidden="true">
-    <svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 10.8a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z" fill="#fff"></path><path d="M5.3 8.3a3.9 3.9 0 0 1 5.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M3 6a7.2 7.2 0 0 1 10 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M0.8 3.7a10.4 10.4 0 0 1 14.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
-    <svg viewBox="0 0 25 12" width="25" height="12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" opacity="0.5" fill="none"></rect><rect x="2" y="2" width="15" height="8" rx="1.8" fill="#fff"></rect><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#fff" opacity="0.5"></path></svg>
+  <span class="status" role="group" aria-label="系统状态">
+    <span class="st-item" id="st-wifi" tabindex="0" aria-label="网络状态">
+      <svg class="st-ic" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M8 10.8a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z" fill="#fff"></path><path d="M5.3 8.3a3.9 3.9 0 0 1 5.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M3 6a7.2 7.2 0 0 1 10 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M0.8 3.7a10.4 10.4 0 0 1 14.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path class="st-slash" d="M1.6 11.2L14.4 0.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      <span class="st-tip" role="tooltip">网络：在线</span>
+    </span>
+    <span class="st-item" id="st-bat" tabindex="0" aria-label="电池状态">
+      <svg class="st-ic" viewBox="0 0 25 12" width="25" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" opacity="0.5" fill="none"></rect><rect class="st-fill" id="st-bat-fill" x="2" y="2" width="15" height="8" rx="1.8" fill="#fff"></rect><path class="st-bolt" d="M13.4 2.4L8 6.9h2.6l-1 2.7 5.6-4.7h-2.8z" fill="#0e0b16"></path><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#fff" opacity="0.5"></path></svg>
+      <span class="st-tip" role="tooltip">电池</span>
+    </span>
   </span>
   <span class="clock" id="os-clock">--:--</span>
 </header>
@@ -131,7 +137,8 @@
 <script src="os/collections.js?v=20261211-9"></script>
 <script src="os/apps.js?v=20261214-17"></script>
 <script src="os/desk.js?v=20261209-1"></script>
-<script src="os/menu.js?v=20261214-4"></script>
+<script src="os/statusbar.js?v=20261214-18"></script>
+<script src="os/menu.js?v=20261214-18"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
 <script>

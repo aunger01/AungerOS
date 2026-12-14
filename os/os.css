@@ -138,6 +138,45 @@ input, textarea, [contenteditable="true"] {
 .menubar .status { display: flex; align-items: center; gap: 14px; opacity: 0.9; }
 .menubar .status svg { display: block; }
 
+/* ---------- 状态栏两枚图标：真实状态（os/statusbar.js 驱动） ---------- */
+.menubar .st-item {
+  position: relative;
+  display: inline-flex; align-items: center;
+  height: 22px; padding: 0 2px;
+  cursor: default;
+  outline: none;
+}
+.menubar .st-item:focus-visible { outline: 2px solid rgba(10, 132, 255, 0.6); outline-offset: 2px; border-radius: 4px; }
+.menubar .st-tip {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(12, 8, 20, 0.9);
+  color: #fff;
+  font-size: 11.5px; line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(12, 8, 20, 0.3);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.14s ease;
+  z-index: 1100;
+}
+.menubar .st-item:hover .st-tip,
+.menubar .st-item:focus-visible .st-tip { opacity: 1; }
+
+/* 电池：充电绿 + 闪电镂空；低电量红；浏览器不支持读取时压暗（别假装是真数据） */
+.menubar .st-bolt { display: none; }
+.menubar #st-bat.charging .st-fill { fill: #30d158; }
+.menubar #st-bat.charging .st-bolt { display: block; }
+.menubar #st-bat.low .st-fill { fill: #ff453a; }
+.menubar #st-bat.unsupported .st-fill { fill: rgba(255, 255, 255, 0.5); }
+
+/* 断网：Wi-Fi 加斜杠 */
+.menubar .st-slash { display: none; }
+.menubar #st-wifi.off .st-slash { display: block; }
+.menubar #st-wifi.off .st-ic > path:not(.st-slash) { opacity: 0.45; }
+
 /* ---------- 桌面 ---------- */
 .desktop {
   position: fixed;

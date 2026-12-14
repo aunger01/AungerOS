@@ -372,6 +372,19 @@ var APPS = {
 - 交互：点触发项开合、划过其它菜单自动切换、点外部/Esc/缩放关闭；面板 `z-index:4200`（盖窗口 11+ 与右键菜单 3600，低于锁屏 5000）。
 - 手机端无菜单栏，全屏属电脑端功能，不在 `ios/` 实现。
 
+**全局快捷键**（`menu.js` 末尾）：`⌘T` 开终端、`⌘F` 开访达，`⌘` 或 `Ctrl` 均可（Windows 同效）。
+- 输入框 / 终端里 **`Ctrl` 让位**给文本操作，`⌘` 仍生效；判据 `inTyping(e) && !e.metaKey` 才放行。别把整条监听挪进输入框判断里，否则终端一开（光标自动落进输入框）⌘F 就打空。
+- 菜单 `MENUS` 里的 `hint` 是承诺：标了键位就必须在全局监听里有对应分支，否则就是假提示（2026-12-14 清过这一笔）。
+
+### 7.7 状态栏真实状态（`os/statusbar.js` + `os/os.css` 的 `.st-*`）
+
+菜单栏右侧两枚图标原为写死 SVG（Wi-Fi 固定四格、电池恒定约 71%、`aria-hidden`），现由 `os/statusbar.js` 驱动：
+
+- **网络**：`navigator.onLine` + `online/offline` 事件 → 气泡「网络：在线 / 网络：离线」，**不报连接类型**（`effectiveType` 是粗估，写着「估算 4G」反而多余）。断网时 `#st-wifi.off` → 显示 `.st-slash` 斜杠、弧线降透明度。**浏览器拿不到真实 Wi-Fi 信号格数**，别硬造。
+- **电池**：`navigator.getBattery()`（Chromium 系支持，Safari/Firefox 无）。`level` → `#st-bat-fill` 宽度 = `17 × level`（内腔 x=2..19）；`charging` → `.charging` 绿色 `#30d158` + 闪电镂空；`!charging && level<=0.2` → `.low` 红色 `#ff453a`；不支持 → `.unsupported` 压暗并写「此浏览器不支持读取」，**不假装是真数据**。
+- 气泡：`.st-tip` 悬停/键盘聚焦浮出（`right:-6px`、`top:calc(100%+10px)`、`z-index:1100`）；同时写进 `aria-label`。
+- 手机端无菜单栏状态区，不涉及。
+
 ---
 
 ## 8. 手机版（`ios/apps.js`）
