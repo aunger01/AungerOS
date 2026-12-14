@@ -283,6 +283,14 @@ var APPS = {
 - 渲染：`headFor()` 表头、`rowDir()` 文件夹行、`rowSite()` 站点行、`dvHtml()` 下载详情页。
 - 计数：`treeCount(cat)`；状态栏 `doc-count` = 标签数 + 位置数。
 
+**目录历史栈（2026-12-14 起）**：`hist = { stack: [[]], idx: 0 }`，`enter()` 负责压栈（同目录重复进入不产生历史噪声），`jump(±1)` 只搬指针不压栈。工具栏两枚箭头各自绑 `[data-fl-back]` / `[data-fl-fwd]`，`syncNav()` 按指针位置切换 `.dis`。**不要退回到「按 path 层级 slice」的旧写法**——那样侧栏跳转、面包屑跳转都不会进历史。
+
+**全库搜索**：工具栏右侧常驻输入框（`.fl-search`），输入即搜，Enter 不拦截。`searchDocs()` 在 `DOCS` 内存里匹配 `title/source/sub/tag/cat/url/网盘渠道名`，标题命中排前；结果用 `rowHit()` 平铺（不再按目录嵌套），超过 `HIT_LIMIT = 300` 只渲染前 300 条但计数照报全量。`markHit()` 高亮必须**先按原文切片再逐段 `escHtml`**，先转义整串再插 `<em>` 会二次转义（手机端踩过，界面直接显示字面 `<em>`）。Esc 清空搜索并回到原目录；搜索态不压栈。
+
+**图标视图**：`.finder-list.view-icon` 用 CSS Grid 重排同一份 DOM（`fl-head` 隐藏、行变纵向卡片、图标 `transform: scale()` 放大），**不另写一套渲染**，所以搜索/目录/高亮在两种视图下共用。偏好存 `localStorage['xz.doc.view']`（`list` / `icon`），关窗重开沿用。
+
+**致命坑**：`win-bar` 上的 `setPointerCapture()` 会同时吃掉 click 与输入框焦点。所有需要真实交互的控件必须 `pointerdown` 里 `stopPropagation()`（视图切换、后退/前进已如此），搜索框另在 `wm.js` 的拖拽排除表里加了 `.finder-bar .fl-search-wrap`。**新加工具栏控件时这两步至少要做一个，否则「点了没反应」**。
+
 ### 7.3 终端命令
 
 命令表分两块：静态 `TERM_CMDS`（`help/about/stats/roadmap/find` 等返回字符串数组，可含 `<span class="hl">`）＋ `termRun()` 里的动态分支（`clear/team/docs/cases/ls/cd/find/open/reveal/neofetch/whoami/date/uname/echo/matrix/sudo/konami/exit/theme`）。
@@ -374,6 +382,7 @@ var APPS = {
   - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
   - **坑二（致命，勿回退）**：输入时**只能重绘 `.fl-results`**（调 `renderResults()`），绝不能 `renderFiles()` 整块重建。否则 input 每敲一个字就被销毁重建，**中文输入法（IME）拼音组合被打断，字母直接上屏成英文，中文永远打不出来**（电脑浏览器模拟手机时尤其明显）。清除键/麦克风改由 CSS `:placeholder-shown` 切换，不靠重建 DOM；输入框也不再需要重新 focus / 恢复光标。
   - 点导航项/进 doc 清 `fSearch`；全量重绘后 `renderFiles()` 会把 `fSearch` 回填到输入框。
+- **右上「收藏」回根键**（`[data-fhome]`，仅在 `fp.length` 时显示）：`.fl-float` 基类是 44px 圆 + 21px 字，装不下「收藏」两个汉字（约 42px 宽，直接顶出圆外成一坨）。已在 `ios26.css` 单独收成 55×36 小胶囊（13.5px / `border-radius:999px` / `top:58px` 与左侧 44px 的「‹」居中对齐）。**别再套回基类的 21px**。
 - **仿 Safari**：`FX_PAGES` 存放页定义，`FX_ORDER` 存放顺序，`fxGo(key)` 切页**并懒建 iframe**：
 
 ```js
