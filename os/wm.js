@@ -52,7 +52,9 @@
       if (e.target.closest('.traffic')) return;
       if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
       // ＋ / 分享键 / 新建窗口键不能触发窗口拖拽：pointer capture 会吃掉它们的 click
-      if (e.target.closest('.web-bar [data-web-add], .web-bar [data-web-share], .web-bar [data-web-new-win]')) return;
+      // 工具栏内需要真实 click / 聚焦的控件必须排除：pointer capture 会吃掉它们的 click，
+      // 也会让输入框拿不到焦点（拦内其余空白区域仍可拖窗口）
+      if (e.target.closest('.web-bar [data-web-add], .web-bar [data-web-share], .web-bar [data-web-new-win], .finder-bar .fl-search-wrap')) return;
       if (el.classList.contains('max')) return;
       dragging = true;
       sx = e.clientX; sy = e.clientY;

@@ -94,7 +94,7 @@
 .window.app-finder .win-bar { background: rgba(243, 240, 247, 0.92); }
 .finder-bar { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .finder-bar .navs { display: flex; align-items: center; gap: 12px; }
-.finder-bar .navs img { width: 15px; height: 15px; display: block; opacity: 0.65; }
+.finder-bar .navs img { width: 15px; height: 15px; display: block; opacity: 0.65; cursor: pointer; }
 .finder-bar .navs img.dis { opacity: 0.25; }
 .finder-bar .ttl { font-size: 13.5px; font-weight: 700; color: var(--os-ink); white-space: nowrap; }
 .finder-bar .sp { flex: 1; }
@@ -104,18 +104,74 @@
   border-radius: 7px;
   overflow: hidden;
 }
-.finder-bar .seg span { padding: 4px 10px; display: grid; place-items: center; }
+.finder-bar .seg span { padding: 4px 10px; display: grid; place-items: center; cursor: pointer; }
+.finder-bar .seg span:focus-visible { outline: 2px solid rgba(10, 132, 255, 0.5); outline-offset: 1px; }
 .finder-bar .seg img { width: 14px; height: 14px; display: block; opacity: 0.55; }
 .finder-bar .seg .on img { opacity: 0.9; }
 .finder-bar .seg .on { background: rgba(28, 24, 34, 0.1); }
-.finder-bar .search {
-  background: rgba(28, 24, 34, 0.06);
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--os-ink-3);
-  padding: 5px 12px;
-  white-space: nowrap;
+/* 工具栏搜索框：聚焦时变宽；放大镜用伪元素画，不额外请求图标 */
+.finder-bar .fl-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 128px;
+  transition: width 0.18s ease;
 }
+.finder-bar .fl-search-wrap:focus-within { width: 196px; }
+.finder-bar .fl-search-wrap::before {
+  content: "";
+  position: absolute;
+  left: 8px; top: 50%;
+  width: 8px; height: 8px;
+  margin-top: -5px;
+  border: 1.4px solid rgba(28, 24, 34, 0.38);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.finder-bar .fl-search-wrap::after {
+  content: "";
+  position: absolute;
+  left: 15px; top: 50%;
+  width: 4.5px; height: 1.4px;
+  margin-top: 1px;
+  background: rgba(28, 24, 34, 0.38);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.finder-bar .fl-search {
+  width: 100%;
+  height: 24px;
+  padding: 0 20px 0 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(28, 24, 34, 0.06);
+  font-size: 12px;
+  color: var(--os-ink);
+  outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.finder-bar .fl-search::placeholder { color: var(--os-ink-3); }
+.finder-bar .fl-search:focus {
+  background: #fff;
+  border-color: rgba(47, 124, 246, 0.55);
+  box-shadow: 0 0 0 3px rgba(47, 124, 246, 0.16);
+}
+.finder-bar .fl-clear {
+  position: absolute;
+  right: 3px;
+  width: 16px; height: 16px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: rgba(28, 24, 34, 0.16);
+  color: #fff;
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.finder-bar .fl-clear:hover { background: rgba(28, 24, 34, 0.34); }
+.finder-bar .fl-clear[hidden] { display: none; }
 .finder { display: grid; grid-template-columns: 200px 1fr; flex: 1; min-height: 0; position: relative; }
 .finder-side {
   background: rgba(238, 233, 245, 0.65);
@@ -267,6 +323,80 @@
   background: rgba(248, 246, 251, 0.9);
   text-align: center;
   flex: none;
+}
+
+/* ---- 图标视图：同一份 DOM 用 grid 重排，不另写一套渲染 ---- */
+.finder-list.view-icon {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  padding: 12px;
+  align-content: start;
+  align-items: start;
+}
+.finder-list.view-icon .fl-head { display: none; }
+.finder-list.view-icon .fl-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 8px 10px;
+  border-radius: 10px;
+  background: transparent;
+  text-align: center;
+}
+.finder-list.view-icon .fl-row:nth-child(odd) { background: transparent; }
+.finder-list.view-icon .fl-row:hover { background: rgba(47, 124, 246, 0.1); }
+.finder-list.view-icon .fl-row .nm {
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+.finder-list.view-icon .fl-row .nm b {
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.finder-list.view-icon .fl-row .c2,
+.finder-list.view-icon .fl-row .c3 { display: none; }
+.finder-list.view-icon .fl-row .c4 {
+  font-size: 10px;
+  max-width: 100%;
+  text-align: center;
+}
+.finder-list.view-icon .f-folder {
+  transform: scale(2.5);
+  transform-origin: center bottom;
+  margin: 8px 0 7px;
+}
+.finder-list.view-icon .f-doc {
+  transform: scale(2.1);
+  transform-origin: center bottom;
+  margin: 6px 0 4px;
+}
+.finder-list.view-icon .fl-row .f-vid {
+  width: 52px;
+  height: 34px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+/* 搜索命中高亮：先切片再转义，样式只负责视觉 */
+.fl-hit {
+  font-style: normal;
+  background: rgba(255, 204, 0, 0.42);
+  border-radius: 2px;
+  color: inherit;
+}
+.fl-empty {
+  padding: 46px 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--os-ink-3);
 }
 
 /* ============ Safari · 上线效果（起始页） ============ */

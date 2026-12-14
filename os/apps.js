@@ -165,6 +165,57 @@
       '<p class="dv-foot">— 完 —</p>' +
       '</div>';
   }
+  /* ---------- 访达：全库搜索 ----------
+     命中高亮必须「先按原文切片，再逐段转义」，不能先转义整串再插 <em>
+     （手机上踩过：先转义会二次转义，界面上直接显示字面 <em>） */
+  function markHit(text, q) {
+    var s = String(text == null ? '' : text);
+    if (!q) return escHtml(s);
+    var low = s.toLowerCase(), ql = String(q).toLowerCase(), i = 0, k, out = '';
+    while (ql && (k = low.indexOf(ql, i)) > -1) {
+      out += escHtml(s.slice(i, k)) + '<em class="fl-hit">' + escHtml(s.slice(k, k + ql.length)) + '</em>';
+      i = k + ql.length;
+    }
+    return out + escHtml(s.slice(i));
+  }
+  function headHit() {
+    return '<div class="fl-head"><span>名称</span><span>位置</span><span>类型</span><span>分类</span></div>';
+  }
+  /* 搜索范围：标题 / 来源 / 子分类 / 分类 / 网址 / 网盘渠道名。
+     标题命中的排前面，其余保持原顺序 */
+  function searchDocs(q) {
+    var s = String(q || '').trim().toLowerCase();
+    if (!s) return [];
+    var hits = [];
+    DOCS.forEach(function (d) {
+      var chan = (d.links || []).map(function (l) { return l.ch || ''; }).join(' ');
+      var hay = [d.title, d.source, d.sub, d.tag, d.cat, d.url, chan].join(' ').toLowerCase();
+      if (hay.indexOf(s) < 0) return;
+      hits.push({ d: d, rank: String(d.title || '').toLowerCase().indexOf(s) > -1 ? 0 : 1 });
+    });
+    hits.sort(function (a, b) { return a.rank - b.rank; });
+    return hits.map(function (x) { return x.d; });
+  }
+  function rowHit(d, q) {
+    var isVid = d.tag === '教程视频';
+    var isDrv = !!d.isDrive;
+    var icon = isVid
+      ? (d.cover ? '<img class="f-vid" src="' + escAttr(d.cover) + '" alt="" loading="lazy" />' : '<span class="f-vid ph">▶</span>')
+      : '<span class="f-doc"></span>';
+    var where = [docTag(d), d.sub].filter(Boolean).join(' › ') || '未分类';
+    var kind = isVid ? '视频' : (isDrv ? '资源' : '网址');
+    var name = (d.title || '') + (isVid ? '.mp4' : (isDrv ? '.txt' : '.url'));
+    var inner = '<span class="nm">' + icon + '<b>' + markHit(name, q) + '</b></span>' +
+      '<span class="c2">' + markHit(where, q) + '</span>' +
+      '<span class="c3">' + kind + '</span>' +
+      '<span class="c4">' + markHit(d.cat || docTag(d) || '', q) + '</span>';
+    if (isDrv) {
+      return '<div class="fl-row drv" data-drv="' + escAttr(String(d.di)) + '" title="点击查看详情">' + inner + '</div>';
+    }
+    return '<a class="fl-row' + (isVid ? ' vid' : '') + '" href="' + escAttr(d.url) + '" target="_blank" rel="noopener" title="' +
+      escAttr(d.title + (d.source ? ' · ' + d.source : '')) + '">' + inner + '</a>';
+  }
+
   // path: [] 根目录 / [一级] / [一级, 二级] / [位置类]
   function listFor(path) {
     if (!path.length) {
@@ -215,10 +266,11 @@
     return 'Aunger OS 共享盘 <span class="sep">›</span> ' + segs.join(' <span class="sep">›</span> ');
   }
   var finderBar = '<div class="finder-bar">' +
-    '<span class="navs"><img src="os/icons/ctl/back.svg" alt="后退" /><img class="dis" src="os/icons/ctl/forward.svg" alt="前进" /></span>' +
+    '<span class="navs"><img src="os/icons/ctl/back.svg" alt="后退" data-fl-back role="button" tabindex="0" aria-label="后退" /><img class="dis" src="os/icons/ctl/forward.svg" alt="前进" data-fl-fwd role="button" tabindex="0" aria-label="前进" /></span>' +
     '<span class="ttl">全部收藏</span><span class="sp"></span>' +
-    '<span class="seg"><span class="on"><img src="os/icons/ctl/view-2.svg" alt="列表" /></span><span><img src="os/icons/ctl/view-1.svg" alt="图标" /></span></span>' +
-    '<span class="search">搜索</span></div>';
+    '<span class="seg"><span class="on" data-view-btn="list" role="button" tabindex="0" aria-label="列表视图"><img src="os/icons/ctl/view-2.svg" alt="列表" /></span><span data-view-btn="icon" role="button" tabindex="0" aria-label="图标视图"><img src="os/icons/ctl/view-1.svg" alt="图标" /></span></span>' +
+    '<span class="fl-search-wrap"><input class="fl-search" type="text" placeholder="搜索" aria-label="搜索全部收藏" spellcheck="false" autocomplete="off" /><button class="fl-clear" type="button" aria-label="清空搜索" hidden>✕</button></span>' +
+    '</div>';
   function finderHtml() {
     var tagItems = DOC_TAGS.map(function (tag) {
       return '<button class="it" type="button" data-doc-filter="' + escAttr(tag) + '"><span class="f-folder"></span>' + escHtml(tag) + ' <i style="font-style:normal;opacity:.5">' + treeCount(tag) + '</i></button>';
@@ -650,8 +702,14 @@
       var crumbsEl = el.querySelector('.finder-crumbs');
       var countEl = el.querySelector('.doc-count');
       var ttlEl = el.querySelector('.finder-bar .ttl');
-      var backBtn = el.querySelector('.finder-bar .navs img');
       var node = { path: [] };
+      /* 目录历史栈：侧栏、面包屑、文件夹、终端 reveal 走的每一条路都可回退/重进 */
+      var hist = { stack: [[]], idx: 0 };
+      /* 视图偏好（列表 / 图标）落盘记忆；搜索词只活在当前窗口，关窗即散 */
+      var view = 'list';
+      try { view = localStorage.getItem('xz.doc.view') === 'icon' ? 'icon' : 'list'; } catch (e) {}
+      var query = '';
+      var HIT_LIMIT = 300;
       var dv = el.querySelector('.docview');
 
       function closeDv() {
@@ -677,26 +735,82 @@
         });
       }
 
-      function paint() {
-        listEl.innerHTML = headFor(node.path) + listFor(node.path);
-        crumbsEl.innerHTML = crumbsHtml(node.path);
-        var dirs = listEl.querySelectorAll('.fl-row.dir').length;
-        var files = listEl.querySelectorAll('.fl-row:not(.dir)').length;
-        if (countEl) countEl.textContent = dirs + files;
-        var hintEl = el.querySelector('.doc-hint');
-        if (hintEl) hintEl.textContent = dirs && files
-          ? ' 个项目 · 点文件夹进下一层，点站点新标签打开'
-          : (dirs ? ' 个项目 · 点击文件夹进入子目录' : ' 个项目 · 点击任一条在新标签打开');
-        if (ttlEl) ttlEl.textContent = node.path.length ? node.path[node.path.length - 1] : '全部收藏';
-        if (backBtn) backBtn.classList.toggle('dis', node.path.length === 0);
-        el.querySelectorAll('[data-doc-filter]').forEach(function (b) {
-          b.classList.toggle('on', b.getAttribute('data-doc-filter') === (node.path[0] || ''));
-        });
+      function syncNav() {
+        var b = el.querySelector('[data-fl-back]');
+        var f = el.querySelector('[data-fl-fwd]');
+        if (b) b.classList.toggle('dis', hist.idx <= 0);
+        if (f) f.classList.toggle('dis', hist.idx >= hist.stack.length - 1);
       }
+      function paint() {
+        listEl.classList.toggle('view-icon', view === 'icon');
+        var count = 0, hint = '', ttl = '全部收藏';
+        if (query) {
+          // 搜索态：跨目录平铺，面包屑换成搜索路径，侧栏取消选中
+          var hits = searchDocs(query);
+          count = hits.length;
+          listEl.innerHTML = headHit() + (hits.length
+            ? hits.slice(0, HIT_LIMIT).map(function (d) { return rowHit(d, query); }).join('')
+            : '<p class="fl-empty">没有找到「' + escHtml(query) + '」相关的收藏</p>');
+          crumbsEl.innerHTML = '搜索 <span class="sep">›</span> <b class="here">' + escHtml(query) + '</b>';
+          ttl = '搜索';
+          hint = hits.length
+            ? ' 条结果' + (hits.length > HIT_LIMIT ? '（前 ' + HIT_LIMIT + ' 条）' : '') + ' · 点条目在新标签打开，Esc 退出搜索'
+            : ' 条结果 · 换个词试试';
+          el.querySelectorAll('[data-doc-filter]').forEach(function (b) { b.classList.remove('on'); });
+        } else {
+          listEl.innerHTML = headFor(node.path) + listFor(node.path);
+          crumbsEl.innerHTML = crumbsHtml(node.path);
+          var dirs = listEl.querySelectorAll('.fl-row.dir').length;
+          var files = listEl.querySelectorAll('.fl-row:not(.dir)').length;
+          count = dirs + files;
+          hint = dirs && files
+            ? ' 个项目 · 点文件夹进下一层，点站点新标签打开'
+            : (dirs ? ' 个项目 · 点击文件夹进入子目录' : ' 个项目 · 点击任一条在新标签打开');
+          ttl = node.path.length ? node.path[node.path.length - 1] : '全部收藏';
+          el.querySelectorAll('[data-doc-filter]').forEach(function (b) {
+            b.classList.toggle('on', b.getAttribute('data-doc-filter') === (node.path[0] || ''));
+          });
+        }
+        if (countEl) countEl.textContent = count;
+        var hintEl = el.querySelector('.doc-hint');
+        if (hintEl) hintEl.textContent = hint;
+        if (ttlEl) ttlEl.textContent = ttl;
+        var segs = el.querySelectorAll('[data-view-btn]');
+        for (var i = 0; i < segs.length; i++) {
+          segs[i].classList.toggle('on', segs[i].getAttribute('data-view-btn') === view);
+        }
+        syncNav();
+      }
+      /* 统一入口：新目录压栈，重复同目录不产生历史噪声 */
       function enter(p) {
-        node.path = p;
+        var target = (p || []).slice();
+        var cur = hist.stack[hist.idx] || [];
+        if (cur.join('|') === target.join('|')) {
+          node.path = target; listEl.scrollTop = 0; closeDv(); paint(); return;
+        }
+        hist.stack = hist.stack.slice(0, hist.idx + 1);
+        hist.stack.push(target);
+        hist.idx = hist.stack.length - 1;
+        node.path = target;
         listEl.scrollTop = 0;
         closeDv();
+        paint();
+      }
+      /* 前进 / 后退只搬动指针，不新增历史 */
+      function jump(delta) {
+        var n = hist.idx + delta;
+        if (n < 0 || n >= hist.stack.length) return;
+        hist.idx = n;
+        node.path = (hist.stack[n] || []).slice();
+        listEl.scrollTop = 0;
+        closeDv();
+        paint();
+      }
+      function setQuery(v) {
+        query = String(v || '');
+        var clear = el.querySelector('.fl-clear');
+        if (clear) clear.hidden = !query;
+        listEl.scrollTop = 0;
         paint();
       }
       // 供终端 reveal 调用：跳到指定目录并高亮目标行
@@ -754,18 +868,58 @@
       });
 
       // 后退按钮（整块 navs 可点，避开右侧前进图标）
+      // 后退 / 前进：走历史栈，不再只按目录层级 slice
       var navBack = el.querySelector('.finder-bar .navs');
       if (navBack) {
         navBack.style.cursor = 'pointer';
         // 标题栏有拖动逻辑（setPointerCapture），需阻断否则点击被吞
         navBack.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         navBack.addEventListener('click', function (e) {
-          var imgs = navBack.querySelectorAll('img');
-          if (imgs[1] && e.target === imgs[1]) return;
-          if (dv && !dv.hidden) { closeDv(); return; }   // 详情打开时先关详情
-          if (node.path.length) enter(node.path.slice(0, -1));
+          if (e.target.closest('[data-fl-back]')) { jump(-1); return; }
+          if (e.target.closest('[data-fl-fwd]')) { jump(1); return; }
         });
       }
+
+      /* 视图切换（列表 / 图标）：偏好记进 localStorage，下次打开沿用 */
+      el.querySelectorAll('[data-view-btn]').forEach(function (b) {
+        // 标题栏的 setPointerCapture 会吃掉这里的 click，与后退键同理需阻断
+        b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        function pick() {
+          view = b.getAttribute('data-view-btn') === 'icon' ? 'icon' : 'list';
+          try { localStorage.setItem('xz.doc.view', view); } catch (e) {}
+          paint();
+        }
+        b.addEventListener('click', pick);
+        b.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+        });
+      });
+
+      /* 搜索框：只重绘列表容器，输入框本身不重建 —— 否则中文输入法组合会被打断 */
+      var sIn = el.querySelector('.fl-search');
+      var sClear = el.querySelector('.fl-clear');
+      if (sIn) {
+        sIn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });   // 防标题栏指针捕获
+        sIn.addEventListener('input', function () { setQuery(sIn.value.trim()); });
+        sIn.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            sIn.value = ''; setQuery(''); sIn.blur();
+          }
+        });
+      }
+      if (sClear) {
+        sClear.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        sClear.addEventListener('click', function () {
+          if (sIn) { sIn.value = ''; sIn.focus(); }
+          setQuery('');
+        });
+      }
+      // Esc：有搜索词先清搜索，没有就退出（原有语义保留）
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (query) { if (sIn) sIn.value = ''; setQuery(''); }
+      });
       paint();
     }
     if (id === 'fx') {
