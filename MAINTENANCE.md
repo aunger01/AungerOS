@@ -166,8 +166,9 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `os/wm.js` / `os/desk.js` / `os/menu.js` | 桌面页对应 `?v=` |
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
-| `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 同时决定懒加载 `calc.js?v=` 的版本 |
-| `os/calc.js` 等小工具 | 改 `os/launchpad.js` 顶部 `V`（小工具脚本 query 跟着走，desktop.html 无直接引用） |
+| `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 决定懒加载 `calc.js?v=` 的版本 |
+| `os/calc.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开计算器等它懒加载） |
+| `os/notes.js` | **`desktop.html` 里 `notes.js?v=`**（便签是桌面常驻，随页加载恢复，不走启动台懒加载） |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
 | `site/` 内的 css/素材 | 当前 HTML 引用**没有** `?v=`——改后必须**新增** `?v=`，否则 7 天内访客看不到（见 §12.11） |
@@ -391,14 +392,20 @@ var APPS = {
 - 气泡：`.st-tip` 悬停/键盘聚焦浮出（`right:-6px`、`top:calc(100%+10px)`、`z-index:1100`）；同时写进 `aria-label`。
 - 手机端无菜单栏状态区，不涉及。
 
-### 7.8 Launchpad 启动台与计算器（`os/launchpad.js` / `os/calc.js` / `os/miniapps.css`）
+### 7.8 Launchpad 启动台与小工具（`os/launchpad.js` / `os/calc.js` / `os/notes.js` / `os/miniapps.css`）
 
-- **入口**：Dock 最左端银色九宫格火箭按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
+- **入口**：Dock 最左端银灰九宫格按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
 - **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
-- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标一律用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）；新增自绘 SVG 时才需让 `viewBox` 留约 15% 边距。以后每加一个小工具：在 `APPS` 里加一条 + 图标，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
-- **懒加载**：计算器脚本不写在 `desktop.html` 里，点开「计算器」时 `launchpad.js` 动态插 `<script src="os/calc.js?v=' + V + '">`（`V` 在 launchpad.js 顶部）。以后的小工具照这个模式各占一个独立文件。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
+- **懒加载**：「用完即关」的小工具（如计算器）脚本不写在 `desktop.html` 里，点开时 `launchpad.js` 的 `lazyScript(file, flag, api)` 动态插 `<script src="…?v=' + V + '">`（`V` 在 launchpad.js 顶部；`flag` 是全局对象名如 `XZCalc`）。「桌面常驻」型（如便签）改在 `desktop.html` 里直接引入、随页加载恢复，不走懒加载——区分标准：刷新后要自动回到桌面的，直接引入；点开才用、关掉即消失的，懒加载。
 - **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
-- **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
+- **便签**（`os/notes.js`，2026-12-15 加，同日两次重构）：**每张便签直接挂在 `.desktop` 上、`position:absolute`，仿 macOS「便笺」外观**——圆角彩纸 + 同色系略深标题栏（`.st-head`）+ 阴影，浮在桌面任意角落、与终端等窗口混排层级（macOS 便签默认浮在最前，故便签 z 高于普通窗口是正确行为，勿"自动退到窗口下"）。`desktop.html` 直接引入本脚本（`?v=`），加载即 `restoreAll()`（`DOMContentLoaded` 或立即）把已存便签恢复到桌面；**初始无便签时桌面是空的**，点启动台「便签」或便签上的 ＋ 才 `create()` 新建（级联定位 `make()`，模拟 macOS 多开）。
+  - **标题栏控件**（左→右）：`＋` 新建（多开）、`.st-title` 首行文字当标题（`titleOf()` 取首行，空则「新便笺」；`.st-title-time` 预留未用）、`▸/▾` 折叠、`.st-more`（⋯）弹出 `.st-menu`（5 色圆点 + 删除便笺）。**双击 `.st-head` 折叠/展开**（折叠后仅剩 30px 标题栏、正文 `.st-body` 隐藏，macOS 标志性手感）。
+  - **交互坑**：卡片自身 `pointerdown` **只置顶不关菜单**——关菜单交全局 `pointerdown` 判断（`!closest('.st-menu') && !closest('.st-more')`），否则点菜单内色块/删除时 click 落空（踩过，已修）。拖拽用 `head.setPointerCapture`，避开所有 button/.st-menu，夹在桌面可视区内；`.st-body`<textarea> 只改 value 不重建节点（避 IME）。菜单/按钮 click 均 `stopPropagation`。
+  - **层级段**：CSS `.sticky{z-index:120}` 兜底（防刷新恢复未置顶时被桌面图标层 `.desk-icons` z5 盖住），`overflow:visible` 让 ⋯ 菜单能弹出卡片外；JS `bringFront()` 从 `Z_BASE=120` 递增、`Z_CAP=849` 封顶（低于 Dock 900/菜单栏 1000/启动台 2000），超上限按当前顺序重排。
+  - **存储**：`localStorage['xz.stickies.v2']`，字段 `id/text/color/x/y/collapsed`；输入、拖动、换色、折叠后防抖 120ms 保存，刷新页面原样恢复。**v1→v2 迁移**：v2 不存在时读旧 `xz.stickies.v1` 并补齐字段、删旧 key（`migrate()`）。5 色：黄/粉/薄荷绿/天蓝/淡紫。
+  - **存储边界**（圣上 2026-12-15 问）：localStorage 关站/刷新/重启都在；「清缓存」只清图片文件不丢，但清「Cookie 及网站数据」会丢；无痕关窗丢；换浏览器/设备不通用；本地 `localhost` 与线上 `os.l1n2.com` 是两套独立存储。旧提示词「保存在本机」含糊，已改为占位符「自动保存，刷新后仍在」。
+- **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。便签宫格图标用自绘 `os/icons/stickies.svg`（黄色便签纸、右上折角、三条蓝线，192 画布内容留 15% 边距）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
 
 ---
 

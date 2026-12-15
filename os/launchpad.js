@@ -1,9 +1,9 @@
 // Aunger OS · Launchpad 启动台（磨砂全屏应用宫格）
-// 点 Dock 左端火箭打开：顶部搜索过滤，点图标开应用；Esc 或点空白收起。
+// 点 Dock 左端九宫格图标打开：顶部搜索过滤，点图标开应用；Esc 或点空白收起。
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261214-19';
+  var V = '20261215-4';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -11,7 +11,8 @@
     { id: 'doc', name: '访达', icon: 'os/icons/finder.png' },
     { id: 'fx', name: 'Safari', icon: 'os/icons/safari.png' },
     { id: 'team', name: '通讯录', icon: 'os/icons/contacts.png' },
-    { calc: true, name: '计算器', icon: 'os/icons/calculator.png' }
+    { calc: true, name: '计算器', icon: 'os/icons/calculator.png' },
+    { notes: true, name: '便签', icon: 'os/icons/stickies.svg' }
   ];
 
   var MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg>';
@@ -95,13 +96,16 @@
     emptyEl.hidden = list.length > 0;
   }
 
-  function openCalc() {
-    if (window.XZCalc) { window.XZCalc.open(); return; }
+  function lazyScript(file, flag, api) {
+    if (window[flag]) { window[api].open(); return; }
     var s = document.createElement('script');
-    s.src = 'os/calc.js?v=' + V;
-    s.onload = function () { if (window.XZCalc) window.XZCalc.open(); };
+    s.src = file + '?v=' + V;
+    s.onload = function () { if (window[flag]) window[api].open(); };
     document.head.appendChild(s);
   }
+
+  function openCalc() { lazyScript('os/calc.js', 'XZCalc', 'XZCalc'); }
+  function openNotes() { lazyScript('os/notes.js', 'XZNotes', 'XZNotes'); }
 
   function launch(btn) {
     var a = grid.__list[+btn.getAttribute('data-lp')];
@@ -109,6 +113,7 @@
     close(true);
     if (a.href) { window.open(a.href, '_blank', 'noopener'); return; }
     if (a.calc) { openCalc(); return; }
+    if (a.notes) { openNotes(); return; }
     if (window.XZApps) window.XZApps.open(a.id);
   }
 

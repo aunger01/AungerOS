@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true">
+  <defs>
+    <linearGradient id="st-paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6b0"/>
+      <stop offset="0.55" stop-color="#ffe271"/>
+      <stop offset="1" stop-color="#f6c53c"/>
+    </linearGradient>
+    <linearGradient id="st-fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8b83c"/>
+      <stop offset="1" stop-color="#fbd964"/>
+    </linearGradient>
+  </defs>
+  <rect x="22" y="24" width="148" height="146" rx="14" fill="url(#st-paper)" stroke="#e0ad2e" stroke-width="1.5"/>
+  <path d="M144 24 L170 50 L144 50 Z" fill="url(#st-fold)" stroke="#d7a52d" stroke-width="1.2"/>
+  <path d="M144 24 L144 50 L170 50 Z" fill="#fff0a6" opacity="0.5"/>
+  <rect x="44" y="78" width="104" height="7" rx="3.5" fill="#3c8fd6" opacity="0.72"/>
+  <rect x="44" y="100" width="104" height="7" rx="3.5" fill="#3c8fd6" opacity="0.72"/>
+  <rect x="44" y="122" width="74" height="7" rx="3.5" fill="#3c8fd6" opacity="0.72"/>
+</svg>
