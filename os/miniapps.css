@@ -1181,6 +1181,8 @@
 .s-nic.p2 { background: linear-gradient(145deg, #96cdb9, #5fa68e); }
 .s-nic.p3 { background: linear-gradient(145deg, #b6acdc, #887ab9); }
 .s-nic.p4 { background: linear-gradient(145deg, #8ec4ee, #4f90d2); }
+.s-nic-img { width: 24px; height: 24px; flex: none; display: block; object-fit: contain; border-radius: 6px; }
+.s-nic.p5 { background: linear-gradient(145deg, #f0bd86, #d38b4f); }
 .s-side-foot { margin-top: auto; padding: 8px 10px 2px; font-size: 10.5px; line-height: 1.5; color: #8a91a2; }
 .s-main { flex: 1; min-width: 0; padding: 14px 22px 12px; overflow-y: auto; box-sizing: border-box; }
 .s-pane { display: none; }
@@ -1373,3 +1375,16 @@
 .s-cus-btn.s-cus-rm { color: #9a5a5a; }
 .s-cus-btn.s-cus-rm:hover { background: #fff4f4; border-color: rgba(170, 90, 90, 0.3); }
 .s-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* 系统设置 ▸ 桌面小组件 */
+.s-wrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; }
+.s-wrow .s-note { margin: 0; flex: 1; min-width: 0; }
+.s-wrow .s-cus-btn { flex: none; }
+
+/* 便签被桌面小组件「便签摘要」点中时短暂高亮描边（os/notes.js focusNote） */
+.sticky.st-flash { animation: st-flash 1.2s ease; }
+@keyframes st-flash {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.95), 0 10px 26px rgba(0, 0, 0, 0.28); }
+  25%  { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95), 0 12px 30px rgba(0, 0, 0, 0.32); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 10px 26px rgba(0, 0, 0, 0.28); }
+}

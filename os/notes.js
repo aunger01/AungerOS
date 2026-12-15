@@ -68,6 +68,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('xz-notes')); } catch (e) {}   // 桌面小组件「便签摘要」监听
     }, 120);
   }
 
@@ -305,7 +306,28 @@
     return el;
   }
 
-  window.XZNotes = { open: create, restore: restoreAll };
+  // 定位并置顶某张已有便签（桌面小组件「便签摘要」点某一行时调用）：折叠则展开 + 短暂高亮描边
+  function focusNote(id) {
+    if (!layer) restoreAll();
+    if (!layer || !id) return false;
+    var found = null;
+    [].forEach.call(layer.querySelectorAll('.sticky'), function (x) {
+      if (x.getAttribute('data-id') === id) found = x;
+    });
+    if (!found) { restoreAll(); [].forEach.call(layer.querySelectorAll('.sticky'), function (x) { if (x.getAttribute('data-id') === id) found = x; }); }
+    if (!found) return false;
+    var n = notes.filter(function (x) { return x.id === id; })[0];
+    if (n && n.collapsed) toggleFold(found, n);
+    bringFront(found);
+    found.classList.remove('st-flash');
+    void found.offsetWidth;   // 重启动画
+    found.classList.add('st-flash');
+    clearTimeout(focusNote.timer);
+    focusNote.timer = setTimeout(function () { found.classList.remove('st-flash'); }, 1200);
+    return true;
+  }
+
+  window.XZNotes = { open: create, restore: restoreAll, focus: focusNote };
 
   document.addEventListener('pointerdown', function (e) {
     if (openMenu && !e.target.closest('.st-menu') && !e.target.closest('.st-more')) closeMenu();

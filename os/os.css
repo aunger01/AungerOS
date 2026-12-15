@@ -736,3 +736,148 @@ html[data-dock-auto="1"] .dock:focus-within {
   transform: translate(-50%, 0);
   opacity: 1;
 }
+
+/* ============================================================
+   桌面小组件（os/widgets.js）—— 时钟 / 日历 / 天气 / 便签摘要
+   固定在桌面层，毛玻璃卡片，可拖动；位置与显隐存 localStorage['xz.widgets.v1']
+   ============================================================ */
+.desk-widgets {
+  position: absolute; inset: 0; z-index: 6;
+  pointer-events: none;
+}
+.dw {
+  position: absolute; box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.09));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 14px 34px rgba(8, 10, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(26px) saturate(1.35);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none; -webkit-user-select: none;
+  touch-action: none;
+  transition: box-shadow 0.16s ease, background 0.16s ease;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.dw:hover {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.12));
+  box-shadow: 0 18px 40px rgba(8, 10, 22, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.dw.dragging {
+  cursor: grabbing;
+  box-shadow: 0 24px 54px rgba(8, 10, 22, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: none;
+}
+html[data-theme="light"] .dw {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.44));
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 14px 34px rgba(28, 24, 34, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  color: #1c1822;
+  text-shadow: none;
+}
+html[data-theme="light"] .dw:hover {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.52));
+}
+
+/* 时钟 */
+.dw-clock { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.dw-c-time {
+  font-size: 58px; font-weight: 600; line-height: 1; letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.dw-c-date { font-size: 12px; font-weight: 600; opacity: 0.82; letter-spacing: 0.02em; }
+
+/* 日历 */
+.dw-cal-top { display: flex; align-items: baseline; gap: 6px; }
+.dw-cal-top b { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+.dw-cal-top span { font-size: 11px; font-weight: 600; opacity: 0.62; }
+.dw-cal-wk {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  margin-top: 6px; font-size: 10px; font-weight: 600; opacity: 0.58; text-align: center;
+}
+.dw-cal-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  margin-top: 3px; text-align: center;
+}
+.dw-cal-d {
+  height: 21px; line-height: 21px; font-size: 11px; font-weight: 600;
+  font-variant-numeric: tabular-nums; border-radius: 50%;
+}
+.dw-cal-d.out { opacity: 0.32; }
+.dw-cal-d.today {
+  background: #fff; color: #1b1b2e; text-shadow: none; font-weight: 800;
+  width: 21px; margin: 0 auto;
+  box-shadow: 0 1px 4px rgba(8, 10, 22, 0.25);
+}
+html[data-theme="light"] .dw-cal-d.today { background: #1c1822; color: #fff; }
+
+/* 天气 */
+.dw-weather { cursor: grab; }
+.dw-w-top { display: flex; align-items: center; gap: 6px; height: 24px; }
+.dw-w-ico { width: 24px; height: 24px; flex: none; opacity: 0.94; }
+.dw-w-ico svg { width: 24px; height: 24px; display: block; }
+.dw-w-city { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; opacity: 0.92; }
+.dw-w-loc {
+  margin-left: auto; width: 22px; height: 22px; flex: none; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14); color: inherit; cursor: pointer;
+  opacity: 0.78; transition: background 0.13s ease, opacity 0.13s ease;
+}
+.dw-w-loc:hover { background: rgba(255, 255, 255, 0.28); opacity: 1; }
+.dw-w-loc svg { width: 13px; height: 13px; display: block; }
+html[data-theme="light"] .dw-w-loc { background: rgba(28, 24, 34, 0.08); }
+html[data-theme="light"] .dw-w-loc:hover { background: rgba(28, 24, 34, 0.15); }
+.dw-w-main { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+.dw-w-temp {
+  font-size: 43px; font-weight: 500; line-height: 1; letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums; flex: none;
+}
+.dw-w-meta { min-width: 0; }
+.dw-w-desc { font-size: 12.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.dw-w-hl { margin-top: 3px; font-size: 10px; font-weight: 600; opacity: 0.72; white-space: nowrap; }
+
+/* 便签摘要 */
+.dw-notes { cursor: pointer; }
+.dw-notes:active { cursor: grabbing; }
+.dw-n-top { display: flex; align-items: center; gap: 6px; }
+.dw-n-top b { font-size: 13.5px; font-weight: 800; letter-spacing: 0.01em; }
+.dw-n-cnt {
+  min-width: 17px; padding: 1px 5px; border-radius: 999px; box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.22); font-size: 10px; font-weight: 700; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dw-n-add { margin-left: auto; font-size: 15px; font-weight: 700; opacity: 0.72; line-height: 1; }
+.dw-n-list { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.dw-n-row {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; line-height: 1.35;
+  margin: 0 -5px; padding: 3px 5px; border-radius: 7px; cursor: pointer;
+  transition: background 0.12s ease;
+}
+.dw-n-row:hover { background: rgba(255, 255, 255, 0.18); }
+.dw-n-row:active { background: rgba(255, 255, 255, 0.26); }
+html[data-theme="light"] .dw-n-row:hover { background: rgba(28, 24, 34, 0.07); }
+html[data-theme="light"] .dw-n-row:active { background: rgba(28, 24, 34, 0.12); }
+.dw-n-row span { pointer-events: none; }
+.dw-n-dot { pointer-events: none; }
+.dw-n-add { cursor: pointer; padding: 0 3px; border-radius: 6px; }
+.dw-n-add:hover { background: rgba(255, 255, 255, 0.2); }
+html[data-theme="light"] .dw-n-add:hover { background: rgba(28, 24, 34, 0.08); }
+.dw-n-row span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.94; }
+.dw-n-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.dw-n-dot.yellow { background: #ffe063; }
+.dw-n-dot.pink { background: #ffc2d2; }
+.dw-n-dot.mint { background: #b7ecc9; }
+.dw-n-dot.sky { background: #bcdcf6; }
+.dw-n-dot.lilac { background: #d9c9f5; }
+.dw-n-empty { margin: 12px 0 0; font-size: 11.5px; font-weight: 600; opacity: 0.72; line-height: 1.5; }
+html[data-theme="light"] .dw-n-cnt { background: rgba(28, 24, 34, 0.1); }
+
+/* 窄屏：窗口 ≤860px 时组件仍保持两列可读，隐藏文字阴影 */
+@media (max-width: 860px) {
+  .dw { border-radius: 20px; }
+  .dw-c-time { font-size: 48px; }
+}

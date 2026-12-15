@@ -362,7 +362,7 @@
 
   desk.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
-    if (e.target.closest('.desk-file') || e.target.closest('.window') || e.target.closest('.dock') || e.target.closest('.sticky')) return;
+    if (e.target.closest('.desk-file') || e.target.closest('.window') || e.target.closest('.dock') || e.target.closest('.sticky') || e.target.closest('.desk-widgets')) return;
     var dr = desk.getBoundingClientRect();
     var x0 = e.clientX - dr.left, y0 = e.clientY - dr.top;
     var box = null, dragged = false;

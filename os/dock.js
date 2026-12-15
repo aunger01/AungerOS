@@ -20,7 +20,8 @@
     { id: 'settings', name: '系统设置', tip: '系统设置', group: 'sys', icon: 'os/icons/settings.svg?v=' + V, kind: 'app' },
     { id: 'calc', name: '计算器', tip: '计算器', group: 'mini', icon: 'os/icons/calculator.png', kind: 'app' },
     { id: 'notes', name: '便签', tip: '便签', group: 'mini', icon: 'os/icons/stickies.svg', kind: 'app' },
-    { id: 'clock', name: '时钟', tip: '时钟', group: 'mini', icon: 'os/icons/clock.svg', kind: 'app' },
+    // 时钟图标带 ?v=：CF 边缘曾把无查询串的 /os/icons/clock.svg 缓存成首页 HTML（软 404），加版本号绕过
+    { id: 'clock', name: '时钟', tip: '时钟', group: 'mini', icon: 'os/icons/clock.svg?v=20261215-28', kind: 'app' },
     { id: 'g2048', name: '2048', tip: '2048', group: 'mini', icon: 'os/icons/2048.svg', kind: 'app' },
     { id: 'snake', name: '贪吃蛇', tip: '贪吃蛇', group: 'mini', icon: 'os/icons/snake.svg', kind: 'app' },
     { id: 'mines', name: '扫雷', tip: '扫雷', group: 'mini', icon: 'os/icons/minesweeper.svg', kind: 'app' },

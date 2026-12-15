@@ -1,5 +1,6 @@
 // Aunger OS · 小工具：系统设置（macOS 风格左栏导航）
-// 管四组：外观（深浅 / 壁纸，含自定义本地壁纸）、桌面与程序坞（时钟秒、程序坞自动隐藏、程序坞图标显隐）、
+// 管五组：外观（深浅 / 壁纸，含自定义本地壁纸）、桌面与程序坞（时钟秒、程序坞自动隐藏、程序坞图标显隐）、
+// 桌面小组件（时钟/日历/天气/便签摘要开关与位置复位，由 os/widgets.js 的 XZWidgets 提供）、
 // Safari 浏览器（关闭默认站点，空白新标签启动）、关于。
 // 设置写 localStorage['xz.settings.v1']，并同步 html[data-*]；首帧恢复由 desktop.html 头部内联脚本负责。
 // 自定义壁纸的图片存 IndexedDB，由 os/wallpaper.js（window.XZWall）读写；这里只管选图、压缩提示和状态。
@@ -78,7 +79,7 @@
   var ICON_APPEAR = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor" stroke="none"/></svg>';
   var ICON_DESK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.6" width="12.4" height="8.2" rx="1.6"/><path d="M5.4 13.4h5.2M8 10.8v2.6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
-  var ICON_SAFARI = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M10.9 5.1l-1.7 4.1-4.1 1.7 1.7-4.1z"/></svg>';
+  var ICON_WIDGET = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>';
 
   function dockHtml() {
     var dk = DK();
@@ -107,7 +108,8 @@
           '<div class="s-brand">系统设置</div>' +
           '<button type="button" class="s-nav on" data-tab="look"><span class="s-nic p1">' + ICON_APPEAR + '</span>外观</button>' +
           '<button type="button" class="s-nav" data-tab="desk"><span class="s-nic p2">' + ICON_DESK + '</span>桌面与程序坞</button>' +
-          '<button type="button" class="s-nav" data-tab="safari"><span class="s-nic p4">' + ICON_SAFARI + '</span>Safari</button>' +
+          '<button type="button" class="s-nav" data-tab="widgets"><span class="s-nic p5">' + ICON_WIDGET + '</span>桌面小组件</button>' +
+          '<button type="button" class="s-nav" data-tab="safari"><img class="s-nic-img" src="os/icons/safari.png" alt="" draggable="false" />Safari</button>' +
           '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
           '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
         '</aside>' +
@@ -147,6 +149,29 @@
             '<p class="s-dk-tip">点选要在程序坞里显示的图标。默认显示现有的 10 个，可关掉换成小工具等；启动台是固定入口不能关闭；图标越多会自动缩小（每多 1 个缩 4px，最小 40px），最多 ' + dk.max + ' 个。</p>' +
             dockHtml() +
           '</section>' +
+          '<section class="s-pane" data-pane="widgets">' +
+            '<h2 class="s-h">桌面小组件</h2>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>时钟</b><small>桌面大号数字时间与日期，跟随系统时间</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="时钟小组件" data-wk="clock"></button>' +
+            '</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>日历</b><small>当月月历，今天的日期高亮显示</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="日历小组件" data-wk="calendar"></button>' +
+            '</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>天气</b><small>按所在时区匹配城市（默认北京）显示实时天气，可点卡片右上角定位键取当前位置；关闭后不再发起请求</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="天气小组件" data-wk="weather"></button>' +
+            '</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>便签摘要</b><small>列出最近 3 张便签的首行与总数，点其中一行即置顶打开那张便签，点卡片上的 ＋ 新建</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="便签摘要小组件" data-wk="notes"></button>' +
+            '</div>' +
+            '<div class="s-wrow">' +
+              '<p class="s-note">卡片在桌面右上方，按住可拖动摆放并自动记住位置；位于窗口之下，打开应用窗口时被盖住属正常。</p>' +
+              '<button type="button" class="s-cus-btn s-wpos-reset">恢复默认位置</button>' +
+            '</div>' +
+          '</section>' +
           '<section class="s-pane" data-pane="safari">' +
             '<h2 class="s-h">Safari 浏览器</h2>' +
             '<div class="s-row">' +
@@ -161,7 +186,8 @@
               '<div class="s-about-row"><span>系统</span><b>Aunger OS · 桌面版</b></div>' +
               '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
-              '<div class="s-about-row"><span>资源版本</span><b>20261215-27</b></div>' +
+              '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
+              '<div class="s-about-row"><span>资源版本</span><b>20261215-29</b></div>' +
             '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
@@ -211,6 +237,15 @@
     var an = el.querySelector('.s-about-dock');
     if (an) an.textContent = dockOn.length + ' / ' + dk.max;
     // 自定义壁纸缩略图与说明
+    if (window.XZWidgets) {
+      [].slice.call(el.querySelectorAll('.s-tg[data-wk]')).forEach(function (b) {
+        var won = window.XZWidgets.isOn(b.getAttribute('data-wk'));
+        b.classList.toggle('on', won);
+        b.setAttribute('aria-checked', won ? 'true' : 'false');
+      });
+      var aw = el.querySelector('.s-about-wk');
+      if (aw) aw.textContent = window.XZWidgets.onCount() + ' / ' + window.XZWidgets.items.length;
+    }
     var cusTile = el.querySelector('.s-wall[data-wall="custom"]');
     if (cusTile) {
       var u = window.XZWall && window.XZWall.url ? window.XZWall.url() : '';
@@ -259,6 +294,20 @@
         toast(el, '已移除自定义壁纸');
         return;
       }
+      var wk = e.target.closest('.s-tg[data-wk]');
+      if (wk) {
+        if (window.XZWidgets) {
+          var wid = wk.getAttribute('data-wk');
+          window.XZWidgets.setOn(wid, !window.XZWidgets.isOn(wid));
+        }
+        sync(el);
+        return;
+      }
+      if (e.target.closest('.s-wpos-reset')) {
+        if (window.XZWidgets) window.XZWidgets.resetPos();
+        toast(el, '已恢复小组件默认位置');
+        return;
+      }
       var tg = e.target.closest('.s-tg[data-k]');
       if (tg) {
         var k = tg.getAttribute('data-k');
@@ -292,6 +341,7 @@
       }
       if (e.target.closest('.s-reset')) {
         save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null });
+        if (window.XZWidgets) window.XZWidgets.resetAll();
         sync(el);
         toast(el, '已恢复默认设置');
       }
@@ -322,6 +372,7 @@
     });
     // 首帧后 XZWall 从 IndexedDB 读完图会派发 xz-wall，刷新缩略图
     document.addEventListener('xz-wall', function () { if (el.isConnected) sync(el); });
+    document.addEventListener('xz-widgets', function () { if (el.isConnected) sync(el); });
     sync(el);
   }
 
@@ -329,7 +380,7 @@
     var el = window.XZWM.open('settings', '系统设置', html(), { klass: 'app-settings', width: 760, height: 560 });
     if (!el) return null;
     if (!el.__sWired) { el.__sWired = true; el.__sTab = 'look'; wire(el); }
-    if (tab && ['look', 'desk', 'safari', 'about'].indexOf(tab) > -1) el.__sTab = tab;
+    if (tab && ['look', 'desk', 'widgets', 'safari', 'about'].indexOf(tab) > -1) el.__sTab = tab;
     sync(el);
     return el;
   }
