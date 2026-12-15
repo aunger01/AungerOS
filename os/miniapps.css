@@ -1180,6 +1180,7 @@
 .s-nic.p1 { background: linear-gradient(145deg, #9db0d0, #6d84ae); }
 .s-nic.p2 { background: linear-gradient(145deg, #96cdb9, #5fa68e); }
 .s-nic.p3 { background: linear-gradient(145deg, #b6acdc, #887ab9); }
+.s-nic.p4 { background: linear-gradient(145deg, #8ec4ee, #4f90d2); }
 .s-side-foot { margin-top: auto; padding: 8px 10px 2px; font-size: 10.5px; line-height: 1.5; color: #8a91a2; }
 .s-main { flex: 1; min-width: 0; padding: 14px 22px 12px; overflow-y: auto; box-sizing: border-box; }
 .s-pane { display: none; }
@@ -1340,3 +1341,35 @@
 .s-dk.lock { cursor: default; }
 .s-dk.lock:hover { background: #fff; border-color: rgba(91, 120, 173, 0.42); }
 .s-dk.lock .s-dk-sw { background: #93a3bd; }
+
+/* ---------- 系统设置 ▸ 外观 ▸ 自定义壁纸（os/wallpaper.js） ---------- */
+.s-thumb[data-w="custom"] {
+  display: grid; place-items: center;
+  background: rgba(58, 74, 108, 0.06);
+  border-style: dashed; border-color: rgba(58, 74, 108, 0.24);
+  box-shadow: none;
+}
+.s-thumb[data-w="custom"]::before {
+  content: "＋"; font-size: 20px; font-weight: 600; line-height: 1; color: #7a8294;
+}
+.s-thumb[data-w="custom"].has {
+  border-style: solid; border-color: rgba(40, 55, 90, 0.12);
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  box-shadow: 0 2px 6px rgba(30, 45, 75, 0.16);
+}
+.s-thumb[data-w="custom"].has::before { display: none; }
+.s-wall-cus.on .s-thumb.has { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6d86b3, 0 4px 10px rgba(30, 45, 75, 0.2); }
+.s-cus { margin-top: 8px; }
+.s-cus-info { margin: 0; font-size: 11px; line-height: 1.55; color: #7a8294; }
+.s-cus-acts { display: flex; gap: 7px; margin-top: 6px; }
+.s-cus.no-has .s-cus-acts { display: none; }
+.s-cus-btn {
+  padding: 5px 11px; border: 1px solid rgba(40, 55, 90, 0.12); border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8); color: #3d4658;
+  font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: background 0.13s ease, border-color 0.13s ease, color 0.13s ease;
+}
+.s-cus-btn:hover { background: #fff; border-color: rgba(40, 55, 90, 0.22); }
+.s-cus-btn.s-cus-rm { color: #9a5a5a; }
+.s-cus-btn.s-cus-rm:hover { background: #fff4f4; border-color: rgba(170, 90, 90, 0.3); }
+.s-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

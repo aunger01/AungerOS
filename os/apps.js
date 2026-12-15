@@ -1352,8 +1352,13 @@
     open: function (id, pos) {
       var app = APPS[id];
       if (!app) return;
+      // 系统设置「Safari ▸ 关闭默认站点」：开启后（html[data-fx-blank="1"]）打开 Safari 只给空白新标签页，
+      // 与点「新窗口」同款（freshBrowserHtml），仍用键 fx 保持单窗口语义
+      if (id === 'fx' && !pos && document.documentElement.getAttribute('data-fx-blank') === '1') {
+        pos = { title: 'Safari · 浏览器', html: freshBrowserHtml(), barHtml: webBarHtml('') };
+      }
       var opts = pos ? Object.assign({}, app, pos) : app;
-      var el = window.XZWM.open(id, app.title, app.html, opts);
+      var el = window.XZWM.open(id, opts.title || app.title, opts.html || app.html, opts);
       if (el && !el.__wired) { el.__wired = true; wire(id, el); }
       return el;
     },

@@ -675,6 +675,7 @@ html[data-wall="aurora"] { --wall: var(--wall-aurora); }
 html[data-wall="ocean"] { --wall: var(--wall-ocean); }
 html[data-wall="mint"] { --wall: var(--wall-mint); }
 html[data-wall="fog"] { --wall: var(--wall-fog); }
+html[data-wall="custom"] { --wall: var(--wall-fin); }   /* 自定义图未读完时的兜底，读完后由 os/wallpaper.js 写内联 --wall */
 
 /* ---------- 浅色外观：菜单栏 / 程序坞 / 启动台换浅色玻璃，窗口本就浅色 ---------- */
 html[data-theme="light"] { --wall-scrim: linear-gradient(rgba(255, 255, 255, 0.14), rgba(28, 24, 34, 0.04)); }

@@ -1,6 +1,8 @@
 // Aunger OS · 小工具：系统设置（macOS 风格左栏导航）
-// 管三件事：外观（深浅 / 壁纸）、桌面与程序坞（时钟秒、程序坞自动隐藏、程序坞图标显隐）、关于。
+// 管四组：外观（深浅 / 壁纸，含自定义本地壁纸）、桌面与程序坞（时钟秒、程序坞自动隐藏、程序坞图标显隐）、
+// Safari 浏览器（关闭默认站点，空白新标签启动）、关于。
 // 设置写 localStorage['xz.settings.v1']，并同步 html[data-*]；首帧恢复由 desktop.html 头部内联脚本负责。
+// 自定义壁纸的图片存 IndexedDB，由 os/wallpaper.js（window.XZWall）读写；这里只管选图、压缩提示和状态。
 // 程序坞图标清单与渲染在 os/dock.js（window.XZDock），这里只负责开关与计数；保存后派发 xz-settings 事件让 Dock 重绘。
 // 懒加载：启动台 / Dock / 菜单栏点开才拉这个文件；样式在 os/miniapps.css，壁纸变量在 os/os.css。
 (function () {
@@ -15,7 +17,7 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'fin', theme: 'dark', seconds: false, dockAuto: false, dock: null };
+  var DEFAULTS = { wall: 'fin', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null };
   var GROUPS = [
     { id: 'sys', name: '系统应用' },
     { id: 'mini', name: '小工具' },
@@ -33,6 +35,7 @@
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
     var wall = DEFAULTS.wall;
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
+    if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退 fin
     var dock = null;
     if (Array.isArray(s.dock)) {
       dock = [];
@@ -43,6 +46,7 @@
       theme: s.theme === 'light' ? 'light' : 'dark',
       seconds: !!s.seconds,
       dockAuto: !!s.dockAuto,
+      fxBlank: !!s.fxBlank,
       dock: dock
     };
   }
@@ -53,6 +57,10 @@
     d.setAttribute('data-theme', s.theme);
     if (s.seconds) d.setAttribute('data-seconds', '1'); else d.removeAttribute('data-seconds');
     if (s.dockAuto) d.setAttribute('data-dock-auto', '1'); else d.removeAttribute('data-dock-auto');
+    if (s.fxBlank) d.setAttribute('data-fx-blank', '1'); else d.removeAttribute('data-fx-blank');
+    // 自定义壁纸：图片地址由 XZWall 挂在 html 内联 --wall 上；换回内置壁纸时清掉内联值
+    if (s.wall === 'custom') { if (window.XZWall) window.XZWall.reapply(); }
+    else d.style.removeProperty('--wall');
   }
 
   function save(patch) {
@@ -70,6 +78,7 @@
   var ICON_APPEAR = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor" stroke="none"/></svg>';
   var ICON_DESK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.6" width="12.4" height="8.2" rx="1.6"/><path d="M5.4 13.4h5.2M8 10.8v2.6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
+  var ICON_SAFARI = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M10.9 5.1l-1.7 4.1-4.1 1.7 1.7-4.1z"/></svg>';
 
   function dockHtml() {
     var dk = DK();
@@ -98,6 +107,7 @@
           '<div class="s-brand">系统设置</div>' +
           '<button type="button" class="s-nav on" data-tab="look"><span class="s-nic p1">' + ICON_APPEAR + '</span>外观</button>' +
           '<button type="button" class="s-nav" data-tab="desk"><span class="s-nic p2">' + ICON_DESK + '</span>桌面与程序坞</button>' +
+          '<button type="button" class="s-nav" data-tab="safari"><span class="s-nic p4">' + ICON_SAFARI + '</span>Safari</button>' +
           '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
           '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
         '</aside>' +
@@ -110,7 +120,18 @@
               '<button type="button" data-theme="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.4v1.4M8 13.2v1.4M1.4 8h1.4M13.2 8h1.4M3.3 3.3l1 1M11.7 11.7l1 1M12.7 3.3l-1 1M4.3 11.7l-1 1"/></svg>浅色</button>' +
             '</div>' +
             '<div class="s-sub">壁纸</div>' +
-            '<div class="s-walls" role="group" aria-label="壁纸">' + wallBtns + '</div>' +
+            '<div class="s-walls" role="group" aria-label="壁纸">' + wallBtns +
+              '<button type="button" class="s-wall s-wall-cus" data-wall="custom" title="从本机选一张图片作为壁纸">' +
+                '<span class="s-thumb" data-w="custom"></span><b>自定义</b></button>' +
+            '</div>' +
+            '<div class="s-cus no-has">' +
+              '<p class="s-cus-info"></p>' +
+              '<div class="s-cus-acts">' +
+                '<button type="button" class="s-cus-btn s-cus-chg">更换图片</button>' +
+                '<button type="button" class="s-cus-btn s-cus-rm">移除</button>' +
+              '</div>' +
+              '<input type="file" class="s-file" accept="image/*" tabindex="-1" aria-hidden="true" />' +
+            '</div>' +
           '</section>' +
           '<section class="s-pane" data-pane="desk">' +
             '<h2 class="s-h">桌面与程序坞</h2>' +
@@ -126,13 +147,21 @@
             '<p class="s-dk-tip">点选要在程序坞里显示的图标。默认显示现有的 10 个，可关掉换成小工具等；启动台是固定入口不能关闭；图标越多会自动缩小（每多 1 个缩 4px，最小 40px），最多 ' + dk.max + ' 个。</p>' +
             dockHtml() +
           '</section>' +
+          '<section class="s-pane" data-pane="safari">' +
+            '<h2 class="s-h">Safari 浏览器</h2>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只开一张空白新标签页（与点「新窗口」相同），不再加载安杰主页、Claude Fable、Claude Design 三个固定标签；关闭则恢复默认站点。</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="关闭默认站点" data-k="fxBlank"></button>' +
+            '</div>' +
+            '<p class="s-note">只影响之后新打开的 Safari 窗口，已经开着的窗口保持不变；地址栏、IP 检测和分享键照常可用。</p>' +
+          '</section>' +
           '<section class="s-pane" data-pane="about">' +
             '<h2 class="s-h">关于</h2>' +
             '<div class="s-about">' +
               '<div class="s-about-row"><span>系统</span><b>Aunger OS · 桌面版</b></div>' +
               '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
-              '<div class="s-about-row"><span>资源版本</span><b>20261215-26</b></div>' +
+              '<div class="s-about-row"><span>资源版本</span><b>20261215-27</b></div>' +
             '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
@@ -181,6 +210,25 @@
     if (num) num.textContent = dockOn.length + ' / ' + dk.max;
     var an = el.querySelector('.s-about-dock');
     if (an) an.textContent = dockOn.length + ' / ' + dk.max;
+    // 自定义壁纸缩略图与说明
+    var cusTile = el.querySelector('.s-wall[data-wall="custom"]');
+    if (cusTile) {
+      var u = window.XZWall && window.XZWall.url ? window.XZWall.url() : '';
+      var th = cusTile.querySelector('.s-thumb');
+      var has = !!u;
+      if (th) {
+        th.classList.toggle('has', has);
+        th.style.backgroundImage = has ? 'url("' + u + '")' : '';
+      }
+      var box = el.querySelector('.s-cus');
+      if (box) box.classList.toggle('no-has', !has);
+      var info = el.querySelector('.s-cus-info');
+      if (info) {
+        info.textContent = has
+          ? ('当前自定义壁纸约 ' + Math.max(1, Math.round(window.XZWall.size() / 1024)) + ' KB，只保存在本机浏览器，不上传、不占站点流量。')
+          : '支持 JPG / PNG / WebP / GIF，自动压缩到长边 2560px 内，仅存本机、不上传';
+      }
+    }
   }
 
   function toast(el, msg) {
@@ -200,7 +248,17 @@
       var th = e.target.closest('.s-mode button[data-theme]');
       if (th) { save({ theme: th.getAttribute('data-theme') }); sync(el); return; }
       var wl = e.target.closest('.s-wall[data-wall]');
-      if (wl) { save({ wall: wl.getAttribute('data-wall') }); sync(el); return; }
+      if (wl) {
+        if (wl.getAttribute('data-wall') === 'custom' && !(window.XZWall && window.XZWall.has())) { pickWall(); return; }
+        save({ wall: wl.getAttribute('data-wall') }); sync(el); return;
+      }
+      if (e.target.closest('.s-cus-chg') || e.target.closest('.s-cus-rm')) {
+        if (e.target.closest('.s-cus-chg')) { pickWall(); return; }
+        if (window.XZWall) window.XZWall.remove();
+        save({ wall: DEFAULTS.wall }); sync(el);
+        toast(el, '已移除自定义壁纸');
+        return;
+      }
       var tg = e.target.closest('.s-tg[data-k]');
       if (tg) {
         var k = tg.getAttribute('data-k');
@@ -233,11 +291,37 @@
         return;
       }
       if (e.target.closest('.s-reset')) {
-        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, dock: null });
+        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null });
         sync(el);
         toast(el, '已恢复默认设置');
       }
     });
+    // 选图：压缩 → 存 IndexedDB → 设为当前壁纸
+    var fileInput = el.querySelector('.s-file');
+    function pickWall() {
+      if (!fileInput) return;
+      if (!window.XZWall) { toast(el, '壁纸模块尚未就绪，请稍后再试'); return; }
+      fileInput.value = '';
+      fileInput.click();
+    }
+    if (fileInput) fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f || !window.XZWall) return;
+      toast(el, '正在处理图片…');
+      window.XZWall.prepare(f).then(function (r) {
+        return window.XZWall.put(r.blob).then(function () {
+          save({ wall: 'custom' });
+          sync(el);
+          var kb = function (n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; };
+          toast(el, r.compressed ? ('已压缩 ' + kb(r.origSize) + ' → ' + kb(r.size) + ' 并设为壁纸') : ('已设为壁纸（' + kb(r.size) + '）'));
+        });
+      }).catch(function (err) {
+        var m = err && err.message;
+        toast(el, m === 'toobig' ? '图片超过 40MB，请换一张小一点的' : '无法保存这张图片（可能存储空间不足或浏览器受限）');
+      });
+    });
+    // 首帧后 XZWall 从 IndexedDB 读完图会派发 xz-wall，刷新缩略图
+    document.addEventListener('xz-wall', function () { if (el.isConnected) sync(el); });
     sync(el);
   }
 
@@ -245,7 +329,7 @@
     var el = window.XZWM.open('settings', '系统设置', html(), { klass: 'app-settings', width: 760, height: 560 });
     if (!el) return null;
     if (!el.__sWired) { el.__sWired = true; el.__sTab = 'look'; wire(el); }
-    if (tab && ['look', 'desk', 'about'].indexOf(tab) > -1) el.__sTab = tab;
+    if (tab && ['look', 'desk', 'safari', 'about'].indexOf(tab) > -1) el.__sTab = tab;
     sync(el);
     return el;
   }
