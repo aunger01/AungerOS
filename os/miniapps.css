@@ -875,6 +875,68 @@
 .g-over .g-keep:hover, .g-over.win .g-again:hover { background: rgba(58, 74, 108, 0.16); }
 
 /* ============================================================
+   小工具 涂鸦板（os/doodle.js）—— 复用 .g-app/.g-head/.g-btn 外壳，
+   白纸画布随窗口伸展，色板/笔刷/橡皮 + 撤销/清空/保存
+   ============================================================ */
+.window.app-doodle { overflow: hidden; background: #f6f7fa; }
+.window.app-doodle .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-doodle .win-title { color: #262b36; font-weight: 600; }
+.window.app-doodle .win-body { overflow: hidden; }
+.window.app-doodle .d-app { width: 100%; height: 100%; }
+.d-app {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  padding: 10px 12px 12px;
+  background: linear-gradient(180deg, #fbfcfe 0%, #f3f4f8 100%);
+  color: #262b36;
+  font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  outline: 0; user-select: none; -webkit-user-select: none;
+}
+.d-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; flex: none; }
+.d-acts { display: flex; gap: 6px; }
+.d-acts .g-btn { padding: 5px 9px; }
+.d-bar { margin: 2px 0 8px; gap: 5px; }
+.d-colors { display: flex; align-items: center; gap: 5px; }
+.d-sw {
+  width: 19px; height: 19px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(40, 55, 90, 0.16);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
+}
+.d-sw:hover { transform: scale(1.1); }
+.d-sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(78, 116, 192, 0.55); transform: scale(1.05); }
+.d-app.erasing .d-sw { opacity: 0.42; }
+.d-er {
+  padding: 3px 8px; border: 0; border-radius: 8px; background: rgba(58, 74, 108, 0.09);
+  color: #3f4859; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.d-er:hover { background: rgba(58, 74, 108, 0.15); }
+.d-er.on { background: #3f4859; color: #fff; }
+.d-sizes { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.d-sz {
+  width: 22px; height: 22px; border: 0; padding: 0; border-radius: 6px; background: transparent;
+  display: grid; place-items: center; cursor: pointer;
+  transition: background 0.12s ease;
+}
+.d-sz i { display: block; border-radius: 50%; background: #7a8294; }
+.d-sz:hover { background: rgba(58, 74, 108, 0.09); }
+.d-sz.on { background: rgba(58, 74, 108, 0.13); }
+.d-sz.on i { background: #2f384c; }
+.d-stage {
+  position: relative; flex: 1; min-height: 100px; border-radius: 14px; overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(40, 55, 90, 0.08);
+}
+.d-stage::after {
+  content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(40, 55, 90, 0.1), inset 0 2px 4px rgba(40, 55, 90, 0.05);
+}
+.d-canvas { display: block; cursor: crosshair; touch-action: none; }
+
+/* ============================================================
    小游戏 扫雷（os/minesweeper.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
    蓝灰低饱和：立体未翻格 + 浅平已翻格 + 柔和 iOS 数字色，三档难度网格自适应
    ============================================================ */
