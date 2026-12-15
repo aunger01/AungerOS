@@ -1,7 +1,8 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-10（当日多笔；最新提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-15（版本 `20261215-29`，提交 `341fef8`；最新提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
 
@@ -10,7 +11,7 @@
 | 问题 | 答案 |
 |---|---|
 | 是什么 | 纯静态「浏览器里的个人桌面」：仿 macOS 电脑版 + 仿 iOS 手机版，内置访达、Safari、终端、通讯录 |
-| 代码在哪 | GitHub `aunger01/new-os`（fork 自 `chuspeeism/xiaozao-os`），分支 `main` |
+| 代码在哪 | GitHub `aunger01/new-os`（基于 `chuspeeism/xiaozao-os` 二次开发，已独立演进、不同步上游），分支 `main` |
 | 线上在哪 | 主：`https://os.l1n2.com`（Cloudflare Pages，项目名 `new-os`）；备：`https://10000101.xyz/new-os/` |
 | 怎么发布 | **没有构建**。`git push` 到 `main`，CF Pages 自动部署，1–3 分钟生效 |
 | 改动五步 | ① 本地起服务 ② 改文件 ③ **bump `?v=`** ④ commit + push ⑤ 线上复验 |
@@ -23,6 +24,7 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | `https://github.com/aunger01/new-os`（`main`） |
+| 项目来源 | 基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，界面、交互、小工具、数据与部署均已重写，现为独立演进的 Aunger OS。GitHub 页面仍带 fork 徽标（fork 关系不可自行解除，也不影响使用），但本仓库**不设 upstream remote、不同步上游**；仅 README「来源与协议」写明来源，`LICENSE` 的原作者版权声明按许可要求保留 |
 | 主站 | `https://os.l1n2.com` — CF Pages 项目 `new-os`，子域 `new-os-9kd.pages.dev` |
 | 备用站 | `https://10000101.xyz/new-os/` — GitHub Pages 经 CF 反代，**保留不动** |
 | 对外入口 | `https://l1n2.com/os` → 跳 `os.l1n2.com`（写在主页仓库 `aunger01/webpage` 的 `os/index.html`） |
@@ -42,13 +44,14 @@
 6. **先本地验、再 push；push 后必线上复验**——本地通过不等于线上通过（Functions、缓存头、MIME 只在线上生效）。
 7. **隐私**——仓库公开：不写令牌、不写后台地址、不开第三方埋点（`analytics.js` / `presence.js` 默认关闭）。
 8. **`10000101.xyz` 是圣上自有域名**——收藏、主页推荐与内嵌工具里出现的一律视为自有，**勿当上游残留清掉**（含 `1.` / `iweb.` 子域）。
-9. **原作者署名与许可声明保留**——第三方工具搬进来时不得抹去署名：`tools/sbti/index.html` 的 B站@蛆肉儿串儿（UID 417038183）、`tools/help/*/js/script.js` 头部的「转载请保留」；去上游化只清无主内容，不清作者。
+9. **原作者署名与许可声明保留**——第三方工具搬进来时不得抹去署名：`tools/sbti/index.html` 的 B站@蛆肉儿串儿（UID 417038183）、`tools/help/*/js/script.js` 头部的「转载请保留」；去上游化只清无主内容，不清作者。本仓库自身源自 `chuspeeism/xiaozao-os`（MIT），`LICENSE` 保留原作者版权声明，**不得删除或替换**。
 
 ---
 
 ## 3. 目录地图
 
 ```
+CONVENTIONS.md          双端开发规范与源码导读（电脑端/手机端架构、落点速查、命名约定）
 index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
 desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
 mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
@@ -61,6 +64,7 @@ os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
   apps.js               应用注册表 + 各 App 渲染 + 访达 + Safari 标签
   desk.js               桌面图标、框选、Quick Look
+  statusbar.js          菜单栏右侧 Wi-Fi/电池真实状态
   menu.js               菜单栏下拉（Aunger OS 品牌菜单/文件/编辑/显示/前往/帮助），接 XZApps/XZWM/XZLaunchpad/Fullscreen
   collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
   content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
@@ -75,7 +79,9 @@ os/                     电脑版脚本、样式、素材
   dock.js               程序坞动态渲染：按系统设置显隐图标（默认 10 个，上限 16），图标越多越小（>10 个每个 -4px，最小 40px）
   wallpaper.js          自定义壁纸：选图后 canvas 压缩（长边 ≤2560，WebP q0.85）存 IndexedDB['xz-wall']，objectURL 挂内联 --wall；纯本地、不上传
   widgets.js            桌面小组件（时钟/日历/天气/便签摘要）：桌面层 .desk-widgets，毛玻璃卡片可拖动、记位置；显隐与位置存 xz.widgets.v1
-  calc.js               计算器小工具：由启动台首次点开时才动态加载（懒加载）
+  calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js
+                        启动台小工具 / 小游戏：由启动台首次点开时才动态加载（懒加载，见 §7.8）
+  settings.js           系统设置窗口（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于），启动台或菜单栏懒加载
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
@@ -92,11 +98,11 @@ tools/                  内嵌小工具站（sbti / aircard / help / zhangzhongj
 functions/index.js      CF Pages Functions：根路径按 UA 200 直出 /mobile 或 /desktop
 _headers                CF Pages 缓存头与 MIME
 scripts/gen_collections.py              访达数据生成器
-小灶 OS · 电脑版/手机版.html            旧链接跳转壳（location.replace + noindex）
-.gitignore / LICENSE                   上游自带，通常不动
+.gitignore              本站维护的忽略规则
+LICENSE                 上游 MIT 许可与原作者署名（合规要求，勿删改）
 ```
 
-**双端分工**：桌面逻辑几乎全在 `os/apps.js`；手机版**不复用**它，独立写在 `ios/apps.js`。同一个功能通常要在两处各改一次。
+**双端分工**：桌面逻辑几乎全在 `os/apps.js`；手机版**不复用**它，独立写在 `ios/apps.js`。同一个功能通常要在两处各改一次。两端结构、落点速查与命名约定见 [`CONVENTIONS.md`](CONVENTIONS.md)。
 **目录地图核对法**：`git ls-files | grep -vE 'case-sites/|covers/|icons/|avatars/|qrs/|media/|assets/|flags/|img/|css/'` 可列出全部有逻辑/配置的文件；若出现本文没写到的，补进这张表。
 
 ---
@@ -284,7 +290,7 @@ var APPS = {
 };
 ```
 
-新增 App：① 往 `APPS` 加一项（`html()` 返回窗口内容）② `wire(id, el)` 里加分支绑事件 ③ `desktop.html` 的 Dock 加 `<button class="dock-item" data-app="新id" onclick="XZApps.open('新id')">`。
+新增 App：① 往 `APPS` 加一项（`html()` 返回窗口内容）② `wire(id, el)` 里加分支绑事件 ③ 需要在程序坞出现就往 `os/dock.js` 的 `ITEMS` 登记（Dock 已改为动态渲染，不再是静态 HTML；默认 10 项见 `DEFAULT`）；小工具类的做法见 §7.8 与 [`CONVENTIONS.md`](CONVENTIONS.md) §2.6。
 
 ### 7.2 访达
 
@@ -434,7 +440,7 @@ var APPS = {
 - **Photopea**（`os/photopea.js`，2026-12-15 加草稿，走启动台懒加载，全局 `XZPhotopea.open`）：`XZWM.open('photopea', 'Photopea', html(), {klass:'app-pp', width:1180, height:720})`；**官方在线编辑器 iframe 嵌入（非自托管）**——`iframe.p-frame` 的 `src` 固定为 `https://www.photopea.com/#%7B%7D`（**必须带 `#`**：官网现在先出营销落地页，URL 带 `#` 或 `=` 才直接 `addPP()` 进编辑器；不带 `#` 嵌进去只是一个落地页——踩过）。深色窗口外壳 `#1f1f22` 呼应编辑器底色；`.p-load` 占位（转圈 + Photopea + 提示 + 新标签打开兜底链接）盖在 iframe 上，`wire()` 里两个触发口撤占位：iframe `load` 后 300ms、或最多 5 秒兜底（**跨域 iframe 的 load 常晚于编辑器就绪，甚至 readyState 还停在 interactive，只靠 load 会一直卡占位**——踩过）。实测（2026-12-15 冷缓存）：点开前零请求零 iframe；点开后官方 16 个请求、传输约 2.33 MB（压缩）/ 解码约 5.34 MB（`pp` 2.59 MB + `ext` 1.44 MB + `DBS` 1.13 MB 为解码后），约 7 秒进入编辑器中文首页（`pp1797155105`），自动简体中文；窗口最大化后 iframe 随 `.win-body` 铺满。**默认最大化**（2026-12-15 二版，圣上反馈打开图片后左右工具栏被官方折叠/裁切）：`openPhotopea()` 创建后延时 220ms 程序点击 `.t-max` 走自带 `toggleMax`（**必须等入场 scale(.96→1) 动画结束再点**，否则 `getBoundingClientRect` 量到缩小后的 rect，点绿键还原会偏小成 1133×628——踩过）；最大化尺寸 = 桌面宽 × (Dock 顶 − 10)，再点绿键还原回 1180×720（受视口 `min(720, 100% − 80px)` 约束）。标题栏用 `opts.barHtml` 自定义：`.p-title` + `.p-ext`「新标签打开」（`window.open(HOME)`；按钮必须在 `pointerdown` 停冒泡，否则窗口拖拽的 `setPointerCapture` 吞掉 click）。实测 1366×768 视口最大化后 iframe 1364×576，左工具栏 `[0,38,480]`、右面板与顶部菜单完整可见，点击左侧工具 `.toolbtn.active` 正常切换，还原 1180×654。官方 API 文档写明 iframe 嵌入与 API 免费，免费版右侧/底部带官方广告与账户入口（不支持自托管、去广告需 Distributor 白标账号，圣上 2026-12-15 明确不买）。插件走官方站点，**不占本仓库体积、不改 `new-os`**；若官方日后加 `X-Frame-Options`/`frame-ancestors` 会直接嵌入失败，届时只能退回外链新标签。
   - **广告拦截插件会让编辑器只占左半边、右侧大片空白**（圣上 2026-12-15 遇到，已向 Photopea 上游确认属其反拦截策略/插件元素隐藏所致，与 embed 代码无关；Photopea issue #3409/#6154/#8082 均有记录）：编辑器整体宽度缩到约 46%，右侧留出（被拦截的）广告位空白；在同一浏览器关掉广告拦截或把 `photopea.com` 加白名单即恢复满宽；`.p-load` 占位里已加一行 `.p-warn` 提示。
   - **图标**：`os/icons/photopea.svg` 自绘——白底 squircle（192 画布 18–174、rx 38）+ 内嵌青绿渐变圆角方块 + 白色粗线螺旋「P」（圆头圆角，对应 Photopea 官方图标青绿螺旋造型，间距调到两圈不相粘）。
-- **系统设置**（`os/settings.js`，2026-12-15 加，走启动台/菜单栏懒加载，全局 `XZSettings.open(tab)`）：`XZWM.open('settings', '系统设置', html(), {klass:'app-settings', width:760, height:560})`；左栏五项导航（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）+ 右栏面板，`open(tab)` 可指定初始页（`'look' | 'desk' | 'widgets' | 'safari' | 'about'`）。Safari 导航图标复用 `os/icons/safari.png`（`.s-nic-img` 24px），其余用内联 SVG + `.s-nic` 色块。管四组设置：壁纸 6 款（流光=原图，晨曦/极光/深海/薄荷/雾白为纯 CSS 渐变，无新增图片）+ **自定义本地壁纸**（见下）、外观深浅（深色 / 浅色：浅色只把菜单栏/程序坞/启动台/菜单面板换成浅色玻璃，窗口本就浅色）、桌面与程序坞（菜单栏时钟显示秒、程序坞自动隐藏）、Safari 浏览器（**关闭默认站点**，见下）、**程序坞图标显隐**（见下）；另有恢复默认。存储在 `localStorage['xz.settings.v1']`（`{wall, theme, seconds, dockAuto, fxBlank, dock}`），**刷新/关浏览器保留，清站点数据或换设备恢复默认**；`dock` 为 `null` 或缺失表示默认 10 个，存的是显示的图标 id 数组（按 `os/dock.js` 的 `ITEMS` 顺序整理）。生效方式：设置写入 `html[data-wall|data-theme|data-seconds|data-dock-auto|data-fx-blank]`，CSS 选择器响应；`desktop.html` 头部在首帧前有一小段内联脚本读 localStorage 写 `data-*`，避免刷新闪默认值；时钟内联脚本监听 `document` 的 `xz-settings` 事件切换 1s/15s 定时。壁纸变量（`--wall-fin/dawn/aurora/ocean/mint/fog`、`--wall-scrim`、`--wall-lock-scrim`）定义在 `os/os.css` 的 `:root`，`html[data-wall=…]` 换 `--wall`，设置面板缩略图复用同一组变量；锁屏始终叠暗色 scrim 保证白字可读。程序坞自动隐藏（`html[data-dock-auto="1"]`）：Dock 改为 `bottom:0` + 额外下内边距 + 上圆角贴底，平时 `translate(-50%, calc(100% - 8px))` 只留一条玻璃边，`:hover/:focus-within` 滑出；**下移量不能超过底部间隙**，否则滑出后鼠标落在 Dock 下方导致反复收回——踩过。**类名坑**：设置面板的类统一 `s-` 前缀，但贪吃蛇已占用 `.s-seg`（蛇身绝对定位 20×20），分段控件改成 `.s-mode`，否则按钮会被拉到窗口左上角压住标题栏——踩过。
+- **系统设置**（`os/settings.js`，2026-12-15 加，走启动台/菜单栏懒加载，全局 `XZSettings.open(tab)`）：`XZWM.open('settings', '系统设置', html(), {klass:'app-settings', width:760, height:560})`；左栏五项导航（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）+ 右栏面板，`open(tab)` 可指定初始页（`'look' | 'desk' | 'widgets' | 'safari' | 'about'`）。Safari 导航图标复用 `os/icons/safari.png`（`.s-nic-img` 24px），其余用内联 SVG + `.s-nic` 色块。管五组设置：壁纸 6 款（流光=原图，晨曦/极光/深海/薄荷/雾白为纯 CSS 渐变，无新增图片）+ **自定义本地壁纸**（见下）、外观深浅（深色 / 浅色：浅色只把菜单栏/程序坞/启动台/菜单面板换成浅色玻璃，窗口本就浅色）、桌面与程序坞（菜单栏时钟显示秒、程序坞自动隐藏）、**程序坞图标显隐**（见下）、**桌面小组件**（四张卡片开关与位置复位，见下）、Safari 浏览器（**关闭默认站点**，见下）；另有恢复默认。存储在 `localStorage['xz.settings.v1']`（`{wall, theme, seconds, dockAuto, fxBlank, dock}`），**刷新/关浏览器保留，清站点数据或换设备恢复默认**；`dock` 为 `null` 或缺失表示默认 10 个，存的是显示的图标 id 数组（按 `os/dock.js` 的 `ITEMS` 顺序整理）。生效方式：设置写入 `html[data-wall|data-theme|data-seconds|data-dock-auto|data-fx-blank]`，CSS 选择器响应；`desktop.html` 头部在首帧前有一小段内联脚本读 localStorage 写 `data-*`，避免刷新闪默认值；时钟内联脚本监听 `document` 的 `xz-settings` 事件切换 1s/15s 定时。壁纸变量（`--wall-fin/dawn/aurora/ocean/mint/fog`、`--wall-scrim`、`--wall-lock-scrim`）定义在 `os/os.css` 的 `:root`，`html[data-wall=…]` 换 `--wall`，设置面板缩略图复用同一组变量；锁屏始终叠暗色 scrim 保证白字可读。程序坞自动隐藏（`html[data-dock-auto="1"]`）：Dock 改为 `bottom:0` + 额外下内边距 + 上圆角贴底，平时 `translate(-50%, calc(100% - 8px))` 只留一条玻璃边，`:hover/:focus-within` 滑出；**下移量不能超过底部间隙**，否则滑出后鼠标落在 Dock 下方导致反复收回——踩过。**类名坑**：设置面板的类统一 `s-` 前缀，但贪吃蛇已占用 `.s-seg`（蛇身绝对定位 20×20），分段控件改成 `.s-mode`，否则按钮会被拉到窗口左上角压住标题栏——踩过。
 - **程序坞图标（`os/dock.js`，2026-12-15 加，desktop.html 同步引入）**：Dock 的 19 个候选图标全部登记在 `dock.js` 的 `ITEMS`（`id/name/tip/group/icon/kind`，`group` 分 `sys` 系统应用 / `mini` 小工具 / `link` 外链与扫码；`kind` 为 `launchpad` / `app` / `href`）；`DEFAULT` = 原静态 Dock 的 10 个（启动台、终端、访达、Safari、通讯录 │ 抖音、小红书、B站、视频号、公众号）。渲染：站内项在前、外链扫码在后，两区都非空时插 `.dock-sep`；每项带 `data-dock`，应用项带 `data-app`（wm.js 的 running 灯照常工作），点击走 `XZDock.open(id)` → `XZLaunchpad.openApp(id)`（小工具懒加载）/ `XZApps.open` / 外链新标签。启动台图标改用 `os/icons/launchpad.svg`（原内联 SVG 搬出）。**启动台固定在最左、不可关闭**：它是启动台唯一入口，系统设置里该行标 `.lock` + `aria-disabled`、点击只弹 toast，`dock.js` 的 `read()` 发现存储里缺 `launchpad` 也强制补回（防历史数据/误改 JSON 把入口弄丢）。**缩放**：`--dk` 由 JS 按图标数设在 `.dock` 上，≤10 个为 64px，超过 10 个每多 1 个减 4px，最小 40px（16 个 = 40px；视口 ≤860px 封顶 44px），Dock 间距/内边距/圆点都按 `--dk` 等比；`.dock-icon.img` 宽高用 `var(--dk)`。**上限 `MAX = 16`**（含固定的启动台）：设置面板里满额后未选中项置灰（`.s-dk.full`），再点弹 toast「程序坞最多放 16 个图标」；除启动台外全关只剩启动台一个（`.dock-empty` 仅作异常兜底占位）。设置面板改动存 `dock` 数组后派发 `xz-settings`，`dock.js` 监听重绘；刷新时 `dock.js` 直接读 localStorage 渲染（同步脚本，在锁屏遮罩下完成，无闪烁）。设置网格 4 列（`.s-dkgrid`），窗口 760×560 正好一屏放下三组 19 项。
 - **自定义壁纸（`os/wallpaper.js`，2026-12-15 加，desktop.html 同步引入，全局 `XZWall`）**：系统设置「外观 ▸ 壁纸」第 7 张卡片「自定义」（虚线加号；已设置则显示缩略图）。选图走隐藏的 `<input type="file" accept="image/*" class="s-file">`，**纯本地**：`XZWall.prepare(file)` 用 `createImageBitmap`（带 EXIF 方向）或 `<img>` 解码 → canvas 等比缩到长边 ≤ 2560 → `toBlob('image/webp', 0.85)`；已是 jpeg/webp/gif 且 ≤700KB 且不超尺寸则原样保留（GIF 动画不丢）。压缩结果存 **IndexedDB 库 `xz-wall` / 表 `wall` / 键 `custom`**（Blob，不用 localStorage，避免 5MB 上限）；`localStorage['xz.settings.v1'].wall = 'custom'` 只记状态。应用：`XZWall.put` 生成 objectURL 写到 `html` 的内联 `--wall`（`url("blob:…") center / cover no-repeat`），同时派发 `xz-wall` 刷新设置面板缩略图；换回内置壁纸时 `settings.apply()` 移除内联 `--wall`（否则内联值会盖过 `html[data-wall]` 规则），再切回自定义由 `XZWall.reapply()` 重挂。**刷新恢复**：首帧内联脚本先写 `data-wall="custom"`，`os.css` 有 `html[data-wall="custom"] { --wall: var(--wall-fin) }` 兜底，`wallpaper.js` 同步加载后异步读 IndexedDB 补上内联 `--wall`（几十毫秒，可能短暂闪一下内置壁纸）；若图不存在/读失败，`fallback()` 自动回退 `fin` 并改回存储。移除按钮调 `XZWall.remove()` 删库并回退 `fin`；「恢复默认设置」只把 wall 改回 `fin`，不清 IndexedDB 里的图（再点自定义卡片即可用回）。测试用 3200×2000 PNG（4.1MB）压到 2560×1600 WebP 约 82KB。
 - **Safari 关闭默认站点（`fxBlank`，2026-12-15 加）**：系统设置「Safari」页开关，存 `xz.settings.v1.fxBlank` 并写 `html[data-fx-blank="1"]`。`os/apps.js` 的 `XZApps.open(id, pos)`：`id === 'fx'` 且无 `pos` 且属性为 `1` 时，改用 `freshBrowserHtml()` + `webBarHtml('')`（与点「新窗口」完全同款：一张空白新标签页、无三枚固定标签、地址栏为空并聚焦，保留 IP 检测 pin），仍用键 `fx` 保持单窗口语义；默认（关闭）照旧是安杰主页 / Claude Fable / Claude Design 三固定标签。只影响之后新开的 Safari 窗口。顺带把 `XZApps.open` 的 `XZWM.open` 调用改成 `opts.title || app.title`、`opts.html || app.html`，让 `pos` 的 title/html 真正生效（之前只认 `openNew`）。
@@ -608,7 +614,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 - **预防**：部署期间先轮询**动态不缓存的 HTML**（`/desktop` 是 `max-age=0, DYNAMIC`）确认其引用已换新版本号，再去普通 GET 资源；或探测时带随机 `?cb=` / `Cache-Control: no-cache`（但注意这不会修已被污染的那个 key）。
 - **处理**：把版本号再升一位（`?v=YYYYMMDD-(N+1)`，全新缓存键）最省事；无版本号的图标路径也要补 `?v=`（否则 icon 会一直被软 404 占着）。本机可用 CF 令牌只有 Zone 读权限，`purge_cache` 报 `Authentication error (10000)`，清缓存走不通。
 
-**12.12 SBTI 结果页图片不显示**
+**12.13 SBTI 结果页图片不显示**
 2026-12-10 实锤：内嵌时只搬了 `tools/sbti/index.html`，漏搬 `image/` 下 27 张结果图。CF Pages 软 404 返回 **200 + HTML 首页壳**，所以不能只看状态码；必须确认 `Content-Type: image/png|image/jpeg`，并在浏览器验证 `img.complete && img.naturalWidth > 0`。已补齐并加 `/tools/sbti/image/*` 7 天缓存。以后更新 SBTI 按 §10 台账核对完整资源清单。
 
 ---
@@ -622,6 +628,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号
 - [ ] 数据改动：计数守恒 + `git diff` 只有预期行
 - [ ] 改动涉及图标/manifest：复验 MIME、图标 200 且无透明
+- [ ] 文档：改动涉及结构/约定/新文件时同步更新 `MAINTENANCE.md` 与 `CONVENTIONS.md`
 - [ ] 收尾：写当日工作日志（本项目记忆目录）
 
 ---
@@ -631,6 +638,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 | 资料 | 位置 |
 |---|---|
 | 本仓库维护手册 | `MAINTENANCE.md`（本文） |
+| 双端开发规范与源码导读 | `CONVENTIONS.md` |
 | 访达数据生成器 | `scripts/gen_collections.py` |
 | AI 长期记忆正本（本机） | `WorkBuddy/.workbuddy/memory/details/AungerOS.md` |
 | 待办与长期约定（本机） | `WorkBuddy/.workbuddy/memory/details/未结待办.md` 第 11、11b 条 |

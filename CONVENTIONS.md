@@ -1,0 +1,280 @@
+# Aunger OS · 双端开发规范与源码导读
+
+> **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
+> 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
+> **最后核对**：2026-12-15（对应提交 `341fef8`，版本 `20261215-29`）。
+> **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
+
+---
+
+## 1. 一眼看懂两端
+
+不用打包、不用框架、不用 ES Module。每个页面就是「一份 HTML + 若干经典 `<script>` + 若干 CSS」，全局对象用 `window.XZ*` 打招呼。
+
+| | 电脑端（macOS） | 手机端（iOS） |
+|---|---|---|
+| 入口页 | `desktop.html` | `mobile.html` |
+| 逻辑总入口 | `os/apps.js`（应用注册表 + 访达 + Safari）、`os/wm.js`（窗口管理） | `ios/apps.js`（**单文件**，一个 IIFE 管全部） |
+| 样式 | `os/os.css` → `os/appstyles.css` → `os/miniapps.css` | `ios/ios.css` → `ios/ios26.css`（**顺序不可换**，后者追加覆盖） |
+| 运行模型 | **多窗口**：每个 App 是一个可拖动/缩放/最小化的 `.window` | **单屏全屏栈**：每个 App/页面是一个 `.scr`，点图标放大进来、返回键缩回去 |
+| 入口导航 | 锁屏 → 桌面 ＋ 菜单栏 ＋ Dock ＋ 启动台（Launchpad） | 锁屏 → 主屏（`.home` 图标宫格）＋ 底栏 `.dockbar` |
+| 装 App 的方式 | `desktop.html` 有 **DOM 壳**（菜单栏/Dock 占位/启动台），`os/*.js` 各自注册 | `mobile.html` 直接写死主屏图标（`data-act` / `data-qr` / `data-scheme`），屏本体由 `ios/apps.js` 拼字符串后注入 `#screens` |
+| 数据 | 都读 `os/collections.js`、`os/content.js`、`os/cases.js`（**同一份数据，两端共用**） | 同左 |
+| 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 目前基本无持久化（进屏状态都在内存；草稿/便签等桌面小工具属电脑端） |
+| 脚本加载 | `desktop.html` 同步加载常驻脚本；小工具经启动台**懒加载** | 全部同步加载，`ios/apps.js` 一次拼好全部屏 |
+| 设备分流 | `desktop.html` 内联脚本：手机 UA 或宽度 ≤740px → 跳 `mobile.html`（`?mac=1` 强制留下） | `mobile.html` 同理：桌面 UA 且宽度 >740px → 跳 `desktop.html?mac=1`（`?ios=1` 强制留下）；服务端另由 `functions/index.js` 按 UA 200 直出 |
+
+**一条总规矩**：两端逻辑**互不复用**。`os/apps.js` 与 `ios/apps.js` 是两套独立实现，**同一个功能通常要两边各写一次**，交互形态按各自习惯来（桌面是窗口/菜单/右键感，手机是全屏页/底部浮键/手势感），不是把桌面代码硬塞给手机。
+
+---
+
+## 2. 电脑端（桌面）是怎么搭的
+
+### 2.1 启动顺序（`desktop.html`）
+
+1. `<head>` 内联脚本：① 设备分流；② **首帧恢复**——读 `localStorage['xz.settings.v1']` 写 `html[data-wall|data-theme|data-seconds|data-dock-auto|data-fx-blank]`，避免刷新闪默认值。
+2. 样式：`os/os.css`（基础/桌面/锁屏/菜单栏/Dock/窗口外壳/壁纸与主题变量/桌面小组件）→ `os/appstyles.css`（各内置应用窗口内部样式）→ `os/miniapps.css`（启动台、系统设置、全部小工具与游戏、便签样式）。
+3. 脚本加载顺序（**有依赖，别乱调**）：
+   ```
+   image-slot.js → os/wm.js → os/content.js → os/collections.js → os/apps.js
+   → os/desk.js → os/statusbar.js → os/launchpad.js → os/dock.js
+   → os/wallpaper.js → os/notes.js → os/widgets.js → os/menu.js
+   → os/analytics.js → os/presence.js（后两个默认关）
+   ```
+   - `wm.js` 先于 `apps.js`（`XZApps.open` 调 `XZWM.open`）。
+   - `launchpad.js` 先于 `dock.js`（Dock 点击走 `XZLaunchpad.openApp`）。
+   - `dock.js`/`wallpaper.js`/`notes.js`/`widgets.js` 是**随页同步加载**，读本地存储的任务都在锁屏遮罩下完成，不闪。
+4. 页面尾部内联脚本：锁屏时钟/解锁、菜单栏时钟（监听 `xz-settings` 切 1s/15s 定时）等零碎逻辑。
+
+### 2.2 三层「壳」
+
+| 层 | 选择器 | 层级（z-index） | 归谁管 |
+|---|---|---|---|
+| 桌面背景 | `.desktop`（壁纸 `--wall`） | 基座 | `os.css` + `wallpaper.js` |
+| 桌面图标 | `.desk-icons` | 5 | `os/desk.js`（框选/Quick Look） |
+| 桌面小组件 | `.desk-widgets` | 6（层本身 `pointer-events:none`） | `os/widgets.js` |
+| 应用窗口 | `.window` | 10+ | `os/wm.js` |
+| 便签 | `.sticky` | 120–849 | `os/notes.js`（macOS 便签本就浮在窗口上） |
+| 程序坞 | `.dock` | 900 | `os/dock.js`（按设置渲染） |
+| 菜单栏 + 下拉面板 | `.menubar` / `.menu-panel` | 1000 / 4200 | `os/menu.js` |
+| 启动台 | `.launchpad` | 2000 | `os/launchpad.js` |
+| 锁屏 | `.lockscreen` | 5000 | `desktop.html` 内联脚本 |
+
+### 2.3 窗口管理器（`os/wm.js`）
+
+- `XZWM.open(id, title, html, opts)` 创建一个窗口并登记到 `wins`；`opts` 常用字段：`klass`（给 `.window` 追加的类，如 `app-calc`）、`width/height`、`barHtml`（自定义标题栏 HTML）、`key`（多实例键，如 `fx#1`；此时 `el.dataset.app` 仍是应用 id）。
+- 提供拖拽、边缘缩放、红黄绿三键（关闭 / 最小化 / 最大化）、置顶、Dock 运行灯（`running` 类，靠 `data-app` 匹配）、多实例（`XZApps.openNew`）。
+- `XZWM.close(id)` / `closeAll()`；`toggleMax` 走最大化切换。
+- **大坑**：标题栏 `pointerdown` 会 `setPointerCapture()`，会吞掉标题栏内控件的 click。自定义标题栏里凡是要点的按钮，必须在 `pointerdown` 里 `stopPropagation()`，或在 wm 的排除表里登记（如访达搜索框）。详见 MAINTENANCE §7.2 / §7.4。
+
+### 2.4 内置应用（`os/apps.js`）
+
+```js
+var APPS = {
+  term: { title: '终端', klass: 'app-term', width: 720, height: 460, html: termHtml(), barHtml: ... },
+  doc:  { title: '文档', klass: 'app-finder', html: finderHtml(), barHtml: finderBar },
+  fx:   { title: 'Safari · 浏览器', klass: 'app-web', html: browserHtml(), barHtml: webBar },
+  team: { ... },   // 通讯录
+};
+window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
+```
+
+- `XZApps.open(id, pos)` → `XZWM.open` → 给窗口元素绑 `wire(id, el)`（或缓存 `el.__wired` 只绑一次）。
+- `pos` 可覆盖 `title/html/barHtml/klass`（供「新窗口」「Safari 关闭默认站点」这类变体使用）。
+- 访达数据由 `os/collections.js` 的 `XZCollections` 现算（`buildDocs()` / `TREE` / `DOCS`）；改数据只改生成器 `scripts/gen_collections.py`，**别手改 `collections.js`**。
+- 终端 `open/reveal/find/ls/cd` 直接调用访达与集合数据；案例页与主页工具卡走 `postMessage({__aungerTab:1, url, title})` 开标签（协议见 MAINTENANCE §9）。
+
+### 2.5 启动台 · 程序坞 · 系统设置 · 小工具（电脑端特有）
+
+这四件事互相咬合，是全站最常动的地方：
+
+1. **`os/launchpad.js`**：顶部 `APPS` 数组是启动台应用清单（`id / name / icon / 标记位如 calc:true`）；`launch()` 按标记分派到 `openXxx()`；`lazyScript(file, flag, api, arg)` 动态插 `<script src="…?v=V">` 完成懒加载（`V` 是该文件顶部的版本常量）；对外暴露 `XZLaunchpad.openApp(id, arg)`——**Dock、菜单栏、桌面小组件都走这个统一入口**开应用。
+2. **`os/dock.js`**：`ITEMS` 是 Dock 候选总表（`id/name/tip/group/icon/kind`），`DEFAULT` 是默认的 10 个；`read()` 读 `xz.settings.v1.dock`（缺省/损坏回退默认，且强制补回 `launchpad`）；用 `--dk` CSS 变量按数量缩放图标（≤10 个 64px，多 1 个 −4px，最小 40px，上限 16 个）；对外 `window.XZDock`，监听 `xz-settings` 重绘。
+3. **`os/settings.js`**：`XZSettings.open(tab)` 打开 760×560 的设置窗口；左栏五项导航：`look`（外观：深浅色、壁纸、自定义壁纸）/ `desk`（时钟秒、Dock 自动隐藏、Dock 图标 19 项开关）/ `widgets`（桌面小组件开关与位置复位）/ `safari`（关闭默认站点）/ `about`（计数、资源版本、恢复默认）。读写都走本文件里的 `read()/save()/apply()/sync(el)`，状态存 `localStorage['xz.settings.v1']`，写 `html[data-*]` 驱动 CSS，并派发 `xz-settings` 事件；重启恢复靠首帧内联脚本 + 各模块读同一份存储。
+4. **小工具（`os/<name>.js`，全局 `XZ<Name>`）**：清一色同一套路——
+   ```js
+   (function () {
+     if (window.XZFoo) return;
+     function html() { return '<div class="f-app">…</div>'; }
+     function wire(el, win) { /* 绑事件，定时器挂 win 上，关窗清理 */ }
+     function open() {
+       var el = window.XZWM.open('foo', '标题', html(), { klass: 'app-foo', width: 352, height: 472 });
+       if (el && !el.__wired) { el.__wired = true; wire(el, el); }
+     }
+     window.XZFoo = { open: open };
+   })();
+   ```
+   - **懒加载型**（小游戏、时钟、计算器、涂鸦板、Photopea、系统设置）：`desktop.html` 不引入，由 `launchpad.js` 的 `openXxx()` 懒加载。
+   - **桌面常驻型**（便签 `notes.js` 必须在 `desktop.html` 直接引入）：刷新就要回到桌面上的东西走同步加载。
+   - 样式统一写进 `os/miniapps.css`，别新开 CSS 文件；内容会随窗口缩放的游戏在 `wire()` 里用 `ResizeObserver` 按基准尺寸算 `zoom`。
+   - 外部服务（如 Photopea）用官方 iframe 嵌，注意禁止把外部闭源包搬进仓库（见 MAINTENANCE §7.8）。
+5. **桌面小组件（`os/widgets.js`，`XZWidgets`）**：独立 `.desk-widgets` 层，卡片绝对定位、可拖动、位置/显隐存 `xz.widgets.v1`；`setOn/isOn/resetPos/resetAll` 给设置页用；改完派发 `xz-widgets`。卡片内点击要区分「拖动」与「点击」，用 pointer 事件 + 5px 阈值；用了 `setPointerCapture` 的话 `pointerup.target` 会变成卡片本身，**必须在 `pointerdown` 记下真实起点**。
+6. **菜单栏（`os/menu.js`）**：`MENUS` 数据驱动，左侧品牌按钮 `[data-menu="brand"]`；菜单项 `action` 里可调 `XZApps/XZWM/XZLaunchpad/XZSettings`；`⌘T/⌘F/⌘,` 全局快捷键在文件末尾，`MENUS` 里写了 `hint` 就必须有对应实现。
+
+### 2.6 电脑端「加东西」速查
+
+| 想加什么 | 要改哪里（按顺序） |
+|---|---|
+| 启动台小工具（窗口式） | ① 新建 `os/xxx.js`（按 §2.5 模板，全局 `XZxxx`）② `os/miniapps.css` 加样式 ③ `os/icons/xxx.svg|png` 图标（192 画布、留白约 15%）④ `os/launchpad.js`：`APPS` 加条目（`{ xxx:true, name, icon }`）＋ `openXxx()` 懒加载函数 ＋ `openApp()` 分支 ＋ `launch()` 分支 ⑤ `os/dock.js` 的 `ITEMS` 登记（否则设置里看不到）⑥ bump 版本（`launchpad.js` 的 `V`、`desktop.html` 引用）⑦ 写验收脚本 |
+| 桌面常驻功能（如便签/小组件） | 新建 `os/xxx.js` 并在 `desktop.html` 直接 `<script>`（带 `?v=`）；首帧恢复若需读存储，加到 `desktop.html` 头部内联脚本；样式进 `os/os.css` 或 `os/miniapps.css` |
+| 系统设置新页面 | `os/settings.js`：加导航按钮（`data-tab` + 图标）＋ `<section class="s-pane" data-pane="xxx">` ＋ `open(tab)` 白名单；如有独立状态，按 `xz.settings.v1` 字段 + `apply()` + 首帧脚本三处一起改 |
+| 内置应用（终端/访达/Safari 这类） | `os/apps.js` 的 `APPS` + `wire()` 分支 + `os/desk.js` 桌面图标（若需要）；若是外链/扫码则 `dock.js` 的 `ITEMS` 加 `kind:'href'` |
+| Dock 候选图标 | `os/dock.js` 的 `ITEMS`（分组 `sys`/`mini`/`link`），默认项在 `DEFAULT`，上限 `MAX=16` |
+
+---
+
+## 3. 手机端（iOS）是怎么搭的
+
+### 3.1 一个文件说清全部（`ios/apps.js`）
+
+整个手机版是一个 IIFE，内部顺序固定：
+
+1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）、`FX_PAGES`（仿 Safari 四个固定页）、`FX_ORDER`（顺序）。
+2. **模板函数**：每个屏一个 `xxxScr()`，返回一整段 HTML 字符串，根元素统一 `<div class="scr" id="scr-xxx">`，头部用 `nav('主屏', '标题')` 生成返回栏：
+   - `videosScr()` → `#scr-videos`（教程视频，**懒渲染**：初装只留空壳，首次 `openScr` 时才拼 `videosScr()`，避免首屏预取 35 张封面）
+   - `filesScr()` + `renderFiles()`/`renderResults()` → `#scr-doc`（文件 App，`fp` 数组是当前路径，`fSearch` 是搜索词；底部 tab `收藏/视频/文档`）
+   - `teamScr()` + `teamDetailScr()` + `fillDetail()` → `#scr-team` / `#scr-team-d`（通讯录列表 + 液态玻璃名片 + 拨号动画）
+   - `fxScr()` + `fxGo()/fxOpenTool()/fxSheet()` → `#scr-fx`（仿 Safari：`FX_PAGES` 页定义、`FX_ORDER` 顺序、底栏前一页/胶囊/后一页 + 右下计数；**首次 `fxGo` 才给 pane 塞 iframe**）
+   - `termScr()` + `runCmd()` → `#scr-term`（终端，命令比桌面端精简：`cd/reveal` 只打开访达屏）
+3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();`——**所有屏一次性注入 `#screens`**，切换只是加/去 `.open`。
+4. **导航栈**：`var stack = []`；
+   - `openScr(id, origin)`：`origin` 是主屏/底栏被点的图标（用来算放大起点坐标 `setLaunchFrame`）；若 `stack` 为空则给当前屏加 `.zoom` 做「从图标放大」动画，否则旧屏 `.under`、新屏 `.open`；最后 `syncStatus()` 同步状态栏。
+   - `back()`：出栈；若栈空且是 `.zoom` 屏则播缩小回图标的 `.closing` 动画。
+   - `goHome()`：连续 `back()` 直到清空。
+   - 对外 `window.XZIOS = { openScr, back, goHome, showQr }`（终端 `cd` 等会调）。
+5. **事件全走委托**：底部一个 `document.body.addEventListener('click', …)`，按 `closest('[data-xxx]')` 分发：
+   - `[data-act]` → `openScr('scr-' + act, btn)`（主屏 App 图标、底栏图标；`term/doc/fx/team/videos`）
+   - `[data-back]` / `[data-fback]` / `[data-fhome]` / `[data-fnav]`（路径 `a|b|c`）/ `[data-ftab]`（文件 App）
+   - `[data-qr]` → `showQr()`；`[data-scheme]` → `openWithScheme()`（先在新标签开网页兜底，再尝试唤起原生 App）
+   - `[data-member]` → 名片详情；`[data-ios-call]` / `[data-ios-hang]` → 拨号
+   - `[data-fxpage]`（切页）、`[data-fxnav="prev|next"]`、`[data-fxsheet]`（标签面板）
+   - 文件 App 搜索用 `document.body.addEventListener('input', …)` 判断 `.fl-search-in`，**只重绘 `.fl-results`**，输入框节点绝不重建（否则中文 IME 被打断）。
+   - 终端自己的 `keydown` 绑 `#term-in`（历史 ↑↓、Tab 补全、Enter）。
+6. **跨端消息**：`window.addEventListener('message')` 收主页/案例 iframe 的 `{__aungerTab:1, url, title}`，校验同源 + `^/tools/|^/safeip/` 白名单后 `openScr('scr-fx')` + `fxOpenTool()`（同地址复用已有标签）。
+
+### 3.2 手机端主屏图标三种写法（`mobile.html`）
+
+```html
+<button class="app" data-act="videos">…</button>                      <!-- 站内屏 -->
+<a class="app" href="https://www.douyin.com/" data-scheme="snssdk1128://" target="_blank" rel="noopener">…</a>  <!-- 外链 + 唤起原生 App -->
+<button class="app" data-qr="wechat">…</button>                       <!-- 弹二维码 -->
+```
+
+底栏 `.dockbar` 里只有 `button[data-act]`（`term/doc/fx/team`）。
+
+### 3.3 手机端样式（`ios/ios.css` → `ios/ios26.css`）
+
+- 屏的基础样式：`.scr` 铺满视口、默认 `transform: translate3d(100%,0,0)` 藏右侧；`.open` 滑入，`.under` 退到左侧并缩小圆角，`.zoom` 系列做「从图标放大/缩回」。**这些动画靠 CSS transition + JS 加类切状态**，改 `openScr/back` 时别破坏类顺序。
+- `ios.css` 是骨架（锁屏、主屏、底栏、各屏基础排版），`ios26.css` 是 iOS 26 风格追加（毛玻璃、胶囊、液态玻璃名片、浮动返回键等），**后加载覆盖前者**，新样式按归属放对文件即可。
+- 公共浮动控件：`.fl-float`（左下/右下 44px 圆键），`.fl-tabwrap/.fl-tabbar/.fl-circle`（文件 App 底栏），`.fx-bar`（仿 Safari 底栏）。
+
+### 3.4 手机端「加东西」速查
+
+| 想加什么 | 要改哪里 |
+|---|---|
+| 主屏新 App（站内） | ① `mobile.html` 主屏宫格加 `<button class="app" data-act="xxx">` ② `ios/apps.js` 写 `xxxScr()` 返回 `<div class="scr" id="scr-xxx">`（用 `nav('主屏','标题')` 开头）③ 在 `screens.innerHTML = …` 拼进去 ④ 需要数据在 `openScr` 里按需渲染（仿照 `scr-videos` 的空壳懒渲染）⑤ 样式写 `ios/ios26.css`（或 `ios/ios.css`）⑥ bump `mobile.html` 的 `ios/apps.js?v=` 与 CSS 的 `?v=` |
+| 主屏外链/二维码图标 | 直接改 `mobile.html` 的 `.grid`：外链用 `a[href][data-scheme]`（无 scheme 就去掉属性），二维码用 `button[data-qr]`（二维码图在 `os/qrs/`，`showQr()` 里有映射） |
+| 屏内交互 | 在**底部唯一的 click 委托**里加 `closest('[data-xxx]')` 分支，或在对应屏的 `render*` 里绑事件；能用 `data-*` 属性就不要在 HTML 字符串里内联 `onclick`（与现有风格一致） |
+| 新的仿 Safari 固定页 | `FX_PAGES` 加一项 `{ name, icon, src? }`、`FX_ORDER` 加 key、`fxScr()` 的 `.fx-body` 里补一个 `<div class="fx-page" data-page="key"></div>`（有 `src` 时首次 `fxGo` 自动建 iframe） |
+| 两端都要的功能 | 桌面照 §2.6 做一份，手机照本节做一份；数据层共用，**交互不要硬套**（例：桌面终端 `cd/reveal` 能定位到访达具体条目，手机只 `openScr('scr-doc')`） |
+
+---
+
+## 4. 两端共享的东西（别搞成双份）
+
+| 文件 | 内容 | 两端谁在用 |
+|---|---|---|
+| `os/collections.js` | 访达/文件 App 数据（`sites` / `drives` / `cats` / `driveCats`），**脚本生成、禁止手改** | `os/apps.js`（桌面访达）、`ios/apps.js`（手机文件 App） |
+| `os/content.js` | `videos`（35 条教程视频）、`docs`（26 篇文档）、`danmaku` 等 | 两端访达/文件 App + 桌面终端 |
+| `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条） | 桌面 Safari、手机仿 Safari、`os/case-sites/*` 页 |
+| `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
+| `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
+
+**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、系统设置、桌面小组件、便签/时钟/小游戏等小工具、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈；手机端独有的如主屏 `data-scheme` 唤起原生 App、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、仿 Safari 底部胶囊/箭头翻页。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
+
+---
+
+## 5. 命名与编码约定（读代码时的「拼音表」）
+
+### 5.1 全局对象（`window.XZ*`）
+
+| 对象 | 文件 | 作用 |
+|---|---|---|
+| `XZWM` | `os/wm.js` | 窗口管理 |
+| `XZApps` | `os/apps.js` | 桌面内置应用（终端/访达/Safari/通讯录） |
+| `XZLaunchpad` | `os/launchpad.js` | 启动台 + `openApp(id, arg)` 统一入口 |
+| `XZDock` | `os/dock.js` | 程序坞渲染与 `open(id)` |
+| `XZSettings` | `os/settings.js` | 系统设置窗口（`open(tab)`） |
+| `XZWall` | `os/wallpaper.js` | 自定义壁纸（`prepare/put/has/url/size/remove/reapply/booted`） |
+| `XZNotes` | `os/notes.js` | 便签（`open/restore/focus(id)`） |
+| `XZWidgets` | `os/widgets.js` | 桌面小组件（`setOn/isOn/resetPos/resetAll/onCount/items`） |
+| `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具（懒加载，统一 `.open()`） |
+| `XZCollections / XZContent / XZCases` | `os/collections.js` 等 | 共享数据 |
+| `XZIOS` | `ios/apps.js` | 手机端导航（`openScr/back/goHome/showQr`） |
+
+### 5.2 CSS 类名前缀（避免撞车）
+
+| 前缀 | 归属 | 例子 |
+|---|---|---|
+| `dw-` | 桌面小组件 | `.dw-clock` `.dw-n-row` |
+| `st-` / `.sticky` | 便签 | `.st-head` `.st-flash` |
+| `s-` | 系统设置 | `.s-nav` `.s-dk` `.s-pane`（注意 `.s-seg` 已被贪吃蛇占用，故分段控件叫 `.s-mode`） |
+| `lp-` | 启动台 | `.lp-grid` `.lp-app` |
+| `fl-` / `fp` / `fx-` | 访达/文件、仿 Safari | `.fl-search` `.fx-bar` |
+| `g-` | 2048/贪吃蛇/扫雷共用游戏外壳 | `.g-app` `.g-head` `.g-over` |
+| `clk-` / `d-` / `p-` | 时钟 / 涂鸦板 / Photopea | `.clk-ti-arc` `.d-canvas` `.p-frame` |
+| `ios-` | 手机版 | `.ios-danmaku`（主屏专属），其余手机类按屏命名 |
+
+**通用的坑**：两端都有「变量/类名拍脑袋撞车」的历史（`.s-seg`、`.g-new`），新加样式先全局搜一下前缀。
+
+### 5.3 本地存储与事件
+
+| 键 / 事件 | 内容 |
+|---|---|
+| `localStorage['xz.settings.v1']` | `{wall, theme, seconds, dockAuto, fxBlank, dock}`（系统设置） |
+| `localStorage['xz.stickies.v2']` | 便签数组 `{id,text,color,x,y,collapsed,w,h}`（v1 自动迁移） |
+| `localStorage['xz.widgets.v1']` | 小组件 `{on:{clock,calendar,weather,notes}, pos:{id:{x,y}}}` |
+| 另有 `xz.widgets.weather.loc` / `xz.widgets.weather.cache`、`xz.2048.v1`、`xz.snake.v1`、`xz.mines.v1`、`xz.doodle.v1`、`xz.doc.view` | 各小工具/访达视图偏好，均为 `xz.` 开头 |
+| `IndexedDB 'xz-wall'` / 表 `wall` / 键 `custom` | 自定义壁纸 Blob（不进 localStorage） |
+| 自定义事件（`document` 上） | `xz-settings`（设置变更）、`xz-notes`（便签已保存）、`xz-wall`（壁纸已换）、`xz-widgets`（小组件变更） |
+
+新增持久化：键名一律 `xz.<模块>.v1`，**读的时候 try/catch 并给默认值，坏数据要能自愈**（参考 `dock.js` 的 `read()`、`widgets.js` 的 `load()`）。
+
+### 5.4 HTML 数据属性约定
+
+`data-app`（窗口/应用 id，Dock 灯依赖）、`data-dock`（Dock 项 id）、`data-act`（手机主屏屏 id）、`data-tab`（设置导航）、`data-wall`（壁纸）、`data-pane`（设置面板）、`data-note-id`（便签摘要行）……**JS 一律用 `closest('[data-xxx]')` 做事件委托**；给 JS 用的类名与给样式用的类名尽量分开（状态类如 `.on/.open/.active/.running/.full/.lock` 统一由 JS `classList.toggle` 控制）。
+
+### 5.5 编码红线（两端通用）
+
+1. **无构建、无依赖**：不引入 npm/打包器/框架；第三方图形库若原本已在页面上就保持原样。
+2. **先转义再拼串**：所有来自数据/存储/URL 的字符串过 `esc()`；高亮（`<em>`）要**先切片原文再逐段转义**，别先转义再插标签。
+3. **IME 安全**：中文输入框所在节点不能被整块 `innerHTML` 重建（搜索实时重绘只重绘结果区）。
+4. **手势安全**：`setPointerCapture` 会重定向 `pointerup/click`，要按钮生效就 `pointerdown` 停冒泡，或改记 `pointerdown` 的 target。
+5. **触屏/小屏**：电脑端小工具按钮不能只靠 hover/右键；手机端长按/滑动/双指等已有范式别冲突（扫雷长按 420ms 插旗、游戏用触屏滑动 + 键盘）。
+6. **少网络请求**：图片 `loading="lazy"`；首屏不预取大图/外部 iframe；外部服务仅在用户点开时请求（Photopea、天气组件关闭后零请求）。
+7. **留署名与许可**：内嵌工具/上游代码的作者声明不去掉；不新增第三方埋点/网络统计。
+8. **改完必 bump `?v=`**（改哪个 bump 哪个，见 MAINTENANCE §5.1），改完本地起服务验收 0 报错再谈提交。
+9. **提交身份**：author/committer 均 `Aunger <aunger01@users.noreply.github.com>`，见 MAINTENANCE §4.2。
+
+---
+
+## 6. 验收姿势（本地）
+
+```bash
+# 在仓库根目录起静态服务（本地没有 Functions，/desktop.html 与 /mobile.html 都是 200）
+python -m http.server 8777
+```
+
+- 用 Playwright（本机验收脚本习惯放仓库外的 `_tmp/`，不进仓库）：桌面先 `page.evaluate(() => document.querySelector('#lockscreen')?.remove())` 或点解锁，再操作；每个改动至少断言：功能结果、刷新后持久化、**`pageerror` / `console.error` 为空**、`response.status() >= 400` 为空，并截图目视。
+- 手机版：视口设成手机尺寸（约 390×844）访问 `http://localhost:8777/mobile.html?ios=1`，或桌面视口加 `?ios=1` 强制进手机版；点解锁按钮 `.lock-enter` 进入主屏。
+- 线上复验：push 后先轮询动态页（`/desktop` 或 `/mobile`）看版本号是否换新，再对静态文件做哈希比对，最后跑一遍线上冒烟；注意 CF 软 404 与边缘缓存坑（MAINTENANCE §12）。
+
+---
+
+## 7. 读源码的最短路径
+
+- **只想看桌面怎么跑**：`desktop.html`（壳 + 首帧脚本）→ `os/wm.js`（窗口）→ `os/apps.js` 的 `APPS`/`open`（应用）→ `os/launchpad.js` 的 `APPS`/`openApp`（小工具入口）→ `os/settings.js`（设置如何驱动 `html[data-*]`）→ 需要哪个小工具再看对应 `os/xxx.js`。
+- **只想看手机怎么跑**：`mobile.html`（主屏/底栏 DOM）→ `ios/apps.js` 末尾「装载 & 导航栈」与 `document.body` 的 click 委托 → 再按 `data-act` 跳去看对应 `xxxScr()` / `fx*` / `renderFiles()`。
+- **想加东西**：先对照本文 §2.6 / §3.4 找到落点，再查 MAINTENANCE §5.1 确认要 bump 的版本号，最后按 §6 验收。
+
+> 本文与代码不一致时，以代码为准，并回来修正本文（顺手更新顶部「最后核对」）。
