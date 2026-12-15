@@ -42,6 +42,22 @@
 
   function wire(el) {
     var app = el.querySelector('.g-app');
+
+    // 跟随窗口尺寸整体等比缩放：拖边角或最大化时，整盘布局（棋盘/文字/按钮）一起放大缩小
+    (function () {
+      var body = el.querySelector('.win-body');
+      var BASE_W = 350, BASE_H = 427, ro = null;
+      function fit() {
+        if (!el.isConnected) { if (ro) ro.disconnect(); return; }
+        var w = body.clientWidth, h = body.clientHeight;
+        if (!w || !h) return;
+        var s = Math.min(w / BASE_W, h / BASE_H);
+        app.style.zoom = Math.round(s * 1000) / 1000;
+      }
+      if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(body); }
+      else window.addEventListener('resize', fit);
+      fit();
+    })();
     var tilesBox = el.querySelector('.g-tiles');
     var scoreEl = el.querySelector('.g-score-val');
     var bestEl = el.querySelector('.g-best-val');

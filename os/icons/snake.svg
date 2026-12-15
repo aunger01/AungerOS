@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true">
+  <defs>
+    <linearGradient id="sn-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2faf5"/>
+      <stop offset="1" stop-color="#d8f1e3"/>
+    </linearGradient>
+    <linearGradient id="sn-body" gradientUnits="userSpaceOnUse" x1="44" y1="148" x2="158" y2="100">
+      <stop offset="0" stop-color="#98e4c3"/>
+      <stop offset="0.5" stop-color="#4cc496"/>
+      <stop offset="1" stop-color="#2aa67d"/>
+    </linearGradient>
+    <clipPath id="sn-clip">
+      <rect x="20" y="20" width="152" height="152" rx="34"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#sn-clip)">
+    <rect x="20" y="20" width="152" height="152" fill="url(#sn-bg)"/>
+    <!-- 蛇身：从左上蜿蜒到右上抬头的圆润曲线 -->
+    <path d="M 50 140 C 50 112, 80 110, 92 124 C 106 140, 126 140, 138 120"
+          fill="none" stroke="url(#sn-body)" stroke-width="23" stroke-linecap="round"/>
+    <!-- 蛇头（同一条渐变，接缝自然） -->
+    <circle cx="142" cy="112" r="16" fill="url(#sn-body)"/>
+    <circle cx="141.6" cy="103.2" r="3.3" fill="#ffffff"/>
+    <circle cx="150.8" cy="112.4" r="3.3" fill="#ffffff"/>
+    <!-- 小舌头 -->
+    <path d="M 154 101 L 161 94 M 161 94 L 164.2 96.6 M 161 94 L 159.4 89.6"
+          fill="none" stroke="#e8564a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 小苹果 -->
+    <circle cx="66" cy="74" r="14" fill="#f0604f"/>
+    <ellipse cx="61" cy="69" rx="4.2" ry="3" fill="#ffffff" opacity="0.38" transform="rotate(-30 61 69)"/>
+    <path d="M 67 61 Q 73 50 84 53 Q 80 63 67 61 Z" fill="#4fbf7a"/>
+    <path d="M 66 62 Q 66 57 68 54" fill="none" stroke="#3aa970" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <rect x="20.5" y="20.5" width="151" height="151" rx="33.5" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1"/>
+</svg>
