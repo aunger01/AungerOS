@@ -1088,3 +1088,46 @@
   background: rgba(246, 247, 250, 0.56);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
+
+/* ============================================================
+   应用 Photopea（os/photopea.js）—— 官方在线图像编辑器 iframe 嵌入
+   外壳走深色窗口呼应编辑器底色 #1f1f22；加载占位 + iframe 淡入
+   ============================================================ */
+.window.app-pp { overflow: hidden; background: #1f1f22; border-color: rgba(255, 255, 255, 0.14); }
+.window.app-pp .win-bar {
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.window.app-pp .win-title { color: rgba(255, 255, 255, 0.62); font-weight: 500; }
+.window.app-pp .win-body { overflow: hidden; background: #1f1f22; }
+.p-app { position: relative; width: 100%; height: 100%; background: #1f1f22; }
+.p-frame {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0;
+  background: #1f1f22;
+}
+.p-load {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 9px; padding: 16px; text-align: center; background: #1f1f22; transition: opacity 0.3s ease;
+}
+.p-app.ready .p-load { opacity: 0; pointer-events: none; }
+.p-load b { color: #fff; font-size: 16px; font-weight: 600; letter-spacing: 0.4px; }
+.p-tip { color: rgba(255, 255, 255, 0.45); font-size: 12px; line-height: 1.5; }
+.p-tip.p-alt { font-size: 11px; opacity: 0.8; }
+.p-alt a { color: #4fd1c5; text-decoration: none; }
+.p-alt a:hover { text-decoration: underline; }
+.p-spin {
+  width: 26px; height: 26px; margin-bottom: 4px; border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.14); border-top-color: #22c3b2;
+  animation: p-spin 0.9s linear infinite;
+}
+@keyframes p-spin { to { transform: rotate(360deg); } }
+.window.app-pp .p-title { margin-right: 0; padding-left: 6px; text-align: left; font-weight: 500; letter-spacing: 0.2px; }
+.window.app-pp .p-ext {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; padding: 4px 9px;
+  border: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.08); cursor: pointer;
+  color: rgba(255, 255, 255, 0.72); font: inherit; font-size: 11.5px; font-weight: 500; line-height: 1;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.window.app-pp .p-ext:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.window.app-pp .p-ext svg { width: 11px; height: 11px; }
+.p-tip.p-warn { font-size: 11px; opacity: 0.72; max-width: 320px; }
