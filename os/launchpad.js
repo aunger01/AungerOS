@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261215-17';
+  var V = '20261215-20';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -14,8 +14,9 @@
     { calc: true, name: '计算器', icon: 'os/icons/calculator.png' },
     { notes: true, name: '便签', icon: 'os/icons/stickies.svg' },
     { clock: true, name: '时钟', icon: 'os/icons/clock.svg?v=20261215-10' },
-    { g2048: true, name: '2048', icon: 'os/icons/2048.svg?v=20261215-14' },
-    { snake: true, name: '贪吃蛇', icon: 'os/icons/snake.svg?v=20261215-17' }
+    { g2048: true, name: '2048', icon: 'os/icons/2048.svg?v=20261215-20' },
+    { snake: true, name: '贪吃蛇', icon: 'os/icons/snake.svg?v=20261215-17' },
+    { mines: true, name: '扫雷', icon: 'os/icons/minesweeper.svg?v=20261215-20' }
   ];
 
   var MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg>';
@@ -112,6 +113,7 @@
   function openClock() { lazyScript('os/clock.js', 'XZClock', 'XZClock'); }
   function open2048() { lazyScript('os/2048.js', 'XZGame2048', 'XZGame2048'); }
   function openSnake() { lazyScript('os/snake.js', 'XZGameSnake', 'XZGameSnake'); }
+  function openMines() { lazyScript('os/minesweeper.js', 'XZGameMine', 'XZGameMine'); }
 
   function launch(btn) {
     var a = grid.__list[+btn.getAttribute('data-lp')];
@@ -123,6 +125,7 @@
     if (a.clock) { openClock(); return; }
     if (a.g2048) { open2048(); return; }
     if (a.snake) { openSnake(); return; }
+    if (a.mines) { openMines(); return; }
     if (window.XZApps) window.XZApps.open(a.id);
   }
 

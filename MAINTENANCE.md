@@ -167,7 +167,7 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
 | `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 决定懒加载 `calc.js?v=` 的版本 |
-| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`） |
+| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` / `os/minesweeper.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`） |
 | `os/notes.js` | **`desktop.html` 里 `notes.js?v=`**（便签是桌面常驻，随页加载恢复，不走启动台懒加载） |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
@@ -396,7 +396,7 @@ var APPS = {
 
 - **入口**：Dock 最左端银灰九宫格按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
 - **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
-- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
 - **懒加载**：「用完即关」的小工具（如计算器）脚本不写在 `desktop.html` 里，点开时 `launchpad.js` 的 `lazyScript(file, flag, api)` 动态插 `<script src="…?v=' + V + '">`（`V` 在 launchpad.js 顶部；`flag` 是全局对象名如 `XZCalc`）。「桌面常驻」型（如便签）改在 `desktop.html` 里直接引入、随页加载恢复，不走懒加载——区分标准：刷新后要自动回到桌面的，直接引入；点开才用、关掉即消失的，懒加载。
 - **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
 - **便签**（`os/notes.js`，2026-12-15 加，同日两次重构）：**每张便签直接挂在 `.desktop` 上、`position:absolute`，仿 macOS「便笺」外观**——圆角彩纸 + 同色系略深标题栏（`.st-head`）+ 阴影，浮在桌面任意角落、与终端等窗口混排层级（macOS 便签默认浮在最前，故便签 z 高于普通窗口是正确行为，勿"自动退到窗口下"）。`desktop.html` 直接引入本脚本（`?v=`），加载即 `restoreAll()`（`DOMContentLoaded` 或立即）把已存便签恢复到桌面；**初始无便签时桌面是空的**，点启动台「便签」或便签上的 ＋ 才 `create()` 新建（级联定位 `make()`，模拟 macOS 多开）。
@@ -414,10 +414,15 @@ var APPS = {
   - **存储**：`localStorage['xz.2048.v1']` = `{vals, score, best, won}`，每次移动后写；关窗重开续玩，最高分跨局保留；`vals` 读入时钳制校验，坏数据回落新局。
   - **坑**：新方块入场动画类叫 `.g-fresh`——别用 `.g-new`，与「新游戏」按钮 `.g-btn.g-new` 撞名（踩过，已改）。
   - **视觉**（2026-12-15 二版定稿，圣上嫌初版发灰 + 图标丑）：低饱和莫兰迪色阶，方块全部「浅中底 + 同色系深字」（v2 白 / v4 浅蓝 / v8 灰蓝 / v16 中蓝 / v32 灰青 / v64 灰绿 / v128 沙金 / v256 杏 / v512 陶土 / v1024 灰玫 / v2048 柔金带光晕 / vsuper 深灰蓝白字），与图标四象限同色系；棋盘 `#d9dde7`、窗口底 `#f6f7fa`、主按钮灰蓝渐变 `#7e95be→#607aa8`。改色只动 `miniapps.css` 的 `.g-*` 段，改版时须先在本地把全色阶摆满一盘截图看观感。
-  - **图标**：`os/icons/2048.svg` 四象限 squircle（参考 iOS 2048 图标，192 画布 20–172、rx 34）：左上白蓝底深蓝「2」/ 右上砖红底白「∞」（两椭圆环）/ 左下浅灰蓝底「4」/ 右下灰蓝底「8」，clipPath 裁切 + 淡高光。
+  - **图标**（2026-12-15 三版定稿，圣上指定参考「三生万物」图标）：`os/icons/2048.svg` 冷灰蓝 squircle 底托（192 画布 18–174、rx 40）+ 内嵌 2×2 圆角方块（60×60、rx 15、内边 14、缝 8），四格配色取自游戏内低饱和色阶——2 白底深蓝字 / 4 浅蓝底蓝字 / 8 灰蓝底深蓝字 / 2048 柔金底暖褐字带柔光；数字用圆体粗字（2/4/8 为 35px，2048 为 21px），每格白色细描边 + 投影。
 - **贪吃蛇**（`os/snake.js`，2026-12-15 加，走启动台懒加载，全局 `XZGameSnake.open`）：`XZWM.open('gsnake', '贪吃蛇', html(), {klass:'app-snake', width:352, height:488})`；16×16 棋盘（20px 格，四周留 4px 内边，整体 328px），方向键/WASD/触屏滑动，空格暂停/继续；初始停在「准备好了吗」遮罩；吃果 +10 且加速（150ms → 最快 80ms），撞墙/撞自己结束。存储 `localStorage['xz.snake.v1']` = `{snake, dir, food, score, best, eaten, state}`，关窗重开续玩先停暂停；切走标签页自动暂停。
   - **视觉**（2026-12-15 二版定稿，圣上嫌旧配色发旧 + 苹果总在边角）：棋盘薄荷白 `#ecf6f0` + 淡青绿格纹；蛇身薄荷青绿渐变头 `#34a87f` → 尾 `#aaecd1`，蛇头两只白眼随方向转；苹果鲜红渐变 + 绿叶 + 脉动。`randomFood()` 只在内圈（第 2–15 行/列）生成，内圈占满才回退全盘。蛇层 `.s-segs { z-index:1 }` 建独立层叠上下文，防止长蛇按长度递增的 z-index 盖过结算遮罩（踩过）。复用 `.g-app/.g-head/.g-btn/.g-over` 外壳。
   - **图标**：`os/icons/snake.svg` 浅绿圆角底 + 薄荷青绿小蛇（带小舌头）+ 鲜红苹果，192 画布留白。
+- **扫雷**（`os/minesweeper.js`，2026-12-15 加，走启动台懒加载，全局 `XZGameMine.open`）：`XZWM.open('gmine', '扫雷', html(), {klass:'app-mines', width:352, height:488})`；棋盘固定 328×328，网格 `repeat(var(--n),1fr)` 自适应；三档难度 `LEVELS`——初级 9×9/10 雷、中级 12×12/22 雷、高级 16×16/40 雷（各自 `gap/fs/rad` 写入 CSS 变量）。左键翻开、右键插旗、触屏/手写笔长按 420ms 插旗（鼠标不触发长按）、点已翻开数字格快速展开（邻旗数等于数字时翻开周围隐藏格）；**首击必安全**（首次翻开后才布雷，排除首击格及八邻）；翻开空白格 0 洪水扩散；右下角剩余雷数 = 雷数 − 旗数，计时 250ms 刷新 `mm:ss`。
+  - **结算**：踩雷 → 先亮出全部雷（逐个 `.m-mine` 入场，16ms 错峰）、被点格 `.m-boom`、错插的旗 `.m-wrong`，**停留 1150ms 后**才弹「踩到雷了」遮罩（副标题带「旗标对 x / 错 y」，无旗时给再来一次提示），让玩家先看清旗插得对不对；`newGame` 须 `clearTimeout(overTimer)`。翻开全部非雷格 → 胜利、剩余雷自动插旗，遮罩「排雷成功！」并记录该难度最佳用时。存储 `localStorage['xz.mines.v1']` = `{level, best:{easy,med,hard}}`（最佳用时与上次难度；当前牌局开窗重开不保留，`newGame` 重置）。
+  - **视觉**：蓝灰低饱和（与 2048/贪吃蛇同壳）——棋盘 `#d9dde7`、未翻格立体渐变 `#e1e7f2→#cfd7e6`、已翻格平底 `#f1f4f9`、柔和 iOS 数字色 `n1..n8`；旗子/地雷用纯 CSS 伪元素绘制（三角旗面 + 剧齿芒刺），无 emoji/外部图片。
+  - **图标**：`os/icons/minesweeper.svg` 淡蓝渐变 squircle + 3×3 格子（左上小旗、中间地雷、右下绿色数字 2）。
+  - **窗口缩放**：同 2048/贪吃蛇，`BASE_W=350, BASE_H=443`，`ResizeObserver` + `zoom`。
 - **小游戏窗口自适应缩放**（2026-12-15，版本 20261215-17）：`.window.app-2048/.app-snake .win-body` 居中且 `overflow:hidden`，`.g-app` 固定基准 350×427（2048）/ 350×443（贪吃蛇）；两游戏 `wire()` 里用 `ResizeObserver` 监听 `.win-body`，`app.style.zoom = min(w/350, h/基准高)`（保留 3 位小数）整体等比缩放并居中。`zoom` 是重新排版，文字清晰；基准尺寸下 zoom=1。改窗口默认尺寸时须同步改基准高度。
 - **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。便签宫格图标用自绘 `os/icons/stickies.svg`（黄色便签纸、右上折角、三条蓝线，192 画布内容留 15% 边距）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
 

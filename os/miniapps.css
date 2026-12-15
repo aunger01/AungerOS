@@ -719,18 +719,18 @@
 /* ============================================================
    小游戏 2048（os/2048.js）—— Apple 风格：系统灰白底 + iOS 系统色渐变方块
    ============================================================ */
-.window.app-2048, .window.app-snake { overflow: hidden; background: #f6f7fa; }
-.window.app-2048 .win-bar, .window.app-snake .win-bar {
+.window.app-2048, .window.app-snake, .window.app-mines { overflow: hidden; background: #f6f7fa; }
+.window.app-2048 .win-bar, .window.app-snake .win-bar, .window.app-mines .win-bar {
   background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
   border-bottom: 1px solid rgba(40, 55, 90, 0.09);
 }
-.window.app-2048 .win-title, .window.app-snake .win-title { color: #262b36; font-weight: 600; }
-.window.app-2048 .win-body, .window.app-snake .win-body {
+.window.app-2048 .win-title, .window.app-snake .win-title, .window.app-mines .win-title { color: #262b36; font-weight: 600; }
+.window.app-2048 .win-body, .window.app-snake .win-body, .window.app-mines .win-body {
   overflow: hidden; align-items: center; justify-content: center;
 }
 /* 游戏画布按基准尺寸排版，JS 依窗口大小用 zoom 整体等比缩放（拖边角/最大化时棋盘跟着变大） */
 .window.app-2048 .g-app { width: 350px; height: 427px; flex: none; }
-.window.app-snake .g-app { width: 350px; height: 443px; flex: none; }
+.window.app-snake .g-app, .window.app-mines .g-app { width: 350px; height: 443px; flex: none; }
 .g-app {
   display: flex;
   flex-direction: column;
@@ -873,6 +873,109 @@
 .g-over .g-again:hover, .g-over.win .g-keep:hover { background: linear-gradient(180deg, #8ba1c8, #6d86b3); }
 .g-over .g-keep, .g-over.win .g-again { background: rgba(58, 74, 108, 0.1); color: #262b36; box-shadow: none; }
 .g-over .g-keep:hover, .g-over.win .g-again:hover { background: rgba(58, 74, 108, 0.16); }
+
+/* ============================================================
+   小游戏 扫雷（os/minesweeper.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   蓝灰低饱和：立体未翻格 + 浅平已翻格 + 柔和 iOS 数字色，三档难度网格自适应
+   ============================================================ */
+.m-bar { gap: 5px; }
+.m-levels {
+  display: flex; gap: 2px; padding: 2px; border-radius: 8px;
+  background: rgba(58, 74, 108, 0.09);
+}
+.m-lv {
+  padding: 3px 8px; border: 0; border-radius: 6px; background: transparent;
+  color: #5d6474; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.m-lv:hover { color: #262b36; }
+.m-lv.on {
+  background: #fff; color: #262b36;
+  box-shadow: 0 1px 2px rgba(40, 55, 90, 0.16), 0 0 0 0.5px rgba(40, 55, 90, 0.05);
+}
+.m-bar .g-new { padding: 4px 10px; }
+.m-bar .g-hint { font-size: 10px; }
+.m-board { background: #d9dde7; }
+.m-grid {
+  display: grid; width: 100%; height: 100%;
+  grid-template-columns: repeat(var(--n, 9), 1fr);
+  grid-template-rows: repeat(var(--n, 9), 1fr);
+  gap: var(--gap, 4px); padding: var(--pad, 6px); box-sizing: border-box;
+}
+.m-cell {
+  position: relative; padding: 0; margin: 0; width: 100%; height: 100%;
+  border: 0; border-radius: var(--rad, 7px);
+  display: grid; place-items: center;
+  background: linear-gradient(180deg, #e1e7f2, #cfd7e6);
+  box-shadow: 0 1px 1.5px rgba(40, 55, 90, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  font: inherit; font-weight: 800; font-size: var(--fs, 16px);
+  font-variant-numeric: tabular-nums; line-height: 1;
+  color: transparent; cursor: pointer; outline: 0;
+  transition: background 0.08s ease, transform 0.06s ease, box-shadow 0.08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-cell:hover { background: linear-gradient(180deg, #e9eef7, #d8dfec); }
+.m-cell:active { transform: scale(0.95); }
+.m-cell.m-open {
+  cursor: default; background: #f1f4f9;
+  box-shadow: inset 0 1px 2px rgba(40, 55, 90, 0.1);
+  transform: none;
+}
+.m-cell.m-open:hover { background: #f1f4f9; }
+.m-cell.n1 { color: #4e74c0; }
+.m-cell.n2 { color: #3c8a68; }
+.m-cell.n3 { color: #c25b52; }
+.m-cell.n4 { color: #7556b0; }
+.m-cell.n5 { color: #b06a3c; }
+.m-cell.n6 { color: #3a8c9c; }
+.m-cell.n7 { color: #3d4352; }
+.m-cell.n8 { color: #7b8290; }
+/* 小旗：杆 + 珊瑚红三角旗面 */
+.m-cell.m-flag::before {
+  content: ''; position: absolute; left: 42%; top: 22%;
+  width: 36%; height: 34%;
+  background: linear-gradient(180deg, #ef8072, #d9564a);
+  clip-path: polygon(0 0, 100% 24%, 0 100%);
+  filter: drop-shadow(0 1px 1px rgba(120, 40, 30, 0.25));
+}
+.m-cell.m-flag::after {
+  content: ''; position: absolute; left: 40%; top: 21%;
+  width: 2px; height: 55%; border-radius: 1px;
+  background: #6b7488;
+}
+/* 地雷：深蓝灰球 + 十字芒刺 */
+.m-cell.m-mine::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 44%; height: 44%;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #6b7791, #2c3446 72%);
+  box-shadow: 0 1px 2px rgba(20, 28, 46, 0.3);
+}
+.m-cell.m-mine::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 62%; height: 62%;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(#39435a, #39435a) center / 100% 1.5px no-repeat,
+    linear-gradient(#39435a, #39435a) center / 1.5px 100% no-repeat;
+  opacity: 0.8;
+}
+.m-cell.m-open.m-mine {
+  background: #eef1f7;
+  animation: m-mine-in 0.24s ease both;
+}
+@keyframes m-mine-in {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.m-cell.m-boom {
+  background: linear-gradient(180deg, #f9d3cc, #f3bdb4);
+  box-shadow: 0 0 0 2px rgba(214, 96, 82, 0.5);
+}
+.m-cell.m-boom::before { background: radial-gradient(circle at 34% 30%, #8a4038, #9c3a30 72%); }
+.m-cell.m-boom::after { background: linear-gradient(#9c3a30, #9c3a30) center / 100% 1.5px no-repeat, linear-gradient(#9c3a30, #9c3a30) center / 1.5px 100% no-repeat; }
+.m-cell.m-wrong { background: linear-gradient(180deg, #f7ddd7, #efc9c2); }
+.m-cell.m-wrong::before { background: #b55a50; }
+.m-cell.m-wrong::after { background: #b55a50; }
 
 /* ============================================================
    小游戏 贪吃蛇（os/snake.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，

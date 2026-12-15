@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="mbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6e2f5"/>
+      <stop offset="1" stop-color="#a8bddb"/>
+    </linearGradient>
+    <linearGradient id="mtile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7fc"/>
+      <stop offset="1" stop-color="#dfe7f4"/>
+    </linearGradient>
+    <linearGradient id="mtile2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9eff9"/>
+      <stop offset="1" stop-color="#d2ddec"/>
+    </linearGradient>
+    <radialGradient id="mmine" cx="0.34" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#5d6982"/>
+      <stop offset="1" stop-color="#2b3345"/>
+    </radialGradient>
+    <clipPath id="mclip"><rect x="20" y="20" width="152" height="152" rx="34"/></clipPath>
+  </defs>
+  <g clip-path="url(#mclip)">
+    <rect x="20" y="20" width="152" height="152" fill="url(#mbg)"/>
+    <!-- 3×3 格子 -->
+    <rect x="27" y="27" width="42" height="42" rx="11" fill="url(#mtile2)"/>
+    <rect x="75" y="27" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="123" y="27" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="27" y="75" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="75" y="75" width="42" height="42" rx="11" fill="url(#mtile2)"/>
+    <rect x="123" y="75" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="27" y="123" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="75" y="123" width="42" height="42" rx="11" fill="url(#mtile)"/>
+    <rect x="123" y="123" width="42" height="42" rx="11" fill="url(#mtile2)"/>
+    <!-- 左上：小旗 -->
+    <line x1="45" y1="38" x2="45" y2="62" stroke="#6b7488" stroke-width="3.6" stroke-linecap="round"/>
+    <polygon points="46,38 63,44 46,51" fill="#dd5c50"/>
+    <!-- 中间：地雷 -->
+    <g stroke="#2f384c" stroke-width="4.2" stroke-linecap="round">
+      <line x1="74" y1="96" x2="118" y2="96"/>
+      <line x1="96" y1="74" x2="96" y2="118"/>
+      <line x1="80.5" y1="80.5" x2="111.5" y2="111.5"/>
+      <line x1="111.5" y1="80.5" x2="80.5" y2="111.5"/>
+    </g>
+    <circle cx="96" cy="96" r="14.5" fill="url(#mmine)"/>
+    <ellipse cx="91" cy="91" rx="4.2" ry="3.2" fill="#ffffff" opacity="0.35"/>
+    <!-- 右下：已排出的数字 2 -->
+    <text x="144" y="151" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif" font-size="25" font-weight="800" fill="#3c8a68">2</text>
+    <!-- 顶部淡高光 -->
+    <rect x="20" y="20" width="152" height="62" fill="#ffffff" opacity="0.16"/>
+  </g>
+</svg>
