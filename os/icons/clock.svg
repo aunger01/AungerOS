@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true">
+  <defs>
+    <linearGradient id="ck-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ececee"/>
+    </linearGradient>
+    <linearGradient id="ck-dial" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2c2e"/>
+      <stop offset="1" stop-color="#141416"/>
+    </linearGradient>
+  </defs>
+  <rect x="22" y="22" width="148" height="148" rx="33" fill="url(#ck-face)" stroke="#d5d5d8" stroke-width="1.5"/>
+  <circle cx="96" cy="96" r="58" fill="url(#ck-dial)" stroke="#000" stroke-width="1"/>
+  <g stroke="#f5f5f7" stroke-linecap="round">
+    <path d="M96 46 v9" stroke-width="4"/>
+    <path d="M96 137 v9" stroke-width="4"/>
+    <path d="M46 96 h9" stroke-width="4"/>
+    <path d="M137 96 h9" stroke-width="4"/>
+    <path d="M60.6 60.6 l6.4 6.4" stroke-width="3" opacity="0.65"/>
+    <path d="M131.4 131.4 l-6.4 -6.4" stroke-width="3" opacity="0.65"/>
+    <path d="M131.4 60.6 l-6.4 6.4" stroke-width="3" opacity="0.65"/>
+    <path d="M60.6 131.4 l6.4 -6.4" stroke-width="3" opacity="0.65"/>
+  </g>
+  <path d="M96 96 L96 62" stroke="#f5f5f7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M96 96 L122 108" stroke="#f5f5f7" stroke-width="6" stroke-linecap="round"/>
+  <path d="M96 100 L74 128" stroke="#ff9f0a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="96" cy="96" r="5" fill="#ff9f0a"/>
+  <circle cx="96" cy="96" r="2" fill="#fff"/>
+</svg>

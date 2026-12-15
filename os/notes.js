@@ -10,6 +10,7 @@
     ['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']
   ];
   var W = 210, H = 180, CH = 30;
+  var MIN_W = 150, MIN_H = 120, MAX_W = 560, MAX_H = 720;
   var Z_BASE = 120, Z_CAP = 849;
   var notes = [];
   var layer = null, zTop = Z_BASE, saveTimer = 0, openMenu = null;
@@ -42,7 +43,7 @@
     var n = notes.length, off = (n % 6) * 28;
     return {
       id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      text: '', color: 'yellow', collapsed: false,
+      text: '', color: 'yellow', collapsed: false, w: W, h: H,
       x: Math.round(clamp(cw / 2 - W / 2 + off - 70, 12, Math.max(12, cw - W - 12))),
       y: Math.round(clamp(72 + off, 8, Math.max(8, ch - H - 8)))
     };
@@ -55,6 +56,8 @@
     notes = Array.isArray(raw) ? raw.filter(function (n) { return n && typeof n.id === 'string'; }) : [];
     notes.forEach(function (n) {
       n.x = Number(n.x) || 0; n.y = Number(n.y) || 0;
+      n.w = clamp(Number(n.w) || W, MIN_W, MAX_W);
+      n.h = clamp(Number(n.h) || H, MIN_H, MAX_H);
       n.text = String(n.text || '');
       n.collapsed = !!n.collapsed;
       if (!validColor(n.color)) n.color = 'yellow';
@@ -85,7 +88,7 @@
         '" data-c="' + c[0] + '" title="' + c[1] + '" aria-label="' + c[1] + '"></button>';
     }).join('');
     return '<div class="sticky st-' + n.color + (n.collapsed ? ' collapsed' : '') + '" data-id="' + esc(n.id) + '"' +
-        ' style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + W + 'px;height:' + (n.collapsed ? CH : H) + 'px">' +
+        ' style="left:' + n.x + 'px;top:' + n.y + 'px;width:' + n.w + 'px;height:' + (n.collapsed ? CH : n.h) + 'px">' +
       '<div class="st-head">' +
         '<button type="button" class="st-new" title="新建便签" aria-label="新建便签">＋</button>' +
         '<span class="st-title"><span class="st-title-txt">' + esc(titleOf(n)) + '</span>' +
@@ -101,6 +104,7 @@
         '</div>' +
       '</div>' +
       '<textarea class="st-body" placeholder="写点什么…（自动保存，刷新后仍在）" spellcheck="false" aria-label="便签内容"' + (n.collapsed ? ' tabindex="-1"' : '') + '></textarea>' +
+        '<span class="st-resize" title="拖动调整大小" aria-label="拖动调整大小"></span>' +
     '</div>';
   }
 
@@ -188,6 +192,34 @@
       head.addEventListener('pointercancel', up);
     });
 
+    // 右下角缩放手柄：拖动改宽高，存进 n.w/n.h
+    var rz = el.querySelector('.st-resize');
+    rz.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.stopPropagation();
+      e.preventDefault();
+      bringFront(el);
+      var sx = e.clientX, sy = e.clientY, sw = n.w, sh = n.h;
+      var d = desk();
+      rz.setPointerCapture(e.pointerId);
+      function move(ev) {
+        n.w = clamp(sw + ev.clientX - sx, MIN_W, Math.min(MAX_W, d.clientWidth - n.x));
+        n.h = clamp(sh + ev.clientY - sy, MIN_H, Math.min(MAX_H, d.clientHeight - n.y));
+        el.style.width = n.w + 'px';
+        el.style.height = n.h + 'px';
+      }
+      function up(ev) {
+        rz.removeEventListener('pointermove', move);
+        rz.removeEventListener('pointerup', up);
+        rz.removeEventListener('pointercancel', up);
+        if (rz.hasPointerCapture && rz.hasPointerCapture(ev.pointerId)) rz.releasePointerCapture(ev.pointerId);
+        save();
+      }
+      rz.addEventListener('pointermove', move);
+      rz.addEventListener('pointerup', up);
+      rz.addEventListener('pointercancel', up);
+    });
+
     // 双击标题栏折叠/展开
     head.addEventListener('dblclick', function (e) {
       if (e.target.closest('button') || e.target.closest('.st-menu')) return;
@@ -234,7 +266,7 @@
   function toggleFold(el, n) {
     n.collapsed = !n.collapsed;
     el.classList.toggle('collapsed', n.collapsed);
-    el.style.height = (n.collapsed ? CH : H) + 'px';
+    el.style.height = (n.collapsed ? CH : n.h) + 'px';
     el.querySelector('.st-fold').textContent = n.collapsed ? '▸' : '▾';
     el.querySelector('.st-body').tabIndex = n.collapsed ? -1 : 0;
     save();
@@ -254,8 +286,8 @@
     if (!layer) return;
     load();
     notes.forEach(function (n) {
-      n.x = clamp(n.x, 0, Math.max(0, layer.clientWidth - W));
-      n.y = clamp(n.y, 0, Math.max(0, layer.clientHeight - H));
+      n.x = clamp(n.x, 0, Math.max(0, layer.clientWidth - n.w));
+      n.y = clamp(n.y, 0, Math.max(0, layer.clientHeight - (n.collapsed ? CH : n.h)));
     });
     [].forEach.call(layer.querySelectorAll('.sticky'), function (x) { x.remove(); });
     notes.forEach(renderOne);
