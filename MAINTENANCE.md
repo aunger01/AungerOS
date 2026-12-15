@@ -572,6 +572,11 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 **12.11 改了 `site/` 的 css/图片但线上没变**
 `site/index.html` 对 `css/main.css`、`css/style.css`、`assets/*` 的引用**没带 `?v=`**，而 `_headers` 给它们 7 天长缓存。改完必须在引用处**新增** `?v=YYYYMMDD-N` 破缓存（别指望服务器配置救你）。
 
+**12.12 部署过渡期普通探测会「污染」新版本号的边缘缓存（2026-12-15 踩过）**
+`_headers` 给 `/os/*` 设了 `Cache-Control: public, max-age=604800`，CF 缓存键**包含查询串**。push 后 CF 部署约 1–2 分钟才完成；若在部署未完成时就用**普通 GET**请求新版本 URL（如 `launchpad.js?v=20261215-9`），边缘会把当时的旧文件或软 404 首页壳按 7 天缓存记在这个新 key 下，之后再普通访问一直命中旧副本（`cf-cache-status: HIT`, `Age` 很大）——即便源站已是新内容。
+- **预防**：部署期间先轮询**动态不缓存的 HTML**（`/desktop` 是 `max-age=0, DYNAMIC`）确认其引用已换新版本号，再去普通 GET 资源；或探测时带随机 `?cb=` / `Cache-Control: no-cache`（但注意这不会修已被污染的那个 key）。
+- **处理**：把版本号再升一位（`?v=YYYYMMDD-(N+1)`，全新缓存键）最省事；无版本号的图标路径也要补 `?v=`（否则 icon 会一直被软 404 占着）。本机可用 CF 令牌只有 Zone 读权限，`purge_cache` 报 `Authentication error (10000)`，清缓存走不通。
+
 **12.12 SBTI 结果页图片不显示**
 2026-12-10 实锤：内嵌时只搬了 `tools/sbti/index.html`，漏搬 `image/` 下 27 张结果图。CF Pages 软 404 返回 **200 + HTML 首页壳**，所以不能只看状态码；必须确认 `Content-Type: image/png|image/jpeg`，并在浏览器验证 `img.complete && img.naturalWidth > 0`。已补齐并加 `/tools/sbti/image/*` 7 天缓存。以后更新 SBTI 按 §10 台账核对完整资源清单。
 
