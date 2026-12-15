@@ -1,0 +1,254 @@
+// Aunger OS · 小工具：系统设置（macOS 风格左栏导航）
+// 管三件事：外观（深浅 / 壁纸）、桌面与程序坞（时钟秒、程序坞自动隐藏、程序坞图标显隐）、关于。
+// 设置写 localStorage['xz.settings.v1']，并同步 html[data-*]；首帧恢复由 desktop.html 头部内联脚本负责。
+// 程序坞图标清单与渲染在 os/dock.js（window.XZDock），这里只负责开关与计数；保存后派发 xz-settings 事件让 Dock 重绘。
+// 懒加载：启动台 / Dock / 菜单栏点开才拉这个文件；样式在 os/miniapps.css，壁纸变量在 os/os.css。
+(function () {
+  if (window.XZSettings) return;
+
+  var KEY = 'xz.settings.v1';
+  var WALLS = [
+    { id: 'fin', name: '流光' },
+    { id: 'dawn', name: '晨曦' },
+    { id: 'aurora', name: '极光' },
+    { id: 'ocean', name: '深海' },
+    { id: 'mint', name: '薄荷' },
+    { id: 'fog', name: '雾白' }
+  ];
+  var DEFAULTS = { wall: 'fin', theme: 'dark', seconds: false, dockAuto: false, dock: null };
+  var GROUPS = [
+    { id: 'sys', name: '系统应用' },
+    { id: 'mini', name: '小工具' },
+    { id: 'link', name: '外链与扫码' }
+  ];
+
+  // window.XZDock 由 desktop.html 同步引入的 os/dock.js 提供
+  function DK() {
+    return window.XZDock || { items: [], default: [], max: 16, read: function () { return []; } };
+  }
+
+  function read() {
+    var dk = DK();
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
+    var wall = DEFAULTS.wall;
+    for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
+    var dock = null;
+    if (Array.isArray(s.dock)) {
+      dock = [];
+      dk.items.forEach(function (it) { if (it.id === 'launchpad' || s.dock.indexOf(it.id) > -1) dock.push(it.id); });
+    }
+    return {
+      wall: wall,
+      theme: s.theme === 'light' ? 'light' : 'dark',
+      seconds: !!s.seconds,
+      dockAuto: !!s.dockAuto,
+      dock: dock
+    };
+  }
+
+  function apply(s) {
+    var d = document.documentElement;
+    d.setAttribute('data-wall', s.wall);
+    d.setAttribute('data-theme', s.theme);
+    if (s.seconds) d.setAttribute('data-seconds', '1'); else d.removeAttribute('data-seconds');
+    if (s.dockAuto) d.setAttribute('data-dock-auto', '1'); else d.removeAttribute('data-dock-auto');
+  }
+
+  function save(patch) {
+    var s = read();
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) s[k] = patch[k];
+    if (patch.dock === null) s.dock = null;   // 明确写 null，表示回到默认图标列表
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    apply(s);
+    document.dispatchEvent(new CustomEvent('xz-settings', { detail: s }));
+    return s;
+  }
+
+  apply(read());
+
+  var ICON_APPEAR = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor" stroke="none"/></svg>';
+  var ICON_DESK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.6" width="12.4" height="8.2" rx="1.6"/><path d="M5.4 13.4h5.2M8 10.8v2.6"/></svg>';
+  var ICON_INFO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
+
+  function dockHtml() {
+    var dk = DK();
+    return GROUPS.map(function (g) {
+      var items = dk.items.filter(function (it) { return it.group === g.id; });
+      if (!items.length) return '';
+      return '<div class="s-dk-group">' + g.name + '</div>' +
+        '<div class="s-dkgrid">' + items.map(function (it) {
+          return '<button type="button" class="s-dk" data-dock="' + it.id + '" role="switch" aria-checked="false" title="' + it.name + '">' +
+            '<img src="' + it.icon + '" alt="" draggable="false" />' +
+            '<span class="s-dk-nm">' + it.name + '</span>' +
+            '<i class="s-dk-sw" aria-hidden="true"></i></button>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  function html() {
+    var dk = DK();
+    var wallBtns = WALLS.map(function (w) {
+      return '<button type="button" class="s-wall" data-wall="' + w.id + '">' +
+        '<span class="s-thumb" data-w="' + w.id + '"></span><b>' + w.name + '</b></button>';
+    }).join('');
+    return '' +
+      '<div class="s-app" tabindex="-1">' +
+        '<aside class="s-side">' +
+          '<div class="s-brand">系统设置</div>' +
+          '<button type="button" class="s-nav on" data-tab="look"><span class="s-nic p1">' + ICON_APPEAR + '</span>外观</button>' +
+          '<button type="button" class="s-nav" data-tab="desk"><span class="s-nic p2">' + ICON_DESK + '</span>桌面与程序坞</button>' +
+          '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
+          '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
+        '</aside>' +
+        '<div class="s-main">' +
+          '<section class="s-pane on" data-pane="look">' +
+            '<h2 class="s-h">外观</h2>' +
+            '<div class="s-sub">外观模式</div>' +
+            '<div class="s-mode" role="group" aria-label="外观模式">' +
+              '<button type="button" data-theme="dark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6a5.9 5.9 0 1 0 7 7z"/></svg>深色</button>' +
+              '<button type="button" data-theme="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.4v1.4M8 13.2v1.4M1.4 8h1.4M13.2 8h1.4M3.3 3.3l1 1M11.7 11.7l1 1M12.7 3.3l-1 1M4.3 11.7l-1 1"/></svg>浅色</button>' +
+            '</div>' +
+            '<div class="s-sub">壁纸</div>' +
+            '<div class="s-walls" role="group" aria-label="壁纸">' + wallBtns + '</div>' +
+          '</section>' +
+          '<section class="s-pane" data-pane="desk">' +
+            '<h2 class="s-h">桌面与程序坞</h2>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>菜单栏时钟显示秒</b><small>菜单栏右上角显示到秒，如 16:47:30</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="菜单栏时钟显示秒" data-k="seconds"></button>' +
+            '</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>程序坞自动隐藏</b><small>平时收起只留底部一条边，鼠标移到屏幕底部时滑出；关闭则常驻</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="程序坞自动隐藏" data-k="dockAuto"></button>' +
+            '</div>' +
+            '<div class="s-sub s-sub-dock"><span>程序坞图标</span><span class="s-dk-num">' + dk.default.length + ' / ' + dk.max + '</span></div>' +
+            '<p class="s-dk-tip">点选要在程序坞里显示的图标。默认显示现有的 10 个，可关掉换成小工具等；启动台是固定入口不能关闭；图标越多会自动缩小（每多 1 个缩 4px，最小 40px），最多 ' + dk.max + ' 个。</p>' +
+            dockHtml() +
+          '</section>' +
+          '<section class="s-pane" data-pane="about">' +
+            '<h2 class="s-h">关于</h2>' +
+            '<div class="s-about">' +
+              '<div class="s-about-row"><span>系统</span><b>Aunger OS · 桌面版</b></div>' +
+              '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
+              '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
+              '<div class="s-about-row"><span>资源版本</span><b>20261215-26</b></div>' +
+            '</div>' +
+            '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
+            '<button type="button" class="s-reset">恢复默认设置</button>' +
+          '</section>' +
+        '</div>' +
+        '<div class="s-toast" role="status" aria-live="polite"></div>' +
+      '</div>';
+  }
+
+  function sync(el) {
+    var s = read();
+    var dk = DK();
+    var dockOn = s.dock || dk.default;
+    var full = dockOn.length >= dk.max;
+    [].slice.call(el.querySelectorAll('.s-nav')).forEach(function (b) {
+      var on = b.getAttribute('data-tab') === (el.__sTab || 'look');
+      b.classList.toggle('on', on);
+    });
+    [].slice.call(el.querySelectorAll('.s-pane')).forEach(function (p) {
+      p.classList.toggle('on', p.getAttribute('data-pane') === (el.__sTab || 'look'));
+    });
+    [].slice.call(el.querySelectorAll('.s-mode button')).forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-theme') === s.theme);
+      b.setAttribute('aria-pressed', b.getAttribute('data-theme') === s.theme ? 'true' : 'false');
+    });
+    [].slice.call(el.querySelectorAll('.s-wall')).forEach(function (b) {
+      var on = b.getAttribute('data-wall') === s.wall;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    [].slice.call(el.querySelectorAll('.s-tg')).forEach(function (b) {
+      var on = !!s[b.getAttribute('data-k')];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    [].slice.call(el.querySelectorAll('.s-dk')).forEach(function (b) {
+      var locked = b.getAttribute('data-dock') === 'launchpad';   // 启动台固定显示，不能关
+      var on = locked || dockOn.indexOf(b.getAttribute('data-dock')) > -1;
+      b.classList.toggle('on', on);
+      b.classList.toggle('lock', locked);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (locked) b.setAttribute('aria-disabled', 'true');
+      b.classList.toggle('full', !on && full);
+    });
+    var num = el.querySelector('.s-dk-num');
+    if (num) num.textContent = dockOn.length + ' / ' + dk.max;
+    var an = el.querySelector('.s-about-dock');
+    if (an) an.textContent = dockOn.length + ' / ' + dk.max;
+  }
+
+  function toast(el, msg) {
+    var t = el.querySelector('.s-toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(el.__sToast);
+    el.__sToast = setTimeout(function () { t.classList.remove('show'); }, 1700);
+  }
+
+  function wire(el) {
+    el.__sTab = 'look';
+    el.addEventListener('click', function (e) {
+      var nav = e.target.closest('.s-nav');
+      if (nav) { el.__sTab = nav.getAttribute('data-tab'); sync(el); return; }
+      var th = e.target.closest('.s-mode button[data-theme]');
+      if (th) { save({ theme: th.getAttribute('data-theme') }); sync(el); return; }
+      var wl = e.target.closest('.s-wall[data-wall]');
+      if (wl) { save({ wall: wl.getAttribute('data-wall') }); sync(el); return; }
+      var tg = e.target.closest('.s-tg[data-k]');
+      if (tg) {
+        var k = tg.getAttribute('data-k');
+        var s = read();
+        var patch = {};
+        patch[k] = !s[k];
+        save(patch);
+        sync(el);
+        return;
+      }
+      var dk = e.target.closest('.s-dk[data-dock]');
+      if (dk) {
+        var dko = DK();
+        var did = dk.getAttribute('data-dock');
+        if (did === 'launchpad') { toast(el, '启动台固定显示，不能关闭'); return; }
+        var cur = read();
+        var list = (cur.dock || dko.default).slice();
+        var at = list.indexOf(did);
+        if (at > -1) {
+          list.splice(at, 1);
+        } else {
+          if (list.length >= dko.max) { toast(el, '程序坞最多放 ' + dko.max + ' 个图标'); return; }
+          list.push(did);
+        }
+        // 按 dock.js 的固定顺序整理后再存，保证程序坞里顺序稳定
+        var ordered = [];
+        dko.items.forEach(function (it) { if (list.indexOf(it.id) > -1) ordered.push(it.id); });
+        save({ dock: ordered });
+        sync(el);
+        return;
+      }
+      if (e.target.closest('.s-reset')) {
+        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, dock: null });
+        sync(el);
+        toast(el, '已恢复默认设置');
+      }
+    });
+    sync(el);
+  }
+
+  function openSettings(tab) {
+    var el = window.XZWM.open('settings', '系统设置', html(), { klass: 'app-settings', width: 760, height: 560 });
+    if (!el) return null;
+    if (!el.__sWired) { el.__sWired = true; el.__sTab = 'look'; wire(el); }
+    if (tab && ['look', 'desk', 'about'].indexOf(tab) > -1) el.__sTab = tab;
+    sync(el);
+    return el;
+  }
+
+  window.XZSettings = { open: openSettings, get: read, set: save };
+})();

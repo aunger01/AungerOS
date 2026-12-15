@@ -14,6 +14,16 @@
   --os-win: rgba(250, 248, 252, 0.94);
   --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  /* 壁纸：--wall 为当前生效层，html[data-wall] 覆盖；--wall-* 供设置面板缩略图复用 */
+  --wall-fin: url("media/wallpaper-desktop-fin2.webp") center / cover no-repeat;
+  --wall-dawn: radial-gradient(90% 80% at 78% 16%, rgba(255, 214, 150, 0.92) 0%, rgba(255, 170, 120, 0) 58%), radial-gradient(100% 90% at 12% 88%, rgba(122, 92, 172, 0.85) 0%, rgba(122, 92, 172, 0) 62%), linear-gradient(160deg, #2b1f4a 0%, #6d3e72 42%, #d97a6c 78%, #f3b27a 100%);
+  --wall-aurora: radial-gradient(80% 70% at 20% 15%, rgba(80, 220, 200, 0.55), transparent 60%), radial-gradient(90% 80% at 85% 25%, rgba(140, 110, 255, 0.5), transparent 62%), radial-gradient(85% 80% at 55% 100%, rgba(60, 190, 150, 0.42), transparent 60%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
+  --wall-ocean: radial-gradient(100% 80% at 75% 10%, rgba(90, 180, 235, 0.55), transparent 60%), radial-gradient(90% 90% at 15% 90%, rgba(40, 100, 190, 0.55), transparent 62%), linear-gradient(165deg, #071a33 0%, #0e355c 48%, #16628a 100%);
+  --wall-mint: radial-gradient(90% 80% at 80% 10%, rgba(255, 255, 255, 0.55), transparent 60%), radial-gradient(95% 90% at 10% 95%, rgba(120, 210, 190, 0.55), transparent 62%), linear-gradient(160deg, #cfece4 0%, #9fd8cf 46%, #77bfb8 100%);
+  --wall-fog: radial-gradient(90% 80% at 75% 15%, rgba(255, 255, 255, 0.85), transparent 60%), radial-gradient(95% 90% at 15% 90%, rgba(180, 195, 220, 0.65), transparent 62%), linear-gradient(160deg, #dfe5ef 0%, #c3ccdc 50%, #aab6cc 100%);
+  --wall: var(--wall-fin);
+  --wall-scrim: linear-gradient(rgba(8, 10, 16, 0.12), rgba(8, 10, 16, 0.28));
+  --wall-lock-scrim: linear-gradient(rgba(8, 10, 16, 0.18), rgba(8, 10, 16, 0.38));
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -22,7 +32,7 @@ body {
   font-family: var(--font);
   color: var(--os-ink);
   overflow: hidden;
-  background: linear-gradient(rgba(8, 10, 16, 0.12), rgba(8, 10, 16, 0.28)), url("media/wallpaper-desktop-fin2.webp") center / cover no-repeat;
+  background: var(--wall-scrim), var(--wall);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -42,7 +52,7 @@ input, textarea, [contenteditable="true"] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(rgba(8, 10, 16, 0.18), rgba(8, 10, 16, 0.38)), url("media/wallpaper-desktop-fin2.webp") center / cover no-repeat;
+  background: var(--wall-lock-scrim), var(--wall);
   color: #fff;
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
@@ -119,6 +129,18 @@ input, textarea, [contenteditable="true"] {
 }
 .menubar .logo-ic { width: 17px; height: 17px; display: block; flex: none; }
 .menubar .app-name { font-weight: 700; white-space: nowrap; }
+/* 左侧品牌按钮：点开下拉（关于本机 / 系统设置… / 重载 / 关闭全部），os/menu.js 驱动 */
+.menubar .menu-brand {
+  display: flex; align-items: center; gap: 7px;
+  height: 24px; padding: 0 7px; margin: 0 -7px;
+  border: 0; border-radius: 5px; background: none;
+  color: inherit; font: inherit; cursor: pointer;
+  transition: background 0.12s ease;
+}
+.menubar .menu-brand:hover { background: rgba(255, 255, 255, 0.12); }
+.menubar .menu-brand.on { background: rgba(255, 255, 255, 0.16); }
+html[data-theme="light"] .menubar .menu-brand:hover,
+html[data-theme="light"] .menubar .menu-brand.on { background: rgba(28, 24, 34, 0.09); }
 .menubar .menu { opacity: 0.75; cursor: default; white-space: nowrap; }
 .menubar .spacer { flex: 1; }
 .menubar .online {
@@ -470,14 +492,16 @@ body.is-locked .desktop-sticker {
 
 /* ---------- Dock ---------- */
 .dock {
+  /* --dk 由 os/dock.js 按图标个数设置：默认 64px，超过 10 个每个减 4px，最小 40px */
+  --dk: 64px;
   position: fixed;
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  padding: 10px 14px 12px;
+  gap: calc(var(--dk) * 0.156);
+  padding: calc(var(--dk) * 0.156) calc(var(--dk) * 0.219) calc(var(--dk) * 0.188);
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 22px;
@@ -520,7 +544,7 @@ body.is-locked .desktop-sticker {
 .dock-item:hover .tip { opacity: 1; }
 .dock-item .dot {
   position: absolute;
-  bottom: -8px;
+  bottom: calc(var(--dk) * -0.125);
   left: 50%;
   transform: translateX(-50%);
   width: 4px; height: 4px;
@@ -531,9 +555,15 @@ body.is-locked .desktop-sticker {
 }
 .dock-item.running .dot { opacity: 1; }
 .dock-sep { width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.25); margin: 4px 2px; }
+.dock-empty { padding: 20px 16px; font-size: 12px; color: rgba(255, 255, 255, 0.62); white-space: nowrap; }
+html[data-theme="light"] .dock-empty { color: rgba(28, 24, 34, 0.55); }
 
 /* App 图标（真实 PNG）：容器与图片同尺寸，保证与圆点同轴 */
-.dock-icon.img { background: none; box-shadow: none; width: 64px; height: 64px; }
+.dock-icon.img {
+  background: none; box-shadow: none;
+  width: var(--dk, 64px); height: var(--dk, 64px);
+  transition: transform 0.16s ease, width 0.2s ease, height 0.2s ease;
+}
 .dock-icon.img img {
   width: 100%;
   height: 100%;
@@ -634,4 +664,74 @@ body.is-locked .desktop-sticker {
   .menubar .menu { display: none; }
   .dock { gap: 6px; padding: 8px 10px; bottom: 10px; }
   .dock-icon { width: 44px; height: 44px; font-size: 17px; border-radius: 12px; }
+  .dock-icon.img { font-size: 17px; border-radius: 12px; }
+}
+
+/* ============================================================
+   系统设置（os/settings.js）—— 通过 html[data-*] 生效，刷新保留
+   ============================================================ */
+html[data-wall="dawn"] { --wall: var(--wall-dawn); }
+html[data-wall="aurora"] { --wall: var(--wall-aurora); }
+html[data-wall="ocean"] { --wall: var(--wall-ocean); }
+html[data-wall="mint"] { --wall: var(--wall-mint); }
+html[data-wall="fog"] { --wall: var(--wall-fog); }
+
+/* ---------- 浅色外观：菜单栏 / 程序坞 / 启动台换浅色玻璃，窗口本就浅色 ---------- */
+html[data-theme="light"] { --wall-scrim: linear-gradient(rgba(255, 255, 255, 0.14), rgba(28, 24, 34, 0.04)); }
+html[data-theme="light"] .menubar {
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--os-ink);
+  box-shadow: 0 1px 0 rgba(28, 24, 34, 0.08);
+}
+html[data-theme="light"] .menubar .st-ic [fill="#fff"] { fill: #1c1822; }
+html[data-theme="light"] .menubar .st-ic [stroke="#fff"] { stroke: #1c1822; }
+html[data-theme="light"] .menubar .st-bolt { fill: #f6f7fa; }
+html[data-theme="light"] .menubar #st-bat.unsupported .st-fill { fill: rgba(28, 24, 34, 0.45); }
+html[data-theme="light"] .dock {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 30px rgba(28, 24, 34, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+html[data-theme="light"] .dock-sep { background: rgba(28, 24, 34, 0.16); }
+html[data-theme="light"] .dock-item .dot { background: rgba(28, 24, 34, 0.62); }
+html[data-theme="light"] .launchpad {
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.66), transparent 62%),
+    radial-gradient(110% 85% at 86% 100%, rgba(160, 190, 255, 0.32), transparent 60%),
+    rgba(236, 240, 248, 0.55);
+  color: #1c1822;
+}
+html[data-theme="light"] .lp-input {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(28, 24, 34, 0.14);
+  color: #1c1822;
+}
+html[data-theme="light"] .lp-input::placeholder { color: rgba(28, 24, 34, 0.45); }
+html[data-theme="light"] .lp-input:focus { background: rgba(255, 255, 255, 0.92); border-color: rgba(28, 24, 34, 0.3); }
+html[data-theme="light"] .lp-app { color: #1c1822; }
+html[data-theme="light"] .lp-name { text-shadow: none; }
+html[data-theme="light"] .lp-app:focus-visible .lp-ic { box-shadow: 0 0 0 3px rgba(28, 24, 34, 0.35); }
+html[data-theme="light"] .lp-empty { color: rgba(28, 24, 34, 0.55); text-shadow: none; }
+html[data-theme="light"] .menu-panel {
+  background: rgba(250, 251, 253, 0.94);
+  border-color: rgba(28, 24, 34, 0.1);
+  box-shadow: 0 18px 48px rgba(28, 24, 34, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: var(--os-ink);
+}
+html[data-theme="light"] .menu-sep { background: rgba(28, 24, 34, 0.1); }
+
+/* ---------- 程序坞自动隐藏：只留底部一条玻璃边，鼠标移上去滑出 ---------- */
+html[data-dock-auto="1"] .dock {
+  bottom: 0;
+  padding-bottom: 22px;
+  border-radius: 22px 22px 0 0;
+  border-bottom: 0;
+  transform: translate(-50%, calc(100% - 8px));
+  opacity: 0.88;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+html[data-dock-auto="1"] .dock:hover,
+html[data-dock-auto="1"] .dock:focus-within {
+  transform: translate(-50%, 0);
+  opacity: 1;
 }

@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261215-24';
+  var V = '20261215-26';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -18,7 +18,8 @@
     { snake: true, name: '贪吃蛇', icon: 'os/icons/snake.svg?v=20261215-17' },
     { mines: true, name: '扫雷', icon: 'os/icons/minesweeper.svg?v=20261215-20' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
-    { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' }
+    { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
+    { settings: true, name: '系统设置', icon: 'os/icons/settings.svg?v=20261215-26' }
   ];
 
   var MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg>';
@@ -102,11 +103,11 @@
     emptyEl.hidden = list.length > 0;
   }
 
-  function lazyScript(file, flag, api) {
-    if (window[flag]) { window[api].open(); return; }
+  function lazyScript(file, flag, api, arg) {
+    if (window[flag]) { window[api].open(arg); return; }
     var s = document.createElement('script');
     s.src = file + '?v=' + V;
-    s.onload = function () { if (window[flag]) window[api].open(); };
+    s.onload = function () { if (window[flag]) window[api].open(arg); };
     document.head.appendChild(s);
   }
 
@@ -118,6 +119,21 @@
   function openMines() { lazyScript('os/minesweeper.js', 'XZGameMine', 'XZGameMine'); }
   function openDoodle() { lazyScript('os/doodle.js', 'XZDoodle', 'XZDoodle'); }
   function openPP() { lazyScript('os/photopea.js', 'XZPhotopea', 'XZPhotopea'); }
+  function openSettings(tab) { lazyScript('os/settings.js', 'XZSettings', 'XZSettings', tab); }
+
+  // 供 Dock / 菜单栏按 id 打开：小工具走懒加载，其余交给 XZApps（终端/访达/Safari/通讯录/扫码）
+  function openApp(id, arg) {
+    if (id === 'calc') { openCalc(); return; }
+    if (id === 'notes') { openNotes(); return; }
+    if (id === 'clock') { openClock(); return; }
+    if (id === 'g2048') { open2048(); return; }
+    if (id === 'snake') { openSnake(); return; }
+    if (id === 'mines') { openMines(); return; }
+    if (id === 'doodle') { openDoodle(); return; }
+    if (id === 'pp') { openPP(); return; }
+    if (id === 'settings') { openSettings(arg); return; }
+    if (window.XZApps) window.XZApps.open(id);
+  }
 
   function launch(btn) {
     var a = grid.__list[+btn.getAttribute('data-lp')];
@@ -132,6 +148,7 @@
     if (a.mines) { openMines(); return; }
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }
+    if (a.settings) { openSettings(); return; }
     if (window.XZApps) window.XZApps.open(a.id);
   }
 
@@ -165,5 +182,5 @@
     if (isOpen && e.key === 'Escape') { e.preventDefault(); close(); }
   });
 
-  window.XZLaunchpad = { open: open, close: close, toggle: toggle };
+  window.XZLaunchpad = { open: open, close: close, toggle: toggle, openApp: openApp };
 })();

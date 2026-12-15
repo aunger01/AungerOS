@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="sg-bg" gradientUnits="userSpaceOnUse" x1="26" y1="26" x2="72" y2="166">
+      <stop offset="0" stop-color="#a9b7cf"/>
+      <stop offset="0.55" stop-color="#7d8eab"/>
+      <stop offset="1" stop-color="#5b6c8a"/>
+    </linearGradient>
+    <linearGradient id="sg-g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3e9f3"/>
+    </linearGradient>
+    <linearGradient id="sg-gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sg-sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#22304a" flood-opacity="0.38"/>
+    </filter>
+    <clipPath id="sg-clip"><rect x="18" y="18" width="156" height="156" rx="38"/></clipPath>
+  </defs>
+  <rect x="18" y="18" width="156" height="156" rx="38" fill="#f4f5f7"/>
+  <g clip-path="url(#sg-clip)">
+    <rect x="26" y="26" width="140" height="140" rx="32" fill="url(#sg-bg)"/>
+    <rect x="26" y="26" width="140" height="140" rx="32" fill="url(#sg-gl)"/>
+    <path d="M 96.00 61.00 L 98.75 61.11 L 101.51 52.35 L 109.60 54.15 L 108.37 63.26 L 119.56 70.11 L 120.75 71.25 L 122.61 73.27 L 130.77 69.03 L 135.20 76.02 L 127.90 81.60 L 130.96 94.35 L 131.00 96.00 L 130.89 98.75 L 139.65 101.51 L 137.85 109.60 L 128.74 108.37 L 121.89 119.56 L 120.75 120.75 L 118.73 122.61 L 122.97 130.77 L 115.98 135.20 L 110.40 127.90 L 97.65 130.96 L 96.00 131.00 L 93.25 130.89 L 90.49 139.65 L 82.40 137.85 L 83.63 128.74 L 72.44 121.89 L 71.25 120.75 L 69.39 118.73 L 61.23 122.97 L 56.80 115.98 L 64.10 110.40 L 61.04 97.65 L 61.00 96.00 L 61.11 93.25 L 52.35 90.49 L 54.15 82.40 L 63.26 83.63 L 70.11 72.44 L 71.25 71.25 L 73.27 69.39 L 69.03 61.23 L 76.02 56.80 L 81.60 64.10 L 94.35 61.04 Z" fill="url(#sg-g)" filter="url(#sg-sh)"/>
+    <circle cx="96" cy="96" r="15" fill="url(#sg-bg)"/>
+    <circle cx="96" cy="96" r="15" fill="url(#sg-gl)"/>
+  </g>
+</svg>

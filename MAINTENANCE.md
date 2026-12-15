@@ -61,7 +61,7 @@ os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
   apps.js               应用注册表 + 各 App 渲染 + 访达 + Safari 标签
   desk.js               桌面图标、框选、Quick Look
-  menu.js               菜单栏下拉（文件/编辑/显示/前往/帮助），接 XZApps/XZWM/Fullscreen
+  menu.js               菜单栏下拉（Aunger OS 品牌菜单/文件/编辑/显示/前往/帮助），接 XZApps/XZWM/XZLaunchpad/Fullscreen
   collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
   content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
   cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
@@ -71,7 +71,8 @@ os/                     电脑版脚本、样式、素材
   media/                壁纸、拨号/接通音效、贴纸素材（os.css 与 apps.js 引用）
   appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
   miniapps.css          启动台（Launchpad）与计算器等小工具样式（2026-12-14 新增）
-  launchpad.js          启动台：点 Dock 左端火箭打开，磨砂全屏宫格 + 搜索；按需建 DOM
+  launchpad.js          启动台：点 Dock 左端火箭打开，磨砂全屏宫格 + 搜索；按需建 DOM；XZLaunchpad.openApp(id, tab) 供 Dock/菜单栏按 id 开应用
+  dock.js               程序坞动态渲染：按系统设置显隐图标（默认 10 个，上限 16），图标越多越小（>10 个每个 -4px，最小 40px）
   calc.js               计算器小工具：由启动台首次点开时才动态加载（懒加载）
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
@@ -163,11 +164,11 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
 | `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
 | `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
-| `os/wm.js` / `os/desk.js` / `os/menu.js` | 桌面页对应 `?v=` |
+| `os/wm.js` / `os/desk.js` / `os/menu.js` / `os/dock.js` | 桌面页对应 `?v=`（`dock.js` 随页同步引入，锁屏遮罩下渲染无闪烁） |
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
 | `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 决定懒加载 `calc.js?v=` 的版本 |
-| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` / `os/minesweeper.js` / `os/doodle.js` / `os/photopea.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`） |
+| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` / `os/minesweeper.js` / `os/doodle.js` / `os/photopea.js` / `os/settings.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`） |
 | `os/notes.js` | **`desktop.html` 里 `notes.js?v=`**（便签是桌面常驻，随页加载恢复，不走启动台懒加载） |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
@@ -371,15 +372,16 @@ var APPS = {
 
 ### 7.6 菜单栏下拉（`os/menu.js`）
 
-桌面页顶部五个菜单（文件/编辑/显示/前往/帮助）原先是装饰，现由 `os/menu.js` 接管为数据驱动下拉：
+桌面页顶部五个菜单（文件/编辑/显示/前往/帮助）原先是装饰，现由 `os/menu.js` 接管为数据驱动下拉；2026-12-15 起左侧 **Aunger OS 品牌按钮**（`.menu-brand[data-menu="brand"]`）也是下拉（仿苹果菜单）：
 
+- **品牌菜单**：关于本机（打开系统设置「关于」页）/ 系统设置…（`⌘,`，打开系统设置「外观」页）/ 进入全屏 / 重新载入 / 关闭所有窗口。开设置走 `XZLaunchpad.openApp('settings', tab)`（懒加载后 `XZSettings.open(tab)`）。品牌按钮是 `<button class="menu-brand">`，`menu.js` 收集触发器时 `triggers.unshift(brand)`，key 用 `trigKey(t)` 即 `data-menu` 优先、否则文字。
 - 菜单结构在 `MENUS` 对象里定义（`label` / `hint` / `action` / `sep`），加菜单项往这里加即可。
 - 动作全部接现成对象：`XZApps.open(id)` 开应用、`XZWM.close(id)` 关窗口、Fullscreen API 全屏、剪贴板复制链接。
 - **显示▸进入/退出全屏**：`requestFullscreen`/`exitFullscreen`，文案随 `fullscreenchange` 同步；浏览器拒绝则静默忽略，原生 F11 仍可用。这是 PWA 安装引导的替代方案（不改 manifest）。
 - 交互：点触发项开合、划过其它菜单自动切换、点外部/Esc/缩放关闭；面板 `z-index:4200`（盖窗口 11+ 与右键菜单 3600，低于锁屏 5000）。
 - 手机端无菜单栏，全屏属电脑端功能，不在 `ios/` 实现。
 
-**全局快捷键**（`menu.js` 末尾）：`⌘T` 开终端、`⌘F` 开访达，`⌘` 或 `Ctrl` 均可（Windows 同效）。
+**全局快捷键**（`menu.js` 末尾）：`⌘T` 开终端、`⌘F` 开访达、`⌘,` 开系统设置，`⌘` 或 `Ctrl` 均可（Windows 同效）。
 - 输入框 / 终端里 **`Ctrl` 让位**给文本操作，`⌘` 仍生效；判据 `inTyping(e) && !e.metaKey` 才放行。别把整条监听挪进输入框判断里，否则终端一开（光标自动落进输入框）⌘F 就打空。
 - 菜单 `MENUS` 里的 `hint` 是承诺：标了键位就必须在全局监听里有对应分支，否则就是假提示（2026-12-14 清过这一笔）。
 
@@ -396,7 +398,7 @@ var APPS = {
 
 - **入口**：Dock 最左端银灰九宫格按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
 - **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
-- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/涂鸦板，以及官方 iframe 嵌入的 Photopea）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，**不用**往 Dock 挤图标；Dock 灯只认 `data-app`。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/涂鸦板，官方 iframe 嵌入的 Photopea，以及系统设置）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，同时在 `os/dock.js` 的 `ITEMS` 里登记（否则系统设置里看不到、也放不进程序坞）；Dock 默认仍只有原来 10 个，小工具由用户在「系统设置 ▸ 桌面与程序坞」自行打开（见 §7.8 系统设置）。Dock 灯只认 `data-app`。
 - **懒加载**：「用完即关」的小工具（如计算器）脚本不写在 `desktop.html` 里，点开时 `launchpad.js` 的 `lazyScript(file, flag, api)` 动态插 `<script src="…?v=' + V + '">`（`V` 在 launchpad.js 顶部；`flag` 是全局对象名如 `XZCalc`）。「桌面常驻」型（如便签）改在 `desktop.html` 里直接引入、随页加载恢复，不走懒加载——区分标准：刷新后要自动回到桌面的，直接引入；点开才用、关掉即消失的，懒加载。
 - **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
 - **便签**（`os/notes.js`，2026-12-15 加，同日两次重构）：**每张便签直接挂在 `.desktop` 上、`position:absolute`，仿 macOS「便笺」外观**——圆角彩纸 + 同色系略深标题栏（`.st-head`）+ 阴影，浮在桌面任意角落、与终端等窗口混排层级（macOS 便签默认浮在最前，故便签 z 高于普通窗口是正确行为，勿"自动退到窗口下"）。`desktop.html` 直接引入本脚本（`?v=`），加载即 `restoreAll()`（`DOMContentLoaded` 或立即）把已存便签恢复到桌面；**初始无便签时桌面是空的**，点启动台「便签」或便签上的 ＋ 才 `create()` 新建（级联定位 `make()`，模拟 macOS 多开）。
@@ -430,6 +432,8 @@ var APPS = {
 - **Photopea**（`os/photopea.js`，2026-12-15 加草稿，走启动台懒加载，全局 `XZPhotopea.open`）：`XZWM.open('photopea', 'Photopea', html(), {klass:'app-pp', width:1180, height:720})`；**官方在线编辑器 iframe 嵌入（非自托管）**——`iframe.p-frame` 的 `src` 固定为 `https://www.photopea.com/#%7B%7D`（**必须带 `#`**：官网现在先出营销落地页，URL 带 `#` 或 `=` 才直接 `addPP()` 进编辑器；不带 `#` 嵌进去只是一个落地页——踩过）。深色窗口外壳 `#1f1f22` 呼应编辑器底色；`.p-load` 占位（转圈 + Photopea + 提示 + 新标签打开兜底链接）盖在 iframe 上，`wire()` 里两个触发口撤占位：iframe `load` 后 300ms、或最多 5 秒兜底（**跨域 iframe 的 load 常晚于编辑器就绪，甚至 readyState 还停在 interactive，只靠 load 会一直卡占位**——踩过）。实测（2026-12-15 冷缓存）：点开前零请求零 iframe；点开后官方 16 个请求、传输约 2.33 MB（压缩）/ 解码约 5.34 MB（`pp` 2.59 MB + `ext` 1.44 MB + `DBS` 1.13 MB 为解码后），约 7 秒进入编辑器中文首页（`pp1797155105`），自动简体中文；窗口最大化后 iframe 随 `.win-body` 铺满。**默认最大化**（2026-12-15 二版，圣上反馈打开图片后左右工具栏被官方折叠/裁切）：`openPhotopea()` 创建后延时 220ms 程序点击 `.t-max` 走自带 `toggleMax`（**必须等入场 scale(.96→1) 动画结束再点**，否则 `getBoundingClientRect` 量到缩小后的 rect，点绿键还原会偏小成 1133×628——踩过）；最大化尺寸 = 桌面宽 × (Dock 顶 − 10)，再点绿键还原回 1180×720（受视口 `min(720, 100% − 80px)` 约束）。标题栏用 `opts.barHtml` 自定义：`.p-title` + `.p-ext`「新标签打开」（`window.open(HOME)`；按钮必须在 `pointerdown` 停冒泡，否则窗口拖拽的 `setPointerCapture` 吞掉 click）。实测 1366×768 视口最大化后 iframe 1364×576，左工具栏 `[0,38,480]`、右面板与顶部菜单完整可见，点击左侧工具 `.toolbtn.active` 正常切换，还原 1180×654。官方 API 文档写明 iframe 嵌入与 API 免费，免费版右侧/底部带官方广告与账户入口（不支持自托管、去广告需 Distributor 白标账号，圣上 2026-12-15 明确不买）。插件走官方站点，**不占本仓库体积、不改 `new-os`**；若官方日后加 `X-Frame-Options`/`frame-ancestors` 会直接嵌入失败，届时只能退回外链新标签。
   - **广告拦截插件会让编辑器只占左半边、右侧大片空白**（圣上 2026-12-15 遇到，已向 Photopea 上游确认属其反拦截策略/插件元素隐藏所致，与 embed 代码无关；Photopea issue #3409/#6154/#8082 均有记录）：编辑器整体宽度缩到约 46%，右侧留出（被拦截的）广告位空白；在同一浏览器关掉广告拦截或把 `photopea.com` 加白名单即恢复满宽；`.p-load` 占位里已加一行 `.p-warn` 提示。
   - **图标**：`os/icons/photopea.svg` 自绘——白底 squircle（192 画布 18–174、rx 38）+ 内嵌青绿渐变圆角方块 + 白色粗线螺旋「P」（圆头圆角，对应 Photopea 官方图标青绿螺旋造型，间距调到两圈不相粘）。
+- **系统设置**（`os/settings.js`，2026-12-15 加，走启动台/菜单栏懒加载，全局 `XZSettings.open(tab)`）：`XZWM.open('settings', '系统设置', html(), {klass:'app-settings', width:760, height:560})`；左栏三项导航（外观 / 桌面与程序坞 / 关于）+ 右栏面板，`open(tab)` 可指定初始页（`'look' | 'desk' | 'about'`）。管四组设置：壁纸 6 款（流光=原图，晨曦/极光/深海/薄荷/雾白为纯 CSS 渐变，无新增图片）、外观深浅（深色 / 浅色：浅色只把菜单栏/程序坞/启动台/菜单面板换成浅色玻璃，窗口本就浅色）、桌面与程序坞（菜单栏时钟显示秒、程序坞自动隐藏）、**程序坞图标显隐**（见下）；另有恢复默认。存储在 `localStorage['xz.settings.v1']`（`{wall, theme, seconds, dockAuto, dock}`），**刷新/关浏览器保留，清站点数据或换设备恢复默认**；`dock` 为 `null` 或缺失表示默认 10 个，存的是显示的图标 id 数组（按 `os/dock.js` 的 `ITEMS` 顺序整理）。生效方式：设置写入 `html[data-wall|data-theme|data-seconds|data-dock-auto]`，CSS 选择器响应；`desktop.html` 头部在首帧前有一小段内联脚本读 localStorage 写 `data-*`，避免刷新闪默认值；时钟内联脚本监听 `document` 的 `xz-settings` 事件切换 1s/15s 定时。壁纸变量（`--wall-fin/dawn/aurora/ocean/mint/fog`、`--wall-scrim`、`--wall-lock-scrim`）定义在 `os/os.css` 的 `:root`，`html[data-wall=…]` 换 `--wall`，设置面板缩略图复用同一组变量；锁屏始终叠暗色 scrim 保证白字可读。程序坞自动隐藏（`html[data-dock-auto="1"]`）：Dock 改为 `bottom:0` + 额外下内边距 + 上圆角贴底，平时 `translate(-50%, calc(100% - 8px))` 只留一条玻璃边，`:hover/:focus-within` 滑出；**下移量不能超过底部间隙**，否则滑出后鼠标落在 Dock 下方导致反复收回——踩过。**类名坑**：设置面板的类统一 `s-` 前缀，但贪吃蛇已占用 `.s-seg`（蛇身绝对定位 20×20），分段控件改成 `.s-mode`，否则按钮会被拉到窗口左上角压住标题栏——踩过。
+- **程序坞图标（`os/dock.js`，2026-12-15 加，desktop.html 同步引入）**：Dock 的 19 个候选图标全部登记在 `dock.js` 的 `ITEMS`（`id/name/tip/group/icon/kind`，`group` 分 `sys` 系统应用 / `mini` 小工具 / `link` 外链与扫码；`kind` 为 `launchpad` / `app` / `href`）；`DEFAULT` = 原静态 Dock 的 10 个（启动台、终端、访达、Safari、通讯录 │ 抖音、小红书、B站、视频号、公众号）。渲染：站内项在前、外链扫码在后，两区都非空时插 `.dock-sep`；每项带 `data-dock`，应用项带 `data-app`（wm.js 的 running 灯照常工作），点击走 `XZDock.open(id)` → `XZLaunchpad.openApp(id)`（小工具懒加载）/ `XZApps.open` / 外链新标签。启动台图标改用 `os/icons/launchpad.svg`（原内联 SVG 搬出）。**启动台固定在最左、不可关闭**：它是启动台唯一入口，系统设置里该行标 `.lock` + `aria-disabled`、点击只弹 toast，`dock.js` 的 `read()` 发现存储里缺 `launchpad` 也强制补回（防历史数据/误改 JSON 把入口弄丢）。**缩放**：`--dk` 由 JS 按图标数设在 `.dock` 上，≤10 个为 64px，超过 10 个每多 1 个减 4px，最小 40px（16 个 = 40px；视口 ≤860px 封顶 44px），Dock 间距/内边距/圆点都按 `--dk` 等比；`.dock-icon.img` 宽高用 `var(--dk)`。**上限 `MAX = 16`**（含固定的启动台）：设置面板里满额后未选中项置灰（`.s-dk.full`），再点弹 toast「程序坞最多放 16 个图标」；除启动台外全关只剩启动台一个（`.dock-empty` 仅作异常兜底占位）。设置面板改动存 `dock` 数组后派发 `xz-settings`，`dock.js` 监听重绘；刷新时 `dock.js` 直接读 localStorage 渲染（同步脚本，在锁屏遮罩下完成，无闪烁）。设置网格 4 列（`.s-dkgrid`），窗口 760×560 正好一屏放下三组 19 项。
 - **小游戏窗口自适应缩放**（2026-12-15，版本 20261215-17）：`.window.app-2048/.app-snake .win-body` 居中且 `overflow:hidden`，`.g-app` 固定基准 350×427（2048）/ 350×443（贪吃蛇）；两游戏 `wire()` 里用 `ResizeObserver` 监听 `.win-body`，`app.style.zoom = min(w/350, h/基准高)`（保留 3 位小数）整体等比缩放并居中。`zoom` 是重新排版，文字清晰；基准尺寸下 zoom=1。改窗口默认尺寸时须同步改基准高度。
 - **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。便签宫格图标用自绘 `os/icons/stickies.svg`（黄色便签纸、右上折角、三条蓝线，192 画布内容留 15% 边距）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
 

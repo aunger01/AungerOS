@@ -1,10 +1,14 @@
-// Aunger OS · 菜单栏下拉：文件 / 编辑 / 显示 / 前往 / 帮助
+// Aunger OS · 菜单栏下拉：Aunger OS（品牌菜单）/ 文件 / 编辑 / 显示 / 前往 / 帮助
 // 纯前端，接现成能力（XZApps / XZWM / Fullscreen API），零后端。
 (function () {
   var bar = document.querySelector('.menubar');
   if (!bar) return;
   var triggers = [].slice.call(bar.querySelectorAll('.menu'));
+  var brand = bar.querySelector('.menu-brand');
+  if (brand) triggers.unshift(brand);
   if (!triggers.length) return;
+
+  function trigKey(t) { return t.getAttribute('data-menu') || t.textContent.trim(); }
 
   var esc = function (s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -48,6 +52,9 @@
     }
   }
   function openExternal(url) { window.open(url, '_blank', 'noopener'); }
+  function openSettings(tab) {
+    if (window.XZLaunchpad && typeof window.XZLaunchpad.openApp === 'function') window.XZLaunchpad.openApp('settings', tab);
+  }
   function showAbout() {
     openApp('term');
     setTimeout(function () {
@@ -84,6 +91,15 @@
 
   // ---- 菜单数据：label / hint(右端) / action / sep ----
   var MENUS = {
+    'brand': [
+      { label: '关于本机', action: function () { openSettings('about'); } },
+      { label: '系统设置…', hint: '⌘,', action: function () { openSettings('look'); } },
+      { sep: true },
+      { label: '进入全屏', id: 'fullscreen', action: toggleFullscreen },
+      { sep: true },
+      { label: '重新载入', action: reload },
+      { label: '关闭所有窗口', action: closeAll }
+    ],
     '文件': [
       { label: '新建终端', hint: '⌘T', action: function () { openApp('term'); } },
       { label: '打开访达', hint: '⌘F', action: function () { openApp('doc'); } },
@@ -146,7 +162,7 @@
     // 全屏项文案随状态变化
     syncFullscreenLabel();
     // 定位到触发按钮正下方
-    var trig = triggers.filter(function (t) { return t.textContent.trim() === key; })[0];
+    var trig = triggers.filter(function (t) { return trigKey(t) === key; })[0];
     if (trig) {
       var r = trig.getBoundingClientRect();
       panel.style.left = Math.max(8, r.left) + 'px';
@@ -168,7 +184,7 @@
   }
 
   triggers.forEach(function (t) {
-    var key = t.textContent.trim();
+    var key = trigKey(t);
     if (!MENUS[key]) return;
     t.classList.add('menu-trigger');
     t.setAttribute('tabindex', '0');
@@ -228,6 +244,7 @@
     var k = (e.key || '').toLowerCase();
     if (k === 't') { e.preventDefault(); openApp('term'); }
     else if (k === 'f') { e.preventDefault(); openApp('doc'); }
+    else if (k === ',') { e.preventDefault(); openSettings('look'); }
   });
 
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
