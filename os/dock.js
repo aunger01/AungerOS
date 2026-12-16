@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261215-32';
+  var V = '20261215-33';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -28,9 +28,9 @@
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg', kind: 'app' },
     // kind:'safari' —— 不在系统新标签打开，而是交给内嵌 Safari（XZApps.openUrl）在窗口里开标签，可无感对话
-    { id: 'doubao', name: '豆包', tip: '豆包 · AI 对话', group: 'link', icon: 'os/icons/doubao.svg?v=' + V, kind: 'safari', url: 'https://www.doubao.com/' },
-    { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索 · so.qq.com', group: 'link', icon: 'os/icons/yuanbao-search.svg?v=' + V, kind: 'safari', url: 'https://so.qq.com/' },
-    { id: 'monkeycode', name: 'MonkeyCode', tip: 'MonkeyCode · 需登录', group: 'link', icon: 'os/icons/monkeycode.svg?v=' + V, kind: 'safari', url: 'https://monkeycode-ai.com/console/tasks' },
+    { id: 'doubao', name: '豆包', tip: '豆包 · AI 对话', group: 'link', icon: 'os/icons/doubao.png?v=' + V, kind: 'safari', url: 'https://www.doubao.com/' },
+    { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索 · so.qq.com', group: 'link', icon: 'os/icons/yuanbao.png?v=' + V, kind: 'safari', url: 'https://so.qq.com/' },
+    { id: 'monkeycode', name: 'MonkeyCode', tip: 'MonkeyCode · 需登录', group: 'link', icon: 'os/icons/monkeycode.png?v=' + V, kind: 'safari', url: 'https://monkeycode-ai.com/console/tasks' },
     { id: 'douyin', name: '抖音', tip: '抖音', group: 'link', icon: 'os/icons/douyin.png', kind: 'href', href: 'https://www.douyin.com/' },
     { id: 'redbook', name: '小红书', tip: '小红书', group: 'link', icon: 'os/icons/redbook.png', kind: 'href', href: 'https://www.xiaohongshu.com/' },
     { id: 'bilibili', name: 'B站', tip: 'B站', group: 'link', icon: 'os/icons/bilibili.png', kind: 'href', href: 'https://www.bilibili.com/' },
