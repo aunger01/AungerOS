@@ -2431,6 +2431,473 @@
     boot();
   }
 
+  /* ---------- 五子棋（对齐 os/gomoku.js：15×15、三档启发式 AI、悔棋/换先手、存档 xz.gomoku.ios.v1） ---------- */
+  function gomokuScr() {
+    var cells = '', lines = '';
+    for (var i = 0; i < 225; i++) cells += '<div class="gm-point" data-r="' + Math.floor(i / 15) + '" data-c="' + (i % 15) + '"></div>';
+    for (var g = 0; g < 15; g++) {
+      lines += '<i class="gm-line gm-line-h" style="--i:' + g + '"></i>';
+      lines += '<i class="gm-line gm-line-v" style="--i:' + g + '"></i>';
+    }
+    return '<div class="scr gomoku" id="scr-ggomoku">' + nav('主屏', '五子棋') +
+      '<div class="scr-body gomoku-body">' +
+        '<div class="g-app gm-app">' +
+          '<div class="gm-top">' +
+            '<span class="gm-head">' +
+              '<span class="gm-turn"><i class="gm-dot"></i><b class="gm-turn-txt">轮到你</b></span>' +
+              '<span class="gm-result" hidden></span>' +
+              '<button type="button" class="gm-cancel" hidden>取消</button>' +
+            '</span>' +
+            '<span class="gm-level" role="group" aria-label="电脑难度">' +
+              '<button type="button" class="gm-lv" data-lv="easy">简单</button>' +
+              '<button type="button" class="gm-lv" data-lv="normal">中等</button>' +
+              '<button type="button" class="gm-lv" data-lv="hard">困难</button>' +
+            '</span>' +
+          '</div>' +
+          '<div class="gm-board-wrap">' +
+            '<div class="gm-board">' +
+              '<div class="gm-lines">' + lines + '</div>' +
+              '<div class="gm-grid">' + cells + '</div>' +
+              '<div class="gm-pieces"></div>' +
+              '<i class="gm-anchor" hidden></i>' +
+              '<div class="gm-over g-over" hidden><div class="g-over-card">' +
+                '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+                '<div class="g-over-acts"><button type="button" class="g-btn g-again">再来一局</button></div>' +
+              '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="g-bar gm-bar">' +
+            '<button type="button" class="g-btn g-new gm-new">新游戏</button>' +
+            '<button type="button" class="g-btn gm-undo">悔棋</button>' +
+            '<button type="button" class="g-btn gm-swap">换先手</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initGomoku() {
+    var el = document.getElementById('scr-ggomoku');
+    if (!el || el.__gmInited) return;
+    el.__gmInited = true;
+    var app = el.querySelector('.gm-app');
+    var KEY = 'xz.gomoku.ios.v1';
+    var N = 15;
+    var EMPTY = 0, BLACK = 1, WHITE = 2;
+    var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    // 棋型基础分（连同防守权重一起决定 AI 落点）—— 与电脑版同参数
+    var SCORE = { five: 100000, open4: 10000, four: 1000, open3: 1000, three: 100, open2: 100, two: 10, one: 1 };
+    var LEVELS = {
+      easy:   { name: '简单', atk: 0.7, def: 0.45, noise: 260, think: 220, random: 0.35 },
+      normal: { name: '中等', atk: 1.0, def: 0.92, noise: 2,   think: 260, random: 0 },
+      hard:   { name: '困难', atk: 1.25, def: 1.15, noise: 0,  think: 320, random: 0 }
+    };
+
+    var piecesBox = el.querySelector('.gm-pieces');
+    var turnEl = el.querySelector('.gm-turn');
+    var turnTxt = el.querySelector('.gm-turn-txt');
+    var resultEl = el.querySelector('.gm-result');
+    var undoBtn = el.querySelector('.gm-undo');
+    var swapBtn = el.querySelector('.gm-swap');
+    var overEl = el.querySelector('.gm-over');
+    var overTitle = el.querySelector('.gm-over .g-over-title');
+    var overSub = el.querySelector('.gm-over .g-over-sub');
+    var boardEl = el.querySelector('.gm-board');
+    var wrapEl = el.querySelector('.gm-board-wrap');
+    var levelBtns = el.querySelectorAll('.gm-lv');
+    var cancelBtn = el.querySelector('.gm-cancel');
+    var anchorEl = el.querySelector('.gm-anchor');
+
+    var board = [], history = [], turn = BLACK, human = BLACK, over = false, thinking = false;
+    var level = 'normal';
+    var aiTimer = 0;
+    var zoom = null;   // 整盘放大选点：{ r, c } 为第一下点的定位锚点，不落子
+
+    // 棋盘自适应：15×15 格随可用空间缩放（--gm-cell）
+    function measure() {
+      var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      var cell = Math.floor(Math.min(w / N, h / N));
+      if (cell < 14) cell = 14;
+      if (cell > 28) cell = 28;
+      app.style.setProperty('--gm-cell', cell + 'px');
+      if (zoom) applyZoom();
+    }
+    // 把棋盘以锚点为中心整体放大：锚点平移到棋盘区正中，放大后仍可直接点棋盘落子
+    function applyZoom() {
+      if (!zoom) return;
+      var bw = boardEl.offsetWidth, bh = boardEl.offsetHeight;
+      var ww = wrapEl.clientWidth, wh = wrapEl.clientHeight;
+      if (!bw || !ww) return;
+      var cell = bw / N;
+      var cx = (zoom.c + 0.5) * cell, cy = (zoom.r + 0.5) * cell;
+      var bx = (ww - bw) / 2, by = (wh - bh) / 2;
+      var k = Math.max(1.6, Math.min(1.9, 45 / cell));
+      // 放大后至少盖满棋盘区，避免四周露出底色
+      k = Math.max(k, ww / bw, wh / bh);
+      k = Math.round(k * 100) / 100;
+      // 目标：锚点平移到棋盘区正中；但平移量夹在「放大后的棋盘仍盖满棋盘区」范围内，
+      // 点角落/边线时棋盘不外露空白，锚点贴着近侧边停住且整格完整可见
+      var dx = ww / 2 - (bx + cx), dy = wh / 2 - (by + cy);
+      var dxMin = ww - k * bw + cx * (k - 1) - bx, dxMax = cx * (k - 1) - bx;
+      var dyMin = wh - k * bh + cy * (k - 1) - by, dyMax = cy * (k - 1) - by;
+      if (dxMin > dxMax) { dxMin = dxMax = (dxMin + dxMax) / 2; }
+      if (dyMin > dyMax) { dyMin = dyMax = (dyMin + dyMax) / 2; }
+      dx = Math.max(dxMin, Math.min(dxMax, dx));
+      dy = Math.max(dyMin, Math.min(dyMax, dy));
+      boardEl.style.transformOrigin = cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
+      boardEl.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(2) + ')';
+    }
+    function startZoom(r, c) {
+      zoom = { r: r, c: c };
+      anchorEl.style.setProperty('--r', r);
+      anchorEl.style.setProperty('--c', c);
+      anchorEl.hidden = false;
+      el.classList.add('gm-zoomed');
+      cancelBtn.hidden = false;
+      applyZoom();
+      turnEl.classList.remove('gm-ai');
+      turnEl.classList.add('gm-pick');
+      turnTxt.textContent = '点棋盘落子';
+    }
+    // 恢复整盘（落子后 / 点空白处 / 取消 / 换局时）；不动棋盘数据
+    function endZoom() {
+      if (!zoom) return;
+      zoom = null;
+      boardEl.style.transform = '';
+      anchorEl.hidden = true;
+      el.classList.remove('gm-zoomed');
+      cancelBtn.hidden = true;
+      turnEl.classList.remove('gm-pick');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(wrapEl);
+    else window.addEventListener('resize', measure);
+    if (window.MutationObserver) {
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) { wasOpen = true; measure(); }
+        else if (!isOpen) {
+          wasOpen = false;
+          if (zoom) {
+            endZoom();
+            if (!over && !thinking && turn === human) paintStatus('轮到你', false);
+          }
+        }
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    function emptyBoard() {
+      var out = [];
+      for (var r = 0; r < N; r++) { var row = []; for (var c = 0; c < N; c++) row.push(EMPTY); out.push(row); }
+      return out;
+    }
+    function inBoard(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+    function other(p) { return p === BLACK ? WHITE : BLACK; }
+
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ board: board, history: history, turn: turn, human: human, over: over, level: level })); } catch (e) {}
+    }
+    function validBoard(b) {
+      if (!Array.isArray(b) || b.length !== N) return false;
+      for (var r = 0; r < N; r++) {
+        if (!Array.isArray(b[r]) || b[r].length !== N) return false;
+        for (var c = 0; c < N; c++) if (b[r][c] !== EMPTY && b[r][c] !== BLACK && b[r][c] !== WHITE) return false;
+      }
+      return true;
+    }
+
+    function putPiece(r, c, color, last) {
+      var d = document.createElement('div');
+      d.className = 'gm-piece ' + (color === BLACK ? 'gm-b' : 'gm-w') + (last ? ' gm-last' : '');
+      d.style.setProperty('--r', r);
+      d.style.setProperty('--c', c);
+      piecesBox.appendChild(d);
+    }
+    function repaint(lastMove) {
+      piecesBox.innerHTML = '';
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (board[r][c] !== EMPTY) putPiece(r, c, board[r][c], !!(lastMove && lastMove.r === r && lastMove.c === c));
+    }
+    function paintLevel() {
+      for (var i = 0; i < levelBtns.length; i++) {
+        levelBtns[i].classList.toggle('on', levelBtns[i].getAttribute('data-lv') === level);
+      }
+    }
+    function setLevel(lv) {
+      if (!LEVELS[lv] || lv === level) { paintLevel(); return; }
+      level = lv;
+      paintLevel();
+      save();
+    }
+
+    function paintStatus(msg, isResult) {
+      if (isResult) {
+        turnEl.hidden = true;
+        resultEl.hidden = false;
+        resultEl.textContent = msg;
+      } else {
+        resultEl.hidden = true;
+        turnEl.hidden = false;
+        turnEl.classList.remove('gm-pick');
+        turnTxt.textContent = msg;
+        turnEl.classList.toggle('gm-ai', turn === other(human));
+      }
+    }
+
+    // 检查最后落子是否形成五连
+    function winAt(r, c, color) {
+      for (var d = 0; d < DIRS.length; d++) {
+        var dr = DIRS[d][0], dc = DIRS[d][1], cnt = 1;
+        var rr = r - dr, cc = c - dc;
+        while (inBoard(rr, cc) && board[rr][cc] === color) { cnt++; rr -= dr; cc -= dc; }
+        rr = r + dr; cc = c + dc;
+        while (inBoard(rr, cc) && board[rr][cc] === color) { cnt++; rr += dr; cc += dc; }
+        if (cnt >= 5) return true;
+      }
+      return false;
+    }
+    function boardFull() {
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (board[r][c] === EMPTY) return false;
+      return true;
+    }
+
+    // 评估某方在 (r,c) 落子后的棋型分（统计四方向连续同子 + 两端开放）
+    function evalPoint(r, c, color) {
+      var total = 0;
+      for (var d = 0; d < DIRS.length; d++) {
+        var dr = DIRS[d][0], dc = DIRS[d][1];
+        var cnt = 1, openA = false, openB = false;
+        var rr = r - dr, cc = c - dc;
+        while (inBoard(rr, cc) && board[rr][cc] === color) { cnt++; rr -= dr; cc -= dc; }
+        if (inBoard(rr, cc) && board[rr][cc] === EMPTY) openA = true;
+        rr = r + dr; cc = c + dc;
+        while (inBoard(rr, cc) && board[rr][cc] === color) { cnt++; rr += dr; cc += dc; }
+        if (inBoard(rr, cc) && board[rr][cc] === EMPTY) openB = true;
+        var opens = (openA ? 1 : 0) + (openB ? 1 : 0);
+        var v = 0;
+        if (cnt >= 5) v = SCORE.five;
+        else if (cnt === 4) v = opens === 2 ? SCORE.open4 : (opens === 1 ? SCORE.four : 0);
+        else if (cnt === 3) v = opens === 2 ? SCORE.open3 : (opens === 1 ? SCORE.three : 0);
+        else if (cnt === 2) v = opens === 2 ? SCORE.open2 : (opens === 1 ? SCORE.two : 0);
+        else if (cnt === 1) v = opens >= 1 ? SCORE.one : 0;
+        total += v;
+      }
+      return total;
+    }
+
+    // 候选点：只取已有棋子 2 格邻域内的空点，兼顾效率与棋形完整
+    function candidates() {
+      var set = {};
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        if (board[r][c] === EMPTY) continue;
+        for (var dr = -2; dr <= 2; dr++) for (var dc = -2; dc <= 2; dc++) {
+          var rr = r + dr, cc = c + dc;
+          if (inBoard(rr, cc) && board[rr][cc] === EMPTY) set[rr + ',' + cc] = [rr, cc];
+        }
+      }
+      var list = [];
+      for (var k in set) list.push(set[k]);
+      if (!list.length) list.push([Math.floor(N / 2), Math.floor(N / 2)]);
+      return list;
+    }
+
+    // AI：按难度对候选点评分。简单=高随机易失误，中等=攻守均衡，困难=先读杀再加权且防守更重
+    function aiMove() {
+      var ai = other(human);
+      var cfg = LEVELS[level] || LEVELS.normal;
+      var best = null, bestVal = -1;
+      var cands = candidates();
+
+      if (cfg.random && Math.random() < cfg.random) return cands[Math.floor(Math.random() * cands.length)];
+
+      var scored = [];
+      for (var i = 0; i < cands.length; i++) {
+        var r = cands[i][0], c = cands[i][1];
+        board[r][c] = ai;
+        var atk = evalPoint(r, c, ai);
+        board[r][c] = EMPTY;
+        board[r][c] = human;
+        var def = evalPoint(r, c, human);
+        board[r][c] = EMPTY;
+        scored.push({ r: r, c: c, atk: atk, def: def });
+      }
+
+      // 困难档读杀优先级：成五 > 堵五 > 活四 > 堵活四；命中即落子，不被加权掩盖
+      if (level === 'hard') {
+        var kills = [
+          function (s) { return s.atk >= SCORE.five; },
+          function (s) { return s.def >= SCORE.five; },
+          function (s) { return s.atk >= SCORE.open4; },
+          function (s) { return s.def >= SCORE.open4; }
+        ];
+        for (var p = 0; p < kills.length; p++) {
+          for (var j = 0; j < scored.length; j++) {
+            if (kills[p](scored[j])) return [scored[j].r, scored[j].c];
+          }
+        }
+      }
+
+      for (var k = 0; k < scored.length; k++) {
+        var s = scored[k];
+        var val = s.atk * cfg.atk + s.def * cfg.def + Math.random() * cfg.noise;
+        if (val > bestVal) { bestVal = val; best = [s.r, s.c]; }
+      }
+      return best;
+    }
+
+    function place(r, c, color) {
+      board[r][c] = color;
+      history.push({ r: r, c: c, color: color });
+      undoBtn.disabled = false;
+      repaint({ r: r, c: c });
+      if (winAt(r, c, color)) { finish(color); return true; }
+      if (boardFull()) { finish(0); return true; }
+      return false;
+    }
+
+    function finish(color) {
+      over = true; thinking = false;
+      clearTimeout(aiTimer);
+      endZoom();
+      undoBtn.disabled = true;
+      var msg, sub;
+      if (color === human) { msg = '你赢了！'; sub = '五子连珠，漂亮'; }
+      else if (color === other(human)) { msg = '电脑获胜'; sub = '再来一局扳回来'; }
+      else { msg = '平局'; sub = '棋盘已满，旗鼓相当'; }
+      overTitle.textContent = msg;
+      overSub.textContent = sub;
+      paintStatus(msg, true);
+      overEl.hidden = false;
+      overEl.classList.remove('in');
+      void overEl.offsetWidth;
+      overEl.classList.add('in');
+      save();
+    }
+
+    function aiTurn() {
+      thinking = true;
+      paintStatus('电脑思考中…', false);
+      aiTimer = setTimeout(function () {
+        if (over) { thinking = false; return; }
+        var mv = aiMove();
+        if (!mv) { thinking = false; return; }
+        var done = place(mv[0], mv[1], other(human));
+        if (!done) {
+          turn = human; thinking = false;
+          paintStatus('轮到你', false);
+          save();
+        }
+      }, (LEVELS[level] || LEVELS.normal).think);
+    }
+
+    function onPoint(r, c) {
+      if (over || thinking || turn !== human || board[r][c] !== EMPTY) return;
+      // 放大期间：点放大棋盘上任意空交叉点即落子，落子后自动恢复整盘
+      if (zoom) {
+        endZoom();
+        var done = place(r, c, human);
+        if (!done) { turn = other(human); paintStatus('轮到你', false); save(); aiTurn(); }
+        return;
+      }
+      // 第一下只负责放大定位，不落子
+      startZoom(r, c);
+    }
+
+    // 点空白处 / 点「取消」：放弃本次选点，恢复整盘
+    function cancelZoom() {
+      if (!zoom) return;
+      endZoom();
+      if (!over && !thinking && turn === human) paintStatus('轮到你', false);
+    }
+
+    function newGame(keepHuman) {
+      clearTimeout(aiTimer);
+      endZoom();
+      board = emptyBoard(); history = []; over = false; thinking = false;
+      if (typeof keepHuman === 'number') human = keepHuman;
+      turn = BLACK; // 黑先
+      repaint(null);
+      overEl.hidden = true; overEl.classList.remove('in');
+      paintStatus(turn === human ? '轮到你（黑先）' : '电脑先手', false);
+      undoBtn.disabled = true;
+      save();
+      if (turn !== human) aiTurn();
+    }
+
+    function doUndo() {
+      if (thinking || over) return;
+      endZoom();
+      // 悔棋：回退到玩家上一次落子之前（撤掉电脑应手 + 玩家一手）
+      var steps = 0;
+      while (history.length && steps < 2) { history.pop(); steps++; }
+      board = emptyBoard();
+      history.forEach(function (h) { board[h.r][h.c] = h.color; });
+      var last = history.length ? history[history.length - 1] : null;
+      repaint(last);
+      turn = human;
+      overEl.hidden = true; overEl.classList.remove('in');
+      paintStatus('轮到你', false);
+      undoBtn.disabled = history.length === 0;
+      save();
+    }
+
+    function boot() {
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      if (raw && validBoard(raw.board)) {
+        board = raw.board.map(function (row) { return row.slice(); });
+        history = Array.isArray(raw.history) ? raw.history.filter(function (h) {
+          return h && Number.isInteger(h.r) && Number.isInteger(h.c) && h.r >= 0 && h.r < N && h.c >= 0 && h.c < N && (h.color === BLACK || h.color === WHITE);
+        }) : [];
+        human = raw.human === WHITE ? WHITE : BLACK;
+        turn = raw.turn === WHITE ? WHITE : BLACK;
+        over = !!raw.over;
+        level = LEVELS[raw.level] ? raw.level : 'normal';
+        paintLevel();
+        var last = history.length ? history[history.length - 1] : null;
+        repaint(last);
+        undoBtn.disabled = history.length === 0 || over;
+        if (over) {
+          // 续玩已结束局面：按最后落子还原结果文案
+          var resultColor = last && winAt(last.r, last.c, last.color) ? last.color : (boardFull() ? 0 : other(human));
+          finish(resultColor);
+        } else if (turn !== human) {
+          paintStatus('电脑思考中…', false); aiTurn();
+        } else {
+          paintStatus('轮到你', false);
+        }
+      } else {
+        newGame(BLACK);
+      }
+    }
+
+    // 点交叉点：第一下放大定位，放大后再点即落子
+    boardEl.addEventListener('click', function (e) {
+      var pt = e.target.closest('.gm-point');
+      if (!pt) return;
+      onPoint(+pt.getAttribute('data-r'), +pt.getAttribute('data-c'));
+    });
+    cancelBtn.addEventListener('click', function (e) { e.stopPropagation(); cancelZoom(); });
+    // 放大期间点棋盘以外的任意空白处也自动恢复（不拦按钮，按钮各自逻辑里也会收起放大）
+    document.addEventListener('click', function (e) {
+      if (!zoom) return;
+      var t = e.target;
+      if (boardEl.contains(t) || cancelBtn.contains(t)) return;
+      cancelZoom();
+    });
+
+    el.querySelector('.gm-new').addEventListener('click', function () { newGame(); });
+    el.querySelector('.g-again').addEventListener('click', function () { newGame(); });
+    swapBtn.addEventListener('click', function () { newGame(other(human)); });
+    undoBtn.addEventListener('click', doUndo);
+    for (var li = 0; li < levelBtns.length; li++) {
+      (function (btn) { btn.addEventListener('click', function () { setLevel(btn.getAttribute('data-lv')); }); })(levelBtns[li]);
+    }
+    paintLevel();
+    measure();
+    boot();
+  }
+
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function tData() { return window.XZCollections || {}; }
@@ -2603,13 +3070,14 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr();
   initGame2048();
   initSnake();
   initDoodle();
   initCalc();
   initMines();
   initTetris();
+  initGomoku();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕

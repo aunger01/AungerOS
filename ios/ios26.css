@@ -1262,3 +1262,173 @@
 .scr.tetris .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6b7488; line-height: 1.5; }
 .scr.tetris .g-over-acts { display: flex; justify-content: center; gap: 10px; }
 .scr.tetris .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+
+/* ============================================================
+   小游戏 五子棋（ios/apps.js gomokuScr）——手机全屏版
+   对齐 os/gomoku.js：15×15 冷灰棋盘 + 黑白棋子同款 radial 渐变，
+   棋盘格 --gm-cell 由 JS 按可用空间动态计算；顶部状态+难度，底部三键大按钮。
+   ============================================================ */
+.scr.gomoku {
+  --gm-cell: 23px;
+  background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%);
+}
+.scr.gomoku .gomoku-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.gomoku .g-app {
+  position: relative;
+  display: flex; flex-direction: column; width: 100%; max-width: 430px; height: 100%;
+  min-height: 0; box-sizing: border-box; padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 顶部：轮次状态 / 结果胶囊 + 难度分段（手机触控放大字与高度，离卡片顶部留出呼吸感） */
+.scr.gomoku .gm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; min-height: 46px; }
+.scr.gomoku .gm-turn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 15px;
+  border-radius: 23px; background: rgba(58, 74, 108, 0.09);
+  font-size: 14px; font-weight: 700; color: #262b36; white-space: nowrap;
+}
+.scr.gomoku .gm-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #7c8496, #1e2430 80%); box-shadow: 0 1px 2px rgba(34, 46, 78, 0.3); }
+.scr.gomoku .gm-turn.gm-ai .gm-dot { background: radial-gradient(circle at 34% 28%, #fff, #cdd4e0 80%); }
+.scr.gomoku .gm-turn[hidden] { display: none; }
+.scr.gomoku .gm-result { font-size: 19px; font-weight: 800; color: #3d568e; white-space: nowrap; letter-spacing: 0.2px; }
+.scr.gomoku .gm-result[hidden] { display: none; }
+.scr.gomoku .gm-level { display: inline-flex; flex: none; padding: 3px; border-radius: 13px; background: rgba(58, 74, 108, 0.09); }
+.scr.gomoku .gm-lv {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 14px; font-weight: 700; color: #6b7385;
+  padding: 10px 13px; border-radius: 10px; line-height: 1; transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.scr.gomoku .gm-lv.on { background: #fff; color: #2b3242; box-shadow: 0 1px 3px rgba(40, 55, 90, 0.18); }
+/* 棋盘区 */
+.scr.gomoku .gm-board-wrap {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; border-radius: 12px;
+}
+.scr.gomoku .gm-board {
+  position: relative; flex: none;
+  width: calc(var(--gm-cell) * 15); height: calc(var(--gm-cell) * 15);
+  border-radius: 12px; touch-action: manipulation; box-sizing: border-box; overflow: hidden;
+  transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.28, 1);
+  will-change: transform;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(135deg, #e7ebf2, #d8deea 55%, #ccd4e2);
+  box-shadow: inset 0 1px 5px rgba(88, 104, 138, 0.22), 0 1px 3px rgba(40, 55, 90, 0.14);
+}
+/* 显式网格线：15 横 15 竖，第 i 条线位于 i*cell + cell/2（与交叉点中心一致） */
+.scr.gomoku .gm-lines { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.scr.gomoku .gm-line { position: absolute; background: #8e99ad; opacity: 0.55; }
+.scr.gomoku .gm-line-h { left: calc(var(--gm-cell) / 2); right: calc(var(--gm-cell) / 2); top: calc(var(--gm-cell) * var(--i) + var(--gm-cell) / 2); height: 1px; }
+.scr.gomoku .gm-line-v { top: calc(var(--gm-cell) / 2); bottom: calc(var(--gm-cell) / 2); left: calc(var(--gm-cell) * var(--i) + var(--gm-cell) / 2); width: 1px; }
+.scr.gomoku .gm-grid {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(15, var(--gm-cell)); grid-template-rows: repeat(15, var(--gm-cell));
+}
+.scr.gomoku .gm-point { width: var(--gm-cell); height: var(--gm-cell); box-sizing: border-box; position: relative; z-index: 2; }
+.scr.gomoku .gm-point:active::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: calc(var(--gm-cell) * 0.62); height: calc(var(--gm-cell) * 0.62);
+  transform: translate(-50%, -50%); border-radius: 50%; background: rgba(30, 36, 48, 0.18);
+}
+.scr.gomoku .gm-pieces { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.scr.gomoku .gm-piece {
+  position: absolute; left: 0; top: 0; width: var(--gm-cell); height: var(--gm-cell); border-radius: 50%;
+  transform: translate(calc(var(--c) * var(--gm-cell)), calc(var(--r) * var(--gm-cell)));
+  animation: gm-drop 0.16s ease-out;
+}
+.scr.gomoku .gm-piece.gm-b {
+  background: radial-gradient(circle at 34% 28%, #7c8496, #454c5c 42%, #1e2430 100%);
+  box-shadow: 0 2px 3px rgba(20, 26, 38, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+.scr.gomoku .gm-piece.gm-w {
+  background: radial-gradient(circle at 34% 28%, #ffffff, #f2f4f8 60%, #cdd4e0 100%);
+  box-shadow: 0 2px 3px rgba(20, 26, 38, 0.32), inset 0 -1px 2px rgba(150, 160, 180, 0.4), inset 0 1px 0 #fff;
+}
+.scr.gomoku .gm-piece.gm-last::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: #d9564a; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+@keyframes gm-drop {
+  from { transform: translate(calc(var(--c) * var(--gm-cell)), calc(var(--r) * var(--gm-cell))) scale(0.4); opacity: 0.3; }
+  to   { transform: translate(calc(var(--c) * var(--gm-cell)), calc(var(--r) * var(--gm-cell))) scale(1); opacity: 1; }
+}
+.scr.gomoku .gm-turn.gm-pick { background: rgba(61, 86, 142, 0.15); color: #31477e; }
+.scr.gomoku .gm-turn.gm-pick .gm-dot { display: none; }
+/* 整盘放大选点：第一下点空交叉点 → 棋盘以该点为中心整体放大（落位在棋盘区正中），
+   放大后直接点棋盘上任意交叉点即落子并自动恢复；无需另开浮层 */
+.scr.gomoku .gm-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.scr.gomoku .gm-turn { min-width: 0; }
+.scr.gomoku .gm-turn-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr.gomoku .gm-cancel {
+  flex: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700;
+  color: #31477e; background: rgba(61, 86, 142, 0.14); padding: 11px 13px; border-radius: 23px; line-height: 1;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.scr.gomoku .gm-cancel[hidden] { display: none; }
+.scr.gomoku .gm-cancel:active { background: rgba(61, 86, 142, 0.24); }
+/* 窄屏（≤350px，如 320 宽旧机）：顶栏按比例收一档，保证一行不挤不截断 */
+@media (max-width: 350px) {
+  .scr.gomoku .gm-top { gap: 6px; min-height: 42px; }
+  .scr.gomoku .gm-turn { gap: 6px; padding: 9px 11px; font-size: 12.5px; }
+  .scr.gomoku .gm-dot { width: 12px; height: 12px; }
+  .scr.gomoku .gm-result { font-size: 16px; }
+  .scr.gomoku .gm-level { padding: 2px; border-radius: 11px; }
+  .scr.gomoku .gm-lv { font-size: 12px; padding: 8px 9px; border-radius: 8px; }
+  .scr.gomoku .gm-cancel { font-size: 12px; padding: 9px 10px; }
+}
+.scr.gomoku .gm-anchor {
+  position: absolute; left: 0; top: 0; width: var(--gm-cell); height: var(--gm-cell);
+  pointer-events: none; z-index: 4;
+  transform: translate(calc(var(--c) * var(--gm-cell)), calc(var(--r) * var(--gm-cell)));
+}
+.scr.gomoku .gm-anchor[hidden] { display: none; }
+.scr.gomoku .gm-anchor::after {
+  content: ''; position: absolute; inset: 16%; border-radius: 50%;
+  border: 2px solid #3d568e; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 0 0 5px rgba(61, 86, 142, 0.16);
+  animation: gm-pulse 1.15s ease-in-out infinite;
+}
+@keyframes gm-pulse { 0%, 100% { transform: scale(0.9); opacity: 0.95; } 50% { transform: scale(1.06); opacity: 0.72; } }
+.scr.gomoku.gm-zoomed .gm-board-wrap {
+  background: #dde2ec;
+  box-shadow: inset 0 1px 5px rgba(88, 104, 138, 0.22), 0 1px 3px rgba(40, 55, 90, 0.14);
+}
+/* 底部三键大按钮 */
+.scr.gomoku .gm-bar { display: flex; gap: 8px; margin-top: 10px; }
+.scr.gomoku .g-btn {
+  flex: 1; min-height: 46px; padding: 0 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none;
+}
+.scr.gomoku .g-btn:active { transform: scale(0.96); background: rgba(58, 74, 108, 0.2); }
+.scr.gomoku .g-btn.g-new, .scr.gomoku .g-over .g-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.gomoku .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.gomoku .gm-undo:disabled { opacity: 0.42; }
+/* 结算遮罩 */
+.scr.gomoku .g-over {
+  position: absolute; inset: 0; border-radius: 12px; z-index: 7;
+  background: rgba(226, 232, 242, 0.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.gomoku .g-over[hidden] { display: none; }
+.scr.gomoku .g-over.in .g-over-card { animation: gm-card 0.22s ease; }
+@keyframes gm-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.gomoku .g-over-card {
+  width: min(84%, 260px); padding: 20px 14px 16px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.gomoku .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.gomoku .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6b7488; line-height: 1.5; }
+.scr.gomoku .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.gomoku .g-over-acts .g-btn { flex: none; padding: 0 18px; min-height: 38px; font-size: 13px; }
