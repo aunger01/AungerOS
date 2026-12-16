@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261215-34';
+  var V = '20261215-35';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -17,7 +17,7 @@
     { id: 'doc', name: '访达', tip: '文档 · 访达', group: 'sys', icon: 'os/icons/finder.png', kind: 'app' },
     { id: 'fx', name: 'Safari', tip: 'Safari · 浏览器', group: 'sys', icon: 'os/icons/safari.png', kind: 'app' },
     { id: 'team', name: '通讯录', tip: '团队 · 通讯录', group: 'sys', icon: 'os/icons/contacts.png', kind: 'app' },
-    { id: 'settings', name: '系统设置', tip: '系统设置', group: 'sys', icon: 'os/icons/settings.svg?v=' + V, kind: 'app' },
+    { id: 'settings', name: '系统设置', tip: '系统设置', group: 'sys', icon: 'os/icons/settings.png?v=' + V, kind: 'app' },
     { id: 'calc', name: '计算器', tip: '计算器', group: 'mini', icon: 'os/icons/calculator.png', kind: 'app' },
     { id: 'notes', name: '便签', tip: '便签', group: 'mini', icon: 'os/icons/stickies.svg', kind: 'app' },
     // 时钟图标带 ?v=：CF 边缘曾把无查询串的 /os/icons/clock.svg 缓存成首页 HTML（软 404），加版本号绕过
