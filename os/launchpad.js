@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261215-31';
+  var V = '20261215-32';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -19,7 +19,11 @@
     { mines: true, name: '扫雷', icon: 'os/icons/minesweeper.svg?v=20261215-20' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
     { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
-    { settings: true, name: '系统设置', icon: 'os/icons/settings.svg?v=20261215-26' }
+    { settings: true, name: '系统设置', icon: 'os/icons/settings.svg?v=20261215-26' },
+    // AI 外链：走 Safari 内嵌（XZApps.openUrl），与 Dock 同源，可无感对话
+    { id: 'doubao', name: '豆包', icon: 'os/icons/doubao.svg?v=' + V, safariUrl: 'https://www.doubao.com/' },
+    { id: 'yuanbao', name: '元宝搜索', icon: 'os/icons/yuanbao-search.svg?v=' + V, safariUrl: 'https://so.qq.com/' },
+    { id: 'monkeycode', name: 'MonkeyCode', icon: 'os/icons/monkeycode.svg?v=' + V, safariUrl: 'https://monkeycode-ai.com/console/tasks' }
   ];
 
   var MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg>';
@@ -132,6 +136,8 @@
     if (id === 'doodle') { openDoodle(); return; }
     if (id === 'pp') { openPP(); return; }
     if (id === 'settings') { openSettings(arg); return; }
+    var ai = APPS.filter(function (x) { return x.id === id; })[0];
+    if (ai && ai.safariUrl && window.XZApps && window.XZApps.openUrl) { window.XZApps.openUrl(ai.safariUrl, ai.name); return; }
     if (window.XZApps) window.XZApps.open(id);
   }
 
@@ -149,6 +155,7 @@
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }
     if (a.settings) { openSettings(); return; }
+    if (a.safariUrl && window.XZApps && window.XZApps.openUrl) { window.XZApps.openUrl(a.safariUrl, a.name); return; }
     if (window.XZApps) window.XZApps.open(a.id);
   }
 

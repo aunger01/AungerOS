@@ -5,6 +5,7 @@
   var CALL_CONNECTED = 'os/media/call-connected.m4a?v=20260612';
   var CALL_DIALING_MS = 7660;
   var CALL_CONNECTED_MS = 6640;
+  var fxLaunchUrl = null;   // openUrl 打开 Safari 时置位，wire 里据此跳过默认「切安杰主页」定时器
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -1079,6 +1080,8 @@
         activateTab(tab, function (p) { return p.getAttribute('data-preview-url') === url; }, url);
         tabScroll.scrollLeft = tab.offsetLeft;
       }
+      // 暴露给 Dock 的豆包 / 元宝搜索图标：点一下就在本 Safari 窗口内开标签（可无感对话）
+      el.__fxOpenUrl = function (url, title) { openPreview(url, title || '网页', 'site'); };
       // 内嵌页（主页工具卡 / 案例集卡片）请外层开新标签：同源 + 路径白名单双重校验
       function onToolMsg(e) {
         if (e.origin !== location.origin) return;
@@ -1099,8 +1102,10 @@
       }
       window.addEventListener('message', onToolMsg);
       // 默认停在「安杰主页」，等窗口动画落定再挂 iframe，避免抢首帧
+      // 但 Dock 的豆包 / 元宝搜索是带目标网址打开的（fxLaunchUrl）：跳过默认切换，别把目标标签盖掉
       var homeTab = el.querySelector('.web-tab[data-tab="site"]');
-      if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
+      if (fxLaunchUrl) { /* 目标标签由 openUrl → openPreview 直接激活 */ }
+      else if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
       // 新窗口：标签栏是空的，补一张空白标签页并聚焦地址栏
       else if (!el.querySelector('.web-tabs-scroll .web-tab')) setTimeout(newBlankTab, 90);
 
@@ -1349,6 +1354,21 @@
 
   var openSeq = 0;
   window.XZApps = {
+    /* Dock 的豆包 / 元宝搜索：复用 Safari 单窗口，在其中开一个内嵌标签 */
+    openUrl: function (url, title) {
+      fxLaunchUrl = url;                       // 新建窗口时让 wire 跳过默认主页切换
+      var el = window.XZApps.open('fx');
+      fxLaunchUrl = null;                      // wire 是同步执行的，用完即清
+      if (!el) return;
+      if (el.__fxOpenUrl) el.__fxOpenUrl(url, title);
+      else {
+        // 极少数情况窗口已存在但还没 wire：等一帧再试，或退回地址栏
+        setTimeout(function () {
+          if (el.__fxOpenUrl) el.__fxOpenUrl(url, title);
+          else { var u = el.querySelector('#fx-url'); if (u) { u.value = url; u.dispatchEvent(new Event('keydown', { key: 'Enter', bubbles: true })); } }
+        }, 60);
+      }
+    },
     open: function (id, pos) {
       var app = APPS[id];
       if (!app) return;

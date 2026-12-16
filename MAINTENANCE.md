@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-16（版本 `20261215-31`，提交 `851d958`；最新提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-16（版本 `20261215-32`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -76,7 +76,7 @@ os/                     电脑版脚本、样式、素材
   appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
   miniapps.css          启动台（Launchpad）与计算器等小工具样式（2026-12-14 新增）
   launchpad.js          启动台：点 Dock 左端火箭打开，磨砂全屏宫格 + 搜索；按需建 DOM；XZLaunchpad.openApp(id, tab) 供 Dock/菜单栏按 id 开应用
-  dock.js               程序坞动态渲染：按系统设置显隐图标（默认 10 个，上限 16），图标越多越小（>10 个每个 -4px，最小 40px）
+  dock.js               程序坞动态渲染：按系统设置显隐图标（默认 13 个，上限 16），图标越多越小（>10 个每个 -4px，最小 40px）；豆包/元宝搜索/MonkeyCode 走 kind:'safari' 在 Safari 内嵌打开
   wallpaper.js          自定义壁纸：选图后 canvas 压缩（长边 ≤2560，WebP q0.85）存 IndexedDB['xz-wall']，objectURL 挂内联 --wall；纯本地、不上传
   widgets.js            桌面小组件（时钟/日历/天气/便签摘要）：桌面层 .desk-widgets，毛玻璃卡片可拖动、记位置；显隐与位置存 xz.widgets.v1
   calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js
@@ -406,7 +406,7 @@ var APPS = {
 
 - **入口**：Dock 最左端银灰九宫格按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
 - **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
-- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon`）。**只收站内应用**（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/涂鸦板，官方 iframe 嵌入的 Photopea，以及系统设置）；抖音/小红书/B站/视频号/公众号等外链与扫码留在 Dock，不进启动台（圣上 2026-12-14 定的）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，同时在 `os/dock.js` 的 `ITEMS` 里登记（否则系统设置里看不到、也放不进程序坞）；Dock 默认仍只有原来 10 个，小工具由用户在「系统设置 ▸ 桌面与程序坞」自行打开（见 §7.8 系统设置）。Dock 灯只认 `data-app`。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon` / `safariUrl`）。13 个站内应用（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/涂鸦板，官方 iframe 嵌入的 Photopea，以及系统设置）+ **3 个 AI 外链**（豆包 `https://www.doubao.com/`、元宝搜索 `https://so.qq.com/`、MonkeyCode `https://monkeycode-ai.com/console/tasks`），共 16 个。AI 外链条目用 `safariUrl` 字段，`launch()` / `openApp()` 里据此走 `XZApps.openUrl()` 在 Safari 内嵌开标签（可无感对话，MonkeyCode 需自行登录），**不是系统新标签**；与 Dock 的同名图标共用一套 URL。抖音/小红书/B站/视频号/公众号等普通外链与扫码仍只在 Dock（`kind:'href'` 系统新标签），不进启动台（圣上 2026-12-14 定的，AI 三个是 2026-12-16 特批进启动台）。图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，同时在 `os/dock.js` 的 `ITEMS` 里登记（否则系统设置里看不到、也放不进程序坞）；Dock 默认现为 13 个（含三个 AI），其余小工具由用户在「系统设置 ▸ 桌面与程序坞」自行打开（见 §7.8 系统设置）。Dock 灯只认 `data-app`。
 - **懒加载**：「用完即关」的小工具（如计算器）脚本不写在 `desktop.html` 里，点开时 `launchpad.js` 的 `lazyScript(file, flag, api)` 动态插 `<script src="…?v=' + V + '">`（`V` 在 launchpad.js 顶部；`flag` 是全局对象名如 `XZCalc`）。「桌面常驻」型（如便签）改在 `desktop.html` 里直接引入、随页加载恢复，不走懒加载——区分标准：刷新后要自动回到桌面的，直接引入；点开才用、关掉即消失的，懒加载。
 - **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
 - **便签**（`os/notes.js`，2026-12-15 加，同日两次重构）：**每张便签直接挂在 `.desktop` 上、`position:absolute`，仿 macOS「便笺」外观**——圆角彩纸 + 同色系略深标题栏（`.st-head`）+ 阴影，浮在桌面任意角落、与终端等窗口混排层级（macOS 便签默认浮在最前，故便签 z 高于普通窗口是正确行为，勿"自动退到窗口下"）。`desktop.html` 直接引入本脚本（`?v=`），加载即 `restoreAll()`（`DOMContentLoaded` 或立即）把已存便签恢复到桌面；**初始无便签时桌面是空的**，点启动台「便签」或便签上的 ＋ 才 `create()` 新建（级联定位 `make()`，模拟 macOS 多开）。

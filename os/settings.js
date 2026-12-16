@@ -110,7 +110,7 @@
           '<button type="button" class="s-nav on" data-tab="look"><span class="s-nic p1">' + ICON_APPEAR + '</span>外观</button>' +
           '<button type="button" class="s-nav" data-tab="desk"><span class="s-nic p2">' + ICON_DESK + '</span>桌面与程序坞</button>' +
           '<button type="button" class="s-nav" data-tab="widgets"><span class="s-nic p5">' + ICON_WIDGET + '</span>桌面小组件</button>' +
-          '<button type="button" class="s-nav" data-tab="safari"><img class="s-nic-img" src="os/icons/safari.png" alt="" draggable="false" />Safari</button>' +
+          '<button type="button" class="s-nav" data-tab="safari"><img class="s-nic-img" src="os/icons/safari.png" alt="" draggable="false" />浏览器</button>' +
           '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
           '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
         '</aside>' +
@@ -188,7 +188,7 @@
               '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
               '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
-              '<div class="s-about-row"><span>资源版本</span><b>20261215-31</b></div>' +
+              '<div class="s-about-row"><span>资源版本</span><b>20261215-32</b></div>' +
             '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
