@@ -2006,12 +2006,15 @@
               '<div class="t-box t-stat"><span class="t-lab">等级</span><b class="t-level">1</b></div>' +
             '</div>' +
           '</div>' +
-          '<div class="t-touch">' +
-            '<button type="button" data-t="left" aria-label="左移">◀</button>' +
-            '<button type="button" data-t="rot" aria-label="旋转">⟳</button>' +
-            '<button type="button" data-t="right" aria-label="右移">▶</button>' +
-            '<button type="button" data-t="down" aria-label="软降">▼</button>' +
-            '<button type="button" data-t="drop" aria-label="速降">⤓</button>' +
+          '<div class="t-touch t-pad">' +
+            '<div class="t-dpad" role="group" aria-label="方向键">' +
+              '<button type="button" class="t-dpad-btn t-dpad-up" data-t="rot" aria-label="旋转">⟳</button>' +
+              '<button type="button" class="t-dpad-btn t-dpad-left" data-t="left" aria-label="左移">◀</button>' +
+              '<span class="t-dpad-hub" aria-hidden="true"></span>' +
+              '<button type="button" class="t-dpad-btn t-dpad-right" data-t="right" aria-label="右移">▶</button>' +
+              '<button type="button" class="t-dpad-btn t-dpad-down" data-t="down" aria-label="软降">▼</button>' +
+            '</div>' +
+            '<button type="button" class="t-drop" data-t="drop" aria-label="速降">掉落</button>' +
           '</div>' +
         '</div>' +
       '</div></div>';

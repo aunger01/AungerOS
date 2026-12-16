@@ -1100,19 +1100,19 @@
 }
 .scr.tetris .g-app {
   display: flex; flex-direction: column; width: 100%; max-width: 430px; height: 100%;
-  min-height: 0; box-sizing: border-box; padding: 12px 12px 14px; border-radius: 24px;
+  min-height: 0; box-sizing: border-box; padding: 10px 12px 10px; border-radius: 24px;
   background: rgba(255, 255, 255, 0.74);
   box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 /* 头部 */
-.scr.tetris .g-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: auto; margin-bottom: 10px; }
+.scr.tetris .g-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: auto; margin-bottom: 8px; }
 .scr.tetris .g-brand { font-size: clamp(22px, 6.8vw, 28px); letter-spacing: -0.5px; color: #262b36; font-weight: 800; }
 .scr.tetris .g-scores { display: flex; gap: 8px; flex: none; }
 .scr.tetris .g-score { position: relative; min-width: 66px; padding: 5px 10px 6px; border-radius: 12px; background: rgba(58, 74, 108, 0.1); text-align: center; box-sizing: border-box; }
 .scr.tetris .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6b7488; font-weight: 700; }
 .scr.tetris .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #262b36; font-variant-numeric: tabular-nums; }
 /* 按钮行 */
-.scr.tetris .g-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.scr.tetris .g-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .scr.tetris .g-btn {
   min-height: 38px; padding: 8px 16px; border: 0; border-radius: 11px;
   background: rgba(58, 74, 108, 0.12); color: #262b36;
@@ -1182,27 +1182,68 @@
 .scr.tetris .t-stat { display: flex; flex-direction: column; align-items: center; }
 .scr.tetris .t-stat .t-lab { margin-bottom: 1px; }
 .scr.tetris .t-stat b { font-size: 18px; font-weight: 800; color: #262b36; font-variant-numeric: tabular-nums; line-height: 1.15; }
-/* 底部大号触控键 */
-.scr.tetris .t-touch { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
-.scr.tetris .t-touch button {
-  height: 48px; border: 0; border-radius: 14px;
-  background: linear-gradient(180deg, #eef1f7, #e2e7f0); color: #313a4c;
-  font-size: 19px; font-weight: 700; cursor: pointer; outline: 0;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), 0 2px 4px rgba(40,55,90,0.14);
-  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  user-select: none; -webkit-user-select: none;
+/* 底部手柄式控制区：左十字方向键（上旋转/左移/右移/下软降）+ 右大号圆「掉落」键 */
+.scr.tetris .t-touch.t-pad {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-top: 6px; padding: 0 6px 2px;
+  --dpad: clamp(45px, 12vw, 54px);
+  --dpad-gap: 4px;
+  --drop: clamp(80px, 22vw, 96px);
 }
-.scr.tetris .t-touch button:active { transform: translateY(1px); background: linear-gradient(180deg, #dfe5f0, #d2dae8); }
-.scr.tetris .t-touch button[data-t="left"],
-.scr.tetris .t-touch button[data-t="rot"],
-.scr.tetris .t-touch button[data-t="right"] { grid-column: span 2; }
-.scr.tetris .t-touch button[data-t="down"],
-.scr.tetris .t-touch button[data-t="drop"] { grid-column: span 3; }
-.scr.tetris .t-touch button[data-t="drop"] {
-  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
-  box-shadow: 0 2px 5px rgba(45,65,110,0.3), inset 0 1px 0 rgba(255,255,255,0.28);
+@media (max-height: 700px) {
+  .scr.tetris .t-touch.t-pad { --dpad: 42px; --drop: 74px; }
 }
-.scr.tetris .t-touch button[data-t="drop"]:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+/* 十字方向键 3×3 */
+.scr.tetris .t-dpad {
+  display: grid; flex: none;
+  grid-template-columns: repeat(3, var(--dpad));
+  grid-template-rows: repeat(3, var(--dpad));
+  gap: var(--dpad-gap);
+  justify-content: center; align-items: center;
+}
+.scr.tetris .t-dpad-btn {
+  width: var(--dpad); height: var(--dpad); border: 0; border-radius: 50%;
+  padding: 0; margin: 0;
+  background: radial-gradient(120% 120% at 30% 22%, #ffffff 0%, #eef1f8 46%, #dde3ef 100%);
+  color: #3a4a6c; font-size: 18px; font-weight: 800; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; outline: 0; touch-action: manipulation;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 -2px 5px rgba(70, 90, 130, 0.12) inset,
+              0 4px 10px rgba(40, 55, 90, 0.16), 0 0 0 1px rgba(58, 74, 108, 0.08);
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+}
+.scr.tetris .t-dpad-btn:active {
+  transform: translateY(1.5px) scale(0.96);
+  background: radial-gradient(120% 120% at 30% 22%, #e8edf6 0%, #dde4ef 50%, #cfd8e6 100%);
+  box-shadow: 0 1px 3px rgba(40, 55, 90, 0.2) inset, 0 1px 2px rgba(40, 55, 90, 0.12);
+}
+.scr.tetris .t-dpad-up { grid-area: 1 / 2; font-size: 20px; }
+.scr.tetris .t-dpad-left { grid-area: 2 / 1; }
+.scr.tetris .t-dpad-hub {
+  grid-area: 2 / 2; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(58, 74, 108, 0.28), rgba(58, 74, 108, 0.14));
+  place-self: center; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.scr.tetris .t-dpad-right { grid-area: 2 / 3; }
+.scr.tetris .t-dpad-down { grid-area: 3 / 2; }
+/* 右侧大号「掉落」圆键（主蓝色，沿用现有 ios 主按钮配色） */
+.scr.tetris .t-drop {
+  width: var(--drop); height: var(--drop); border: 0; border-radius: 50%; padding: 0;
+  flex: none; margin-right: 4px;
+  background: radial-gradient(120% 120% at 30% 20%, #7b95cf 0%, #5b74b0 42%, #3a528c 100%);
+  color: #fff; font-size: 17px; font-weight: 800; letter-spacing: 2px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; outline: 0; touch-action: manipulation;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 6px 14px rgba(45, 65, 110, 0.34), 0 0 0 1px rgba(40, 55, 90, 0.12);
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.scr.tetris .t-drop:active {
+  transform: translateY(1.5px) scale(0.95);
+  background: radial-gradient(120% 120% at 30% 20%, #6b86c2 0%, #4c659e 45%, #2e4478 100%);
+  box-shadow: inset 0 3px 6px rgba(20, 32, 60, 0.35), 0 2px 5px rgba(45, 65, 110, 0.3);
+}
 /* 结算遮罩 */
 .scr.tetris .g-over {
   position: absolute; inset: 0; border-radius: 12px; z-index: 7;
