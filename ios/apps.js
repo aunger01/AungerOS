@@ -1979,17 +1979,13 @@
     return '<div class="scr tetris" id="scr-gtetris">' + nav('主屏', '俄罗斯方块') +
       '<div class="scr-body tetris-body">' +
         '<div class="g-app t-app">' +
-          '<div class="g-head">' +
-            '<div class="g-brand">俄罗斯方块</div>' +
+          '<div class="g-bar t-top">' +
+            '<button type="button" class="g-btn g-new t-new">新游戏</button>' +
+            '<button type="button" class="g-btn t-pause">暂停</button>' +
             '<div class="g-scores">' +
               '<div class="g-score"><span class="g-lab">得分</span><b class="t-score">0</b></div>' +
               '<div class="g-score"><span class="g-lab">最高</span><b class="t-best">0</b></div>' +
             '</div>' +
-          '</div>' +
-          '<div class="g-bar">' +
-            '<button type="button" class="g-btn g-new t-new">新游戏</button>' +
-            '<button type="button" class="g-btn t-pause">暂停</button>' +
-            '<span class="g-hint">滑动棋盘 / 点按键</span>' +
           '</div>' +
           '<div class="t-main">' +
             '<div class="g-board t-board">' +
