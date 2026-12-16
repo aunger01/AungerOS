@@ -608,3 +608,478 @@
     radial-gradient(110% 80% at 50% 105%, rgba(64, 74, 130, 0.95) 0%, transparent 70%),
     linear-gradient(170deg, #3a4468 0%, #333c5c 45%, #262e4c 100%);
 }
+
+/* ============================================================
+   2048 小游戏（ios/apps.js game2048Scr）——手机全屏版
+   复用桌面 .g-* 外壳类名，棋盘尺寸改 CSS 变量自适应窄屏；
+   配色与桌面同源（莫兰迪低饱和色阶），状态栏由 syncStatus 自动切 ink。
+   ============================================================ */
+.scr.game2048 {
+  --g-gap: clamp(6px, 1.9vw, 9px);
+  --g-board: min(358px, 92vw);
+  --g-cell: calc((var(--g-board) - 5 * var(--g-gap)) / 4);
+  background: linear-gradient(180deg, #fbfcfe 0%, #f3f4f8 100%);
+}
+.scr.game2048 .g2048-body {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 14px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.game2048 .g-app {
+  width: 100%; max-width: 400px; height: auto; box-sizing: border-box;
+  padding: 16px 16px 20px; border-radius: 22px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 36px rgba(40, 55, 90, 0.1);
+}
+.scr.game2048 .g-head { height: auto; margin-bottom: 12px; }
+.scr.game2048 .g-brand { font-size: clamp(27px, 8vw, 34px); }
+.scr.game2048 .g-score { min-width: 66px; }
+.scr.game2048 .g-hint { font-size: 10px; }
+.scr.game2048 .g-bar { margin: 4px 0 14px; }
+.scr.game2048 .g-btn { padding: 8px 14px; font-size: 12.5px; }
+
+.scr.game2048 .g-board {
+  position: relative;
+  width: var(--g-board);
+  height: var(--g-board);
+  margin: 0 auto; border-radius: 14px; background: #d9dde7;
+  box-shadow: inset 0 1px 3px rgba(40, 55, 90, 0.1);
+  box-sizing: border-box; touch-action: none;
+}
+.scr.game2048 .g-grid {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(4, var(--g-cell)); grid-template-rows: repeat(4, var(--g-cell));
+  gap: var(--g-gap); padding: var(--g-gap); box-sizing: border-box;
+}
+.scr.game2048 .g-cell { border-radius: 9px; background: rgba(58, 74, 108, 0.08); }
+.scr.game2048 .g-tiles { position: absolute; inset: 0; }
+.scr.game2048 .g-tile {
+  position: absolute; left: 0; top: 0; width: var(--g-cell); height: var(--g-cell);
+  transform: translate(calc(var(--c) * (var(--g-cell) + var(--g-gap)) + var(--g-gap)), calc(var(--r) * (var(--g-cell) + var(--g-gap)) + var(--g-gap)));
+  transition: transform 0.11s ease-in-out; will-change: transform;
+}
+.scr.game2048 .g-in {
+  width: 100%; height: 100%; border-radius: 9px; display: grid; place-items: center;
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: calc(var(--g-cell) * 0.42); font-weight: 800; letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums; box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(34, 46, 78, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.scr.game2048 .g-in.v2 { background: linear-gradient(180deg, #ffffff, #f1f4f9); color: #3d568e; }
+.scr.game2048 .g-in.v4 { background: linear-gradient(180deg, #e6ecf7, #d7e1f1); color: #35508e; }
+.scr.game2048 .g-in.v8 { background: linear-gradient(180deg, #cfdaeb, #bccbe3); color: #2a4585; }
+.scr.game2048 .g-in.v16 { background: linear-gradient(180deg, #b3c4de, #9fb4d3); color: #1e386f; }
+.scr.game2048 .g-in.v32 { background: linear-gradient(180deg, #accbc9, #93bcba); color: #14494a; }
+.scr.game2048 .g-in.v64 { background: linear-gradient(180deg, #b4cdb1, #9cbd9a); color: #1f4a2b; }
+.scr.game2048 .g-in.v128 { background: linear-gradient(180deg, #e3d3a6, #d3bf88); color: #5c4208; }
+.scr.game2048 .g-in.v256 { background: linear-gradient(180deg, #e5c5a7, #d5ab85); color: #69370d; }
+.scr.game2048 .g-in.v512 { background: linear-gradient(180deg, #e0b6ac, #d19e92); color: #5d2116; }
+.scr.game2048 .g-in.v1024 { background: linear-gradient(180deg, #d7bccb, #c4a1b6); color: #542140; font-size: calc(var(--g-cell) * 0.31); box-shadow: 0 2px 8px rgba(110, 70, 95, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.42); }
+.scr.game2048 .g-in.v2048 { background: linear-gradient(180deg, #eed8a0, #dfbf70); color: #5a3c04; font-size: calc(var(--g-cell) * 0.31); box-shadow: 0 0 18px rgba(212, 174, 92, 0.48), 0 2px 6px rgba(34, 46, 78, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.scr.game2048 .g-in.vsuper { background: linear-gradient(180deg, #5a5f6d, #414654); color: #f4f5f8; font-size: calc(var(--g-cell) * 0.28); }
+.scr.game2048 .g-in.g-fresh { animation: g-appear 0.16s ease; }
+@keyframes g-appear { from { transform: scale(0); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
+.scr.game2048 .g-in.g-pop { animation: g-pop 0.16s ease; }
+@keyframes g-pop { 0% { transform: scale(1); } 50% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.scr.game2048 .g-plus.run { animation: g-plus 0.55s ease-out; }
+@keyframes g-plus { 0% { opacity: 0.95; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-24px); } }
+.scr.game2048 .g-over {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 5;
+  background: rgba(246, 247, 250, 0.8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.game2048 .g-over[hidden] { display: none; }
+.scr.game2048 .g-over.in .g-over-card { animation: g-card 0.22s ease; }
+@keyframes g-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.game2048 .g-over-card {
+  width: min(78%, 252px); padding: 18px 14px 14px; border-radius: 16px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.game2048 .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.game2048 .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e7482; }
+.scr.game2048 .g-over-acts { display: flex; justify-content: center; gap: 8px; }
+.scr.game2048 .g-over-acts .g-btn { padding: 8px 14px; font-size: 12.5px; }
+.scr.game2048 .g-over .g-again, .scr.game2048 .g-over.win .g-keep { background: linear-gradient(180deg, #7e95be, #607aa8); color: #fff; box-shadow: 0 1px 2px rgba(66, 92, 142, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.26); }
+.scr.game2048 .g-over .g-keep, .scr.game2048 .g-over.win .g-again { background: rgba(58, 74, 108, 0.1); color: #262b36; box-shadow: none; }
+
+/* ---- 2048 手机端美化修正（覆盖上面初版）：补齐电脑版缺失的 flex 布局 + iOS 风格触控优化 ---- */
+/* 棋盘收进卡片内容区（卡片 390 屏实际内容宽约 330px），不再溢出歪斜 */
+.scr.game2048 {
+  --g-gap: clamp(5px, 1.5vw, 8px);
+  --g-board: min(320px, 80vw);
+  --g-cell: calc((var(--g-board) - 5 * var(--g-gap)) / 4);
+  background: linear-gradient(180deg, #f7f8fc 0%, #eef0f6 100%);
+}
+.scr.game2048 .g2048-body { padding: 12px 14px calc(24px + env(safe-area-inset-bottom)); }
+.scr.game2048 .g-app {
+  max-width: 360px; padding: 18px 16px 22px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 头部：标题居左，分数胶囊居右（电脑版 .g-head/.g-scores 的 flex 在手机端未加载，在此补齐） */
+.scr.game2048 .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 16px; }
+.scr.game2048 .g-brand { font-size: clamp(30px, 9vw, 38px); }
+.scr.game2048 .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.game2048 .g-score { position: relative; min-width: 70px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(58, 74, 108, 0.1); text-align: center; box-sizing: border-box; }
+.scr.game2048 .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6e7482; font-weight: 700; }
+.scr.game2048 .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #262b36; font-variant-numeric: tabular-nums; }
+.scr.game2048 .g-plus { position: absolute; left: 0; right: 0; top: 3px; font-size: 15px; font-weight: 800; color: #5b78ad; opacity: 0; pointer-events: none; }
+.scr.game2048 .g-plus.run { animation: g-plus 0.55s ease-out; }
+/* 按钮行：撤销/新游戏居左，提示居右 */
+.scr.game2048 .g-bar { display: flex; align-items: center; gap: 8px; margin: 2px 0 16px; }
+.scr.game2048 .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(58, 74, 108, 0.1); color: #262b36;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.game2048 .g-btn:active { transform: scale(0.96); background: rgba(58, 74, 108, 0.18); }
+.scr.game2048 .g-btn:disabled { opacity: 0.4; transform: none; }
+.scr.game2048 .g-btn:disabled:active { background: rgba(58, 74, 108, 0.1); }
+.scr.game2048 .g-btn.g-new,
+.scr.game2048 .g-over .g-again, .scr.game2048 .g-over.win .g-keep {
+  background: linear-gradient(180deg, #7e95be, #607aa8); color: #fff;
+  box-shadow: 0 2px 5px rgba(66, 92, 142, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.scr.game2048 .g-btn.g-new:active { background: linear-gradient(180deg, #6f86b1, #54709e); }
+.scr.game2048 .g-hint { margin-left: auto; font-size: 10px; color: #9aa0ac; }
+/* 结算卡片： wider padding / 圆润 */
+.scr.game2048 .g-over-card { padding: 22px 16px 18px; border-radius: 20px; }
+.scr.game2048 .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+
+/* ============================================================
+   贪吃蛇小游戏（ios/apps.js snakeScr）——手机全屏版
+   复用 2048 已验收的 .g-* iOS 外壳；棋盘格子由 JS 按实际宽度
+   动态算 --s-cell（16×16），任意窄屏自适应，配色沿用桌面薄荷青绿。
+   ============================================================ */
+.scr.snake {
+  --s-cell: 20px;
+  --s-board: min(336px, 86vw);
+  background: linear-gradient(180deg, #f7fbf9 0%, #eef4f1 100%);
+}
+.scr.snake .snake-body {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 14px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.snake .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 22px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 12px 40px rgba(40, 82, 64, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 头部：标题居左，分数胶囊居右 */
+.scr.snake .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 16px; }
+.scr.snake .g-brand { font-size: clamp(28px, 8.5vw, 36px); letter-spacing: -0.5px; color: #234a3a; font-weight: 800; }
+.scr.snake .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.snake .g-score { position: relative; min-width: 70px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(52, 168, 127, 0.12); text-align: center; box-sizing: border-box; }
+.scr.snake .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6e8a7d; font-weight: 700; }
+.scr.snake .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #234a3a; font-variant-numeric: tabular-nums; }
+.scr.snake .g-plus { position: absolute; left: 0; right: 0; top: 3px; font-size: 15px; font-weight: 800; color: #2f9e73; opacity: 0; pointer-events: none; }
+.scr.snake .g-plus.run { animation: s-plus 0.55s ease-out; }
+@keyframes s-plus { 0% { opacity: 0.95; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-24px); } }
+/* 按钮行 */
+.scr.snake .g-bar { display: flex; align-items: center; gap: 8px; margin: 2px 0 16px; }
+.scr.snake .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(52, 168, 127, 0.14); color: #234a3a;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.snake .g-btn:active { transform: scale(0.96); background: rgba(52, 168, 127, 0.24); }
+.scr.snake .g-btn:disabled { opacity: 0.4; transform: none; }
+.scr.snake .g-btn.g-new,
+.scr.snake .g-over .g-again, .scr.snake .g-over.win .g-keep {
+  background: linear-gradient(180deg, #43b98d, #2f9e73); color: #fff;
+  box-shadow: 0 2px 5px rgba(38, 122, 90, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.snake .g-btn.g-new:active { background: linear-gradient(180deg, #3ba982, #278b64); }
+.scr.snake .g-hint { margin-left: auto; font-size: 10px; color: #9aa8a0; }
+/* 棋盘：16×16 格，--s-cell 由 JS 按 board.clientWidth 动态算 */
+.scr.snake .s-board {
+  position: relative; width: var(--s-board); height: var(--s-board); margin: 0 auto;
+  border-radius: 14px; overflow: hidden; touch-action: none; box-sizing: border-box;
+  background-color: #ecf6f0;
+  background-image: conic-gradient(from 0deg, rgba(46, 150, 110, 0.08) 0 25%, transparent 0 50%, rgba(46, 150, 110, 0.08) 0 75%, transparent 0);
+  background-size: calc(var(--s-cell) * 2) calc(var(--s-cell) * 2);
+  background-position: 4px 4px;
+  box-shadow: inset 0 1px 3px rgba(24, 100, 74, 0.12);
+}
+.scr.snake .s-segs { position: absolute; inset: 0; z-index: 1; }
+.scr.snake .s-seg { position: absolute; left: 0; top: 0; width: var(--s-cell); height: var(--s-cell); }
+.scr.snake .s-seg-in {
+  position: absolute; inset: 1px; display: block; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.scr.snake .s-seg-in.s-head {
+  inset: 0; border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(20, 90, 66, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.scr.snake .s-eyes { position: absolute; inset: 0; transform: rotate(var(--rot, 0deg)); }
+.scr.snake .s-eye { position: absolute; right: 22%; width: 18%; height: 18%; border-radius: 50%; background: #fff; }
+.scr.snake .s-eye:nth-child(1) { top: 22%; }
+.scr.snake .s-eye:nth-child(2) { bottom: 22%; }
+.scr.snake .s-food { position: absolute; left: 0; top: 0; width: var(--s-cell); height: var(--s-cell); }
+.scr.snake .s-food[hidden] { display: none; }
+.scr.snake .s-fruit {
+  position: absolute; inset: 12%; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffa28d 0%, #f0604f 55%, #dd473b 100%);
+  box-shadow: 0 1px 3px rgba(150, 40, 30, 0.3);
+  animation: s-pulse 1.2s ease-in-out infinite;
+}
+.scr.snake .s-fruit::before {
+  content: ''; position: absolute; width: 30%; height: 20%;
+  top: -2%; left: 50%; border-radius: 0 100% 0 100%;
+  background: #4fbf7a; transform: rotate(-28deg);
+}
+@keyframes s-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+/* 结算遮罩 */
+.scr.snake .g-over {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 5;
+  background: rgba(236, 246, 240, 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.snake .g-over.s-ready { background: rgba(246, 250, 248, 0.56); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.scr.snake .g-over[hidden] { display: none; }
+.scr.snake .g-over.in .g-over-card { animation: s-card 0.22s ease; }
+@keyframes s-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.snake .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.snake .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #234a3a; }
+.scr.snake .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e8a7d; }
+.scr.snake .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.snake .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+.scr.snake .g-over .g-keep { background: rgba(52, 168, 127, 0.12); color: #234a3a; box-shadow: none; }
+
+/* ============================================================
+   涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
+   复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，
+   色板/笔刷窄屏自动换行；逻辑与电脑版一致（存档键独立）。
+   ============================================================ */
+.scr.doodle { background: linear-gradient(180deg, #f7f8fc 0%, #eef0f6 100%); }
+.scr.doodle .doodle-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.doodle .d-app {
+  display: flex; flex-direction: column; width: 100%; max-width: 440px; height: 100%;
+  min-height: 0; box-sizing: border-box; padding: 14px 14px 16px;
+  border-radius: 22px; background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #262b36; outline: 0; user-select: none; -webkit-user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.scr.doodle .d-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; margin-bottom: 8px; }
+.scr.doodle .g-brand { font-size: clamp(24px, 7vw, 30px); font-weight: 800; letter-spacing: -0.5px; }
+.scr.doodle .d-acts { display: flex; gap: 6px; }
+.scr.doodle .d-acts .g-btn { min-height: 36px; padding: 7px 12px; font-size: 12.5px; }
+.scr.doodle .g-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.scr.doodle .d-colors { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.scr.doodle .d-sw {
+  width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: var(--c); -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(40, 55, 90, 0.16);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
+}
+.scr.doodle .d-sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(78, 116, 192, 0.6); transform: scale(1.05); }
+.scr.doodle .d-app.erasing .d-sw { opacity: 0.42; }
+.scr.doodle .d-er {
+  min-height: 30px; padding: 5px 12px; border: 0; border-radius: 9px;
+  background: rgba(58, 74, 108, 0.1); color: #3f4859;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.doodle .d-er.on { background: #3f4859; color: #fff; }
+.scr.doodle .d-sizes { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.scr.doodle .d-sz {
+  width: 34px; height: 34px; border: 0; padding: 0; border-radius: 9px; background: transparent;
+  display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease;
+}
+.scr.doodle .d-sz i { display: block; border-radius: 50%; background: #7a8294; }
+.scr.doodle .d-sz.on { background: rgba(58, 74, 108, 0.14); }
+.scr.doodle .d-sz.on i { background: #2f384c; }
+.scr.doodle .d-stage {
+  position: relative; flex: 1; min-height: 160px; border-radius: 14px; overflow: hidden;
+  background: #fff; box-shadow: 0 1px 2px rgba(40, 55, 90, 0.08);
+}
+.scr.doodle .d-stage::after {
+  content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(40, 55, 90, 0.1), inset 0 2px 4px rgba(40, 55, 90, 0.05);
+}
+.scr.doodle .d-canvas { display: block; cursor: crosshair; touch-action: none; }
+
+/* ============================================================
+   计算器（ios/apps.js calcScr）——手机全屏 macOS 深色风格
+   深色底 + 灰功能键 + 橙运算键；键盘 flex 撑满、圆形按键触控区放大；
+   屏幕区右上角加退格键（电脑版靠键盘 Backspace，手机需按钮）。
+   ============================================================ */
+.scr.calc { background: #121214; }
+.scr.calc .calc-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.calc .calc-app {
+  display: flex; flex-direction: column; width: 100%; max-width: 380px; height: 100%;
+  min-height: 0; box-sizing: border-box; padding: 0 14px 18px; background: #1c1c1e;
+  border-radius: 22px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); outline: none;
+}
+.scr.calc .calc-screen {
+  flex: 1 1 auto; min-height: 110px; display: flex; align-items: flex-end; justify-content: flex-end;
+  padding: 0 12px 16px; color: #fff; font-size: clamp(44px, 13vw, 62px); font-weight: 300;
+  letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  user-select: text; -webkit-user-select: text;
+}
+.scr.calc .calc-screen.small { font-size: clamp(32px, 9vw, 42px); }
+.scr.calc .calc-screen.tiny { font-size: clamp(22px, 6vw, 30px); }
+.scr.calc .calc-keys {
+  flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr); gap: clamp(8px, 2.2vw, 14px);
+  width: 100%; aspect-ratio: 4 / 5; max-height: 62vh;
+}
+.scr.calc .ck {
+  min-height: 52px; border: 0; border-radius: 999px; display: grid; place-items: center;
+  color: #fff; font-size: clamp(22px, 6vw, 28px); font-weight: 400; line-height: 1; cursor: pointer;
+  transition: filter 0.1s ease, transform 0.08s ease; -webkit-tap-highlight-color: transparent;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+}
+.scr.calc .ck:active { filter: brightness(1.35); transform: scale(0.95); }
+.scr.calc .ck.num { background: #505050; }
+.scr.calc .ck.fn { background: #a5a5a5; color: #1c1c1e; }
+.scr.calc .ck.op { background: #ff9f0a; font-size: clamp(24px, 6.5vw, 30px); }
+.scr.calc .ck.op.on { background: #fff; color: #ff9f0a; }
+.scr.calc .ck.key-del { font-size: clamp(20px, 5.5vw, 26px); }
+.scr.calc .ck.key-neg { font-size: clamp(17px, 4.6vw, 22px); letter-spacing: -0.04em; }
+
+/* ============================================================
+   小游戏 扫雷（手机版，逻辑对齐 os/minesweeper.js）
+   复用 .g-* iOS 外壳；蓝灰低饱和，棋盘 grid 1fr 随难度自适应
+   ============================================================ */
+.scr.mines {
+  --m-board: min(400px, 100%);
+  background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%);
+}
+.scr.mines .mines-body {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 8px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.mines .g-app {
+  width: 100%; max-width: 420px; height: auto; box-sizing: border-box;
+  padding: 16px 10px 18px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 头部：标题居左，剩余/用时胶囊居右 */
+.scr.mines .g-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: auto; margin-bottom: 14px; }
+.scr.mines .g-brand { font-size: clamp(26px, 8vw, 34px); letter-spacing: -0.5px; color: #262b36; font-weight: 800; }
+.scr.mines .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.mines .g-score { position: relative; min-width: 68px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(58, 74, 108, 0.1); text-align: center; box-sizing: border-box; }
+.scr.mines .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6b7488; font-weight: 700; }
+.scr.mines .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #262b36; font-variant-numeric: tabular-nums; }
+/* 按钮行：难度切换 + 新游戏 + 提示 */
+.scr.mines .g-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 14px; }
+.scr.mines .m-levels { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(58, 74, 108, 0.09); }
+.scr.mines .m-lv {
+  min-width: 42px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 7px; background: transparent;
+  color: #5d6474; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.mines .m-lv.on { background: #fff; color: #262b36; box-shadow: 0 1px 2px rgba(40, 55, 90, 0.16), 0 0 0 0.5px rgba(40, 55, 90, 0.05); }
+.scr.mines .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.mines .g-btn:active { transform: scale(0.96); background: rgba(58, 74, 108, 0.2); }
+.scr.mines .g-btn.g-new, .scr.mines .g-over .g-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.mines .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.mines .g-hint { margin-left: auto; font-size: 10px; color: #9299a8; }
+/* 棋盘：正方形，grid 1fr 随 --n 自动平分，格子随难度缩小 */
+.scr.mines .m-board {
+  position: relative; width: var(--m-board); aspect-ratio: 1 / 1; height: auto; margin: 0 auto;
+  border-radius: 14px; overflow: hidden; box-sizing: border-box; background: #d9dde7;
+  box-shadow: inset 0 1px 3px rgba(40, 55, 90, 0.12);
+}
+.scr.mines .m-grid {
+  display: grid; width: 100%; height: 100%;
+  grid-template-columns: repeat(var(--n, 9), 1fr);
+  grid-template-rows: repeat(var(--n, 9), 1fr);
+  gap: var(--gap, 4px); padding: var(--pad, 6px); box-sizing: border-box;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.scr.mines .m-cell {
+  position: relative; padding: 0; margin: 0; width: 100%; height: 100%;
+  border: 0; border-radius: var(--rad, 7px);
+  display: grid; place-items: center;
+  background: linear-gradient(180deg, #e1e7f2, #cfd7e6);
+  box-shadow: 0 1px 1.5px rgba(40, 55, 90, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  font: inherit; font-weight: 800; font-size: var(--fs, 16px);
+  font-variant-numeric: tabular-nums; line-height: 1; color: transparent;
+  cursor: pointer; outline: 0;
+  transition: background 0.08s ease, transform 0.06s ease, box-shadow 0.08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.scr.mines .m-cell:active { transform: scale(0.95); }
+.scr.mines .m-cell.m-open { cursor: default; background: #f1f4f9; box-shadow: inset 0 1px 2px rgba(40, 55, 90, 0.1); transform: none; }
+.scr.mines .m-cell.n1 { color: #4e74c0; }
+.scr.mines .m-cell.n2 { color: #3c8a68; }
+.scr.mines .m-cell.n3 { color: #c25b52; }
+.scr.mines .m-cell.n4 { color: #7556b0; }
+.scr.mines .m-cell.n5 { color: #b06a3c; }
+.scr.mines .m-cell.n6 { color: #3a8c9c; }
+.scr.mines .m-cell.n7 { color: #3d4352; }
+.scr.mines .m-cell.n8 { color: #7b8290; }
+/* 小旗：杆 + 珊瑚红三角旗面 */
+.scr.mines .m-cell.m-flag::before {
+  content: ''; position: absolute; left: 42%; top: 22%; width: 36%; height: 34%;
+  background: linear-gradient(180deg, #ef8072, #d9564a);
+  clip-path: polygon(0 0, 100% 24%, 0 100%);
+  filter: drop-shadow(0 1px 1px rgba(120, 40, 30, 0.25));
+}
+.scr.mines .m-cell.m-flag::after {
+  content: ''; position: absolute; left: 40%; top: 21%; width: 2px; height: 55%; border-radius: 1px; background: #6b7488;
+}
+/* 地雷：深蓝灰球 + 十字芒刺 */
+.scr.mines .m-cell.m-mine::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 44%; height: 44%;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #6b7791, #2c3446 72%);
+  box-shadow: 0 1px 2px rgba(20, 28, 46, 0.3);
+}
+.scr.mines .m-cell.m-mine::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 62%; height: 62%; transform: translate(-50%, -50%);
+  background: linear-gradient(#39435a, #39435a) center / 100% 1.5px no-repeat, linear-gradient(#39435a, #39435a) center / 1.5px 100% no-repeat;
+  opacity: 0.8;
+}
+.scr.mines .m-cell.m-open.m-mine { background: #eef1f7; animation: m-mine-in 0.24s ease both; }
+@keyframes m-mine-in { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.scr.mines .m-cell.m-boom { background: linear-gradient(180deg, #f9d3cc, #f3bdb4); box-shadow: 0 0 0 2px rgba(214, 96, 82, 0.5); }
+.scr.mines .m-cell.m-boom::before { background: radial-gradient(circle at 34% 30%, #8a4038, #9c3a30 72%); }
+.scr.mines .m-cell.m-boom::after { background: linear-gradient(#9c3a30, #9c3a30) center / 100% 1.5px no-repeat, linear-gradient(#9c3a30, #9c3a30) center / 1.5px 100% no-repeat; }
+.scr.mines .m-cell.m-wrong { background: linear-gradient(180deg, #f7ddd7, #efc9c2); }
+.scr.mines .m-cell.m-wrong::before, .scr.mines .m-cell.m-wrong::after { background: #b55a50; }
+/* 结算遮罩 */
+.scr.mines .g-over {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 5;
+  background: rgba(226, 232, 242, 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.mines .g-over[hidden] { display: none; }
+.scr.mines .g-over.in .g-over-card { animation: m-card 0.22s ease; }
+@keyframes m-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.mines .g-over-card {
+  width: min(80%, 260px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.mines .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.mines .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6b7488; line-height: 1.5; }
+.scr.mines .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.mines .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }

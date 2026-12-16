@@ -4,11 +4,11 @@
   if (window.XZCalc) return;
 
   var KEYS = [
-    ['ac', 'AC', 'fn', '清除'], ['neg', '±', 'fn', '正负号'], ['pct', '%', 'fn', '百分比'], ['/', '÷', 'op', '除'],
+    ['del', '⌫', 'num key-del', '删除'], ['ac', 'AC', 'fn', '清除'], ['pct', '%', 'fn', '百分比'], ['/', '÷', 'op', '除'],
     ['7', '7', 'num', ''], ['8', '8', 'num', ''], ['9', '9', 'num', ''], ['*', '×', 'op', '乘'],
     ['4', '4', 'num', ''], ['5', '5', 'num', ''], ['6', '6', 'num', ''], ['-', '−', 'op', '减'],
     ['1', '1', 'num', ''], ['2', '2', 'num', ''], ['3', '3', 'num', ''], ['+', '+', 'op', '加'],
-    ['0', '0', 'num zero', ''], ['.', '.', 'num', '小数点'], ['=', '=', 'op', '等于']
+    ['neg', '+/−', 'num key-neg', '正负号'], ['0', '0', 'num', ''], ['.', '.', 'num', '小数点'], ['=', '=', 'op', '等于']
   ];
 
   function keyHtml(k) {
@@ -71,6 +71,8 @@
         else if (cur.indexOf('.') < 0) cur += '.';
       } else if (k === 'ac') {
         cur = '0'; acc = null; op = null; fresh = true; err = false; lastOp = null; lastOperand = null;
+      } else if (k === 'del') {
+        backspace(); return;
       } else if (k === 'neg') {
         if (cur === '0' || cur === '错误') { /* 无符号可翻 */ }
         else cur = cur.charAt(0) === '-' ? cur.slice(1) : '-' + cur;

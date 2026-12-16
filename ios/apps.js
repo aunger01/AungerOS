@@ -571,6 +571,1404 @@
       '</div>' +
       '<div class="term-line-m"><span class="prompt">aunger@os</span><span class="dim">&nbsp;~ $</span><input id="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></div></div>';
   }
+  function game2048Scr() {
+    var cells = '';
+    for (var i = 0; i < 16; i++) cells += '<div class="g-cell"></div>';
+    return '<div class="scr game2048" id="scr-g2048">' + nav('主屏', '2048') +
+      '<div class="scr-body g2048-body">' +
+        '<div class="g-app">' +
+          '<div class="g-head">' +
+            '<div class="g-brand">2048</div>' +
+            '<div class="g-scores">' +
+              '<div class="g-score"><span class="g-lab">得分</span><b class="g-score-val">0</b><span class="g-plus"></span></div>' +
+              '<div class="g-score"><span class="g-lab">最高</span><b class="g-best-val">0</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="g-bar">' +
+            '<button type="button" class="g-btn g-undo" disabled>撤销</button>' +
+            '<button type="button" class="g-btn g-new">新游戏</button>' +
+            '<span class="g-hint">滑动棋盘移动</span>' +
+          '</div>' +
+          '<div class="g-board">' +
+            '<div class="g-grid">' + cells + '</div>' +
+            '<div class="g-tiles"></div>' +
+            '<div class="g-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts">' +
+                '<button type="button" class="g-btn g-keep" hidden>继续挑战</button>' +
+                '<button type="button" class="g-btn g-again">再来一局</button>' +
+              '</div>' +
+            '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 2048 游戏逻辑（手机端全屏版；存档键独立于电脑端，避免两端互相覆盖） ---------- */
+  function initGame2048() {
+    var el = document.getElementById('scr-g2048');
+    if (!el) return;
+    var app = el.querySelector('.g-app');
+    var KEY = 'xz.2048.ios.v1';
+    var N = 4, UNDO_MAX = 30;
+    function valCls(v) { return v > 2048 ? 'vsuper' : ('v' + v); }
+
+    var tilesBox = el.querySelector('.g-tiles');
+    var scoreEl = el.querySelector('.g-score-val');
+    var bestEl = el.querySelector('.g-best-val');
+    var plusEl = el.querySelector('.g-plus');
+    var undoBtn = el.querySelector('.g-undo');
+    var overEl = el.querySelector('.g-over');
+    var overTitle = el.querySelector('.g-over-title');
+    var overSub = el.querySelector('.g-over-sub');
+    var keepBtn = el.querySelector('.g-keep');
+    var againBtn = el.querySelector('.g-again');
+    var board = el.querySelector('.g-board');
+
+    var grid = [];
+    var score = 0, best = 0, won = false, over = false;
+    var undo = [], ghosts = [];
+
+    function emptyRows() {
+      var rows = [];
+      for (var r = 0; r < N; r++) rows.push([null, null, null, null]);
+      return rows;
+    }
+    function snap() {
+      var rows = [];
+      for (var r = 0; r < N; r++) {
+        var row = [];
+        for (var c = 0; c < N; c++) row.push(grid[r][c] ? grid[r][c].val : 0);
+        rows.push(row);
+      }
+      return rows;
+    }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ vals: snap(), score: score, best: best, won: won })); } catch (e) {}
+    }
+    function paintScore(plus) {
+      scoreEl.textContent = score;
+      bestEl.textContent = best;
+      if (plus) {
+        plusEl.textContent = '+' + plus;
+        plusEl.classList.remove('run');
+        void plusEl.offsetWidth;
+        plusEl.classList.add('run');
+      }
+    }
+    function eachTile(fn) {
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (grid[r][c]) fn(grid[r][c]);
+    }
+    function newTile(r, c, v, fresh) {
+      var t = { val: v, r: r, c: c, merged: false };
+      grid[r][c] = t;
+      var d = document.createElement('div');
+      d.className = 'g-tile';
+      d.style.setProperty('--r', r);
+      d.style.setProperty('--c', c);
+      var inn = document.createElement('div');
+      inn.className = 'g-in ' + valCls(v) + (fresh ? ' g-fresh' : '');
+      inn.textContent = v;
+      d.appendChild(inn);
+      t.el = d; t.inn = inn;
+      tilesBox.appendChild(d);
+      return t;
+    }
+    function setTile(t, r, c) {
+      t.r = r; t.c = c;
+      t.el.style.setProperty('--r', r);
+      t.el.style.setProperty('--c', c);
+    }
+    function bumpTile(t) {
+      t.inn.className = 'g-in ' + valCls(t.val);
+      t.inn.textContent = t.val;
+      void t.inn.offsetWidth;
+      t.inn.classList.add('g-pop');
+    }
+    function clearTiles() {
+      tilesBox.innerHTML = '';
+      ghosts.forEach(function (g) { clearTimeout(g.t); });
+      ghosts = [];
+    }
+    function renderVals(vals, fresh) {
+      clearTiles();
+      grid = emptyRows();
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var v = vals && vals[r] && vals[r][c] ? +vals[r][c] : 0;
+        if (v) newTile(r, c, v, fresh);
+      }
+    }
+    function addRandom() {
+      var empties = [];
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!grid[r][c]) empties.push([r, c]);
+      if (!empties.length) return;
+      var p = empties[Math.floor(Math.random() * empties.length)];
+      newTile(p[0], p[1], Math.random() < 0.9 ? 2 : 4, true);
+    }
+    function canMove() {
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var t = grid[r][c];
+        if (!t) return true;
+        if (r + 1 < N && grid[r + 1][c] && grid[r + 1][c].val === t.val) return true;
+        if (c + 1 < N && grid[r][c + 1] && grid[r][c + 1].val === t.val) return true;
+      }
+      return false;
+    }
+    function has2048() {
+      var hit = false;
+      eachTile(function (t) { if (t.val >= 2048) hit = true; });
+      return hit;
+    }
+    function showOver(isWin) {
+      overTitle.textContent = isWin ? '达到 2048！' : '游戏结束';
+      overSub.textContent = isWin ? '继续挑战更高分，或再来一局' : '本局得分 ' + score + ' · 最高 ' + best;
+      keepBtn.hidden = !isWin;
+      overEl.classList.toggle('win', !!isWin);
+      overEl.hidden = false;
+      overEl.classList.remove('in');
+      void overEl.offsetWidth;
+      overEl.classList.add('in');
+    }
+    function hideOver() {
+      overEl.hidden = true;
+      overEl.classList.remove('in', 'win');
+    }
+
+    var DIRS = { left: [0, -1], right: [0, 1], up: [-1, 0], down: [1, 0] };
+    function order(dir) {
+      var list = [], rowsFirst = (dir === 'left' || dir === 'right');
+      var rev = (dir === 'right' || dir === 'down');
+      for (var a = 0; a < N; a++) {
+        for (var b = 0; b < N; b++) {
+          var i = rev ? N - 1 - b : b;
+          if (rowsFirst) list.push([a, i]); else list.push([i, a]);
+        }
+      }
+      return list;
+    }
+
+    function slide(dir) {
+      if (over || !overEl.hidden) return;
+      var v = DIRS[dir];
+      if (!v) return;
+      var before = snap(), beforeScore = score, beforeWon = won;
+      var gained = 0, moved = false, reached = false;
+      eachTile(function (t) { t.merged = false; });
+      order(dir).forEach(function (rc) {
+        var r = rc[0], c = rc[1], t = grid[r][c];
+        if (!t) return;
+        var cr = r, cc = c, nr, nc;
+        while (true) {
+          nr = cr + v[0]; nc = cc + v[1];
+          if (nr < 0 || nr >= N || nc < 0 || nc >= N || grid[nr][nc]) break;
+          cr = nr; cc = nc;
+        }
+        nr = cr + v[0]; nc = cc + v[1];
+        var target = (nr >= 0 && nr < N && nc >= 0 && nc < N) ? grid[nr][nc] : null;
+        if (target && target.val === t.val && !target.merged) {
+          grid[r][c] = null;
+          setTile(t, nr, nc);
+          var deadEl = t.el;
+          var timer = setTimeout(function () { if (deadEl.parentNode) deadEl.remove(); }, 130);
+          ghosts.push({ el: deadEl, t: timer });
+          target.merged = true;
+          target.val *= 2;
+          score += target.val; gained += target.val;
+          bumpTile(target);
+          if (target.val >= 2048) reached = true;
+          moved = true;
+        } else if (cr !== r || cc !== c) {
+          grid[r][c] = null;
+          grid[cr][cc] = t;
+          setTile(t, cr, cc);
+          moved = true;
+        }
+      });
+      if (!moved) return;
+      undo.push({ vals: before, score: beforeScore, won: beforeWon });
+      if (undo.length > UNDO_MAX) undo.shift();
+      undoBtn.disabled = false;
+      addRandom();
+      if (score > best) best = score;
+      paintScore(gained);
+      over = !canMove();
+      if (!won && (reached || has2048())) {
+        won = true;
+        showOver(true);
+      } else if (over) {
+        showOver(false);
+      }
+      save();
+    }
+
+    function doUndo() {
+      var s = undo.pop();
+      if (!s) return;
+      undoBtn.disabled = !undo.length;
+      score = s.score;
+      won = !!s.won;
+      over = false;
+      hideOver();
+      renderVals(s.vals, false);
+      if (!canMove()) { over = true; showOver(false); }
+      paintScore(0);
+      save();
+    }
+
+    function newGame() {
+      score = 0; won = false; over = false;
+      undo = []; undoBtn.disabled = true;
+      hideOver();
+      renderVals(null, false);
+      addRandom(); addRandom();
+      paintScore(0);
+      save();
+    }
+
+    function boot() {
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      if (raw && Array.isArray(raw.vals) && raw.vals.length === N) {
+        best = Math.max(0, +raw.best || 0);
+        score = Math.max(0, +raw.score || 0);
+        won = !!raw.won;
+        renderVals(raw.vals, false);
+        over = !canMove();
+        if (over) showOver(false);
+        paintScore(0);
+      } else {
+        newGame();
+      }
+    }
+
+    undoBtn.addEventListener('click', doUndo);
+    el.querySelector('.g-new').addEventListener('click', newGame);
+    againBtn.addEventListener('click', newGame);
+    keepBtn.addEventListener('click', function () {
+      hideOver();
+      if (!canMove()) { over = true; showOver(false); }
+      save();
+    });
+
+    // 触屏滑动（手机主交互）
+    var sx = 0, sy = 0, pid = null;
+    board.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+      try { board.setPointerCapture(pid); } catch (err) {}
+    });
+    board.addEventListener('pointerup', function (e) {
+      if (pid === null || e.pointerId !== pid) return;
+      pid = null;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) slide(dx > 0 ? 'right' : 'left');
+      else slide(dy > 0 ? 'down' : 'up');
+    });
+    board.addEventListener('pointercancel', function () { pid = null; });
+
+    // 方向键 / WASD 仅在本屏打开、且焦点不在输入框时生效（兼容桌面视口调试）
+    var KEYMAP = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+      a: 'left', d: 'right', w: 'up', s: 'down',
+      A: 'left', D: 'right', W: 'up', S: 'down'
+    };
+    document.addEventListener('keydown', function (e) {
+      if (!el.classList.contains('open')) return;
+      var ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var dir = KEYMAP[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      slide(dir);
+    });
+
+    boot();
+  }
+
+  /* ---------- 贪吃蛇（手机端全屏版；存档键独立于电脑端） ---------- */
+  function snakeScr() {
+    return '<div class="scr snake" id="scr-gsnake">' + nav('主屏', '贪吃蛇') +
+      '<div class="scr-body snake-body">' +
+        '<div class="g-app">' +
+          '<div class="g-head">' +
+            '<div class="g-brand">贪吃蛇</div>' +
+            '<div class="g-scores">' +
+              '<div class="g-score"><span class="g-lab">得分</span><b class="g-score-val">0</b><span class="g-plus"></span></div>' +
+              '<div class="g-score"><span class="g-lab">最高</span><b class="g-best-val">0</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="g-bar">' +
+            '<button type="button" class="g-btn s-pause">暂停</button>' +
+            '<button type="button" class="g-btn g-new s-new">新游戏</button>' +
+            '<span class="g-hint">滑动棋盘移动</span>' +
+          '</div>' +
+          '<div class="s-board">' +
+            '<div class="s-segs"></div>' +
+            '<div class="s-food" hidden><i class="s-fruit"></i></div>' +
+            '<div class="g-over s-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts">' +
+                '<button type="button" class="g-btn g-again">开始</button>' +
+                '<button type="button" class="g-btn g-keep" hidden>新游戏</button>' +
+              '</div>' +
+            '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function initSnake() {
+    var el = document.getElementById('scr-gsnake');
+    if (!el) return;
+    var app = el.querySelector('.g-app');
+    var board = el.querySelector('.s-board');
+    var segsEl = el.querySelector('.s-segs');
+    var foodEl = el.querySelector('.s-food');
+    var scoreEl = el.querySelector('.g-score-val');
+    var bestEl = el.querySelector('.g-best-val');
+    var plusEl = el.querySelector('.g-plus');
+    var pauseBtn = el.querySelector('.s-pause');
+    var newBtn = el.querySelector('.s-new');
+    var overEl = el.querySelector('.s-over');
+    var overTitle = el.querySelector('.g-over-title');
+    var overSub = el.querySelector('.g-over-sub');
+    var againBtn = el.querySelector('.g-again');
+    var keepBtn = el.querySelector('.g-keep');
+
+    var KEY = 'xz.snake.ios.v1';
+    var N = 16, OFF = 4, CELL = 20; // CELL 由棋盘实际宽度动态算出，适配任意窄屏
+    var BASE_MS = 150, MIN_MS = 80, SPEED_STEP = 4;
+    var DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+    var OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+    var ROT = { right: 0, down: 90, left: 180, up: 270 };
+    var C_HEAD = [52, 168, 127], C_TAIL = [170, 236, 209];
+
+    var snake = [], dir = 'right', food = null, queue = [];
+    var score = 0, best = 0, eaten = 0, state = 'ready', winFlag = false, timer = 0;
+
+    function measure() {
+      var w = board.clientWidth;
+      if (!w) return;
+      CELL = (w - 2 * OFF) / N;
+      app.style.setProperty('--s-cell', CELL + 'px');
+    }
+    function inBoard(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+    function interval() { return Math.max(MIN_MS, BASE_MS - eaten * SPEED_STEP); }
+    function focusApp() { try { app.focus({ preventScroll: true }); } catch (e) {} }
+
+    function segColor(i, len) {
+      var t = len > 1 ? i / (len - 1) : 0;
+      var r = Math.round(C_HEAD[0] + (C_TAIL[0] - C_HEAD[0]) * t);
+      var g = Math.round(C_HEAD[1] + (C_TAIL[1] - C_HEAD[1]) * t);
+      var b = Math.round(C_HEAD[2] + (C_TAIL[2] - C_HEAD[2]) * t);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({
+          snake: snake, dir: dir, food: food,
+          score: score, best: best, eaten: eaten,
+          state: state === 'run' ? 'pause' : state
+        }));
+      } catch (e) {}
+    }
+
+    function paintScore(plus) {
+      scoreEl.textContent = score;
+      bestEl.textContent = best;
+      if (plus) {
+        plusEl.textContent = '+' + plus;
+        plusEl.classList.remove('run');
+        void plusEl.offsetWidth;
+        plusEl.classList.add('run');
+      }
+    }
+
+    function renderSnake() {
+      var out = '', len = snake.length;
+      for (var i = 0; i < len; i++) {
+        var r = snake[i][0], c = snake[i][1];
+        out += '<i class="s-seg" style="transform:translate(' + (c * CELL + OFF) + 'px,' + (r * CELL + OFF) + 'px);z-index:' + (len - i) + '">' +
+          (i === 0
+            ? '<b class="s-seg-in s-head" style="background:' + segColor(0, len) + '">' +
+                '<span class="s-eyes" style="--rot:' + ROT[dir] + 'deg"><span class="s-eye"></span><span class="s-eye"></span></span>' +
+              '</b>'
+            : '<b class="s-seg-in" style="background:' + segColor(i, len) + '"></b>') +
+        '</i>';
+      }
+      segsEl.innerHTML = out;
+    }
+
+    function renderFood() {
+      if (!food) { foodEl.hidden = true; return; }
+      foodEl.hidden = false;
+      foodEl.style.transform = 'translate(' + (food[1] * CELL + OFF) + 'px,' + (food[0] * CELL + OFF) + 'px)';
+    }
+
+    function randomFood() {
+      var occ = {};
+      snake.forEach(function (p) { occ[p[0] * N + p[1]] = 1; });
+      var inner = [], all = [];
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        if (occ[r * N + c]) continue;
+        all.push([r, c]);
+        if (r > 0 && r < N - 1 && c > 0 && c < N - 1) inner.push([r, c]);
+      }
+      var pool = inner.length ? inner : all;
+      if (!pool.length) return null;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function syncPause() {
+      pauseBtn.textContent = state === 'pause' ? '继续' : '暂停';
+      pauseBtn.disabled = state === 'over';
+    }
+
+    function showMask(kind) {
+      overEl.classList.toggle('s-ready', kind === 'ready');
+      if (kind === 'ready') {
+        overTitle.textContent = '准备好了吗';
+        overSub.textContent = '滑动棋盘或点开始';
+        againBtn.textContent = '开始';
+        keepBtn.hidden = true;
+      } else if (kind === 'pause') {
+        overTitle.textContent = '已暂停';
+        overSub.textContent = '点继续或滑动棋盘';
+        againBtn.textContent = '继续';
+        keepBtn.hidden = false;
+        keepBtn.textContent = '新游戏';
+      } else {
+        overTitle.textContent = winFlag ? '通关啦！' : '游戏结束';
+        overSub.textContent = '得分 ' + score + ' · 最高 ' + best;
+        againBtn.textContent = '再来一局';
+        keepBtn.hidden = true;
+      }
+      overEl.hidden = false;
+      overEl.classList.remove('in');
+      void overEl.offsetWidth;
+      overEl.classList.add('in');
+      syncPause();
+    }
+
+    function hideMask() {
+      overEl.hidden = true;
+      overEl.classList.remove('in', 's-ready');
+    }
+
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = 0; } }
+    function schedule() { clearTimer(); if (state === 'run') timer = setTimeout(step, interval()); }
+
+    function die() {
+      state = 'over';
+      winFlag = false;
+      clearTimer();
+      if (score > best) best = score;
+      paintScore(0);
+      save();
+      showMask('over');
+    }
+
+    function winGame() {
+      state = 'over';
+      winFlag = true;
+      clearTimer();
+      if (score > best) best = score;
+      paintScore(0);
+      save();
+      showMask('over');
+    }
+
+    function step() {
+      timer = 0;
+      if (!el.isConnected || state !== 'run') return;
+      if (queue.length) dir = queue.shift();
+      var v = DIRS[dir];
+      var head = snake[0];
+      var nr = head[0] + v[0], nc = head[1] + v[1];
+      if (!inBoard(nr, nc)) { die(); return; }
+      var eating = !!food && nr === food[0] && nc === food[1];
+      var bodyLen = eating ? snake.length : snake.length - 1;
+      for (var i = 0; i < bodyLen; i++) {
+        if (snake[i][0] === nr && snake[i][1] === nc) { die(); return; }
+      }
+      snake.unshift([nr, nc]);
+      if (eating) {
+        score += 10;
+        eaten += 1;
+        if (score > best) best = score;
+        food = randomFood();
+        paintScore(10);
+        renderSnake();
+        renderFood();
+        if (!food) { winGame(); return; }
+      } else {
+        snake.pop();
+        renderSnake();
+      }
+      save();
+      schedule();
+    }
+
+    function startRun() {
+      state = 'run';
+      winFlag = false;
+      hideMask();
+      renderSnake();
+      syncPause();
+      schedule();
+    }
+
+    function togglePause() {
+      if (state === 'ready') { startRun(); return; }
+      if (state === 'run') {
+        state = 'pause';
+        clearTimer();
+        save();
+        showMask('pause');
+        return;
+      }
+      if (state === 'pause') {
+        state = 'run';
+        hideMask();
+        syncPause();
+        schedule();
+      }
+    }
+
+    function newGame() {
+      clearTimer();
+      snake = [[8, 5], [8, 4], [8, 3]];
+      dir = 'right';
+      queue = [];
+      score = 0;
+      eaten = 0;
+      winFlag = false;
+      state = 'ready';
+      food = null;
+      food = randomFood();
+      paintScore(0);
+      renderSnake();
+      renderFood();
+      save();
+      showMask('ready');
+    }
+
+    function setDir(d) {
+      if (!d || state === 'over' || state === 'pause') return;
+      if (state === 'ready') {
+        if (d === OPP[dir]) return;
+        dir = d;
+        startRun();
+        return;
+      }
+      var last = queue.length ? queue[queue.length - 1] : dir;
+      if (d === last || d === OPP[last]) return;
+      if (queue.length < 2) queue.push(d);
+    }
+
+    function boot() {
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      best = Math.max(0, +(raw && raw.best) || 0);
+      var ok = !!(raw && Array.isArray(raw.snake) && raw.snake.length >= 2 &&
+        raw.food && Array.isArray(raw.food) && DIRS[raw.dir]);
+      if (ok) {
+        raw.snake.forEach(function (p) {
+          if (!Array.isArray(p) || !inBoard(p[0], p[1])) ok = false;
+        });
+        if (!ok || !inBoard(raw.food[0], raw.food[1])) ok = false;
+      }
+      if (!ok) { newGame(); return; }
+      if (raw.state === 'over') { newGame(); return; }
+      snake = raw.snake;
+      dir = raw.dir;
+      food = raw.food;
+      score = Math.max(0, +raw.score || 0);
+      eaten = Math.max(0, +raw.eaten || 0);
+      queue = [];
+      paintScore(0);
+      renderSnake();
+      renderFood();
+      if (raw.state === 'ready') {
+        state = 'ready';
+        showMask('ready');
+      } else {
+        state = 'pause';
+        showMask('pause');
+      }
+    }
+
+    // 键盘方向键仅在本屏打开、焦点不在输入框时生效（兼容桌面视口调试）
+    var KEYMAP = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+      a: 'left', d: 'right', w: 'up', s: 'down',
+      A: 'left', D: 'right', W: 'up', S: 'down'
+    };
+    document.addEventListener('keydown', function (e) {
+      if (!el.classList.contains('open')) return;
+      var ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.code === 'Space') {
+        if (ae && ae.tagName === 'BUTTON') return;
+        e.preventDefault();
+        e.stopPropagation();
+        togglePause();
+        return;
+      }
+      var d = KEYMAP[e.key];
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDir(d);
+    });
+
+    pauseBtn.addEventListener('click', function () { togglePause(); focusApp(); });
+    newBtn.addEventListener('click', function () { newGame(); focusApp(); });
+    againBtn.addEventListener('click', function () {
+      if (state === 'ready' || state === 'pause') togglePause();
+      else newGame();
+      focusApp();
+    });
+    keepBtn.addEventListener('click', function () { newGame(); focusApp(); });
+
+    // 触屏 / 鼠标滑动
+    var sx = 0, sy = 0, pid = null;
+    board.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+      try { board.setPointerCapture(pid); } catch (err) {}
+    });
+    board.addEventListener('pointerup', function (e) {
+      if (pid === null || e.pointerId !== pid) return;
+      pid = null;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 'right' : 'left');
+      else setDir(dy > 0 ? 'down' : 'up');
+    });
+    board.addEventListener('pointercancel', function () { pid = null; });
+
+    // 棋盘尺寸变化时重算格子并重绘
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { measure(); renderSnake(); renderFood(); }).observe(board);
+    } else {
+      window.addEventListener('resize', function () { measure(); renderSnake(); renderFood(); });
+    }
+
+    // 切走标签页自动暂停（仅本屏打开时）
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && el.classList.contains('open') && state === 'run') togglePause();
+    });
+
+    measure();
+    boot();
+  }
+
+  /* ---------- 涂鸦板（手机端全屏版；存档键独立于电脑端） ---------- */
+  function doodleScr() {
+    var sw = DOODLE_COLORS.map(function (c, i) {
+      return '<button type="button" class="d-sw' + (i === 0 ? ' on' : '') + '" data-c="' + c + '" style="--c:' + c + '" aria-label="颜色"></button>';
+    }).join('');
+    var sz = DOODLE_SIZES.map(function (s, i) {
+      return '<button type="button" class="d-sz' + (i === 1 ? ' on' : '') + '" data-s="' + s + '" aria-label="笔刷大小"><i style="width:' + (s + 5) + 'px;height:' + (s + 5) + 'px"></i></button>';
+    }).join('');
+    return '<div class="scr doodle" id="scr-doodle">' + nav('主屏', '涂鸦板') +
+      '<div class="scr-body doodle-body">' +
+        '<div class="g-app d-app">' +
+          '<div class="g-head d-head">' +
+            '<div class="g-brand">涂鸦板</div>' +
+            '<div class="d-acts">' +
+              '<button type="button" class="g-btn d-undo" disabled>撤销</button>' +
+              '<button type="button" class="g-btn d-clear">清空</button>' +
+              '<button type="button" class="g-btn g-new d-save">保存</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="g-bar d-bar">' +
+            '<div class="d-colors">' + sw + '</div>' +
+            '<button type="button" class="d-er" aria-label="橡皮擦">橡皮</button>' +
+            '<div class="d-sizes">' + sz + '</div>' +
+          '</div>' +
+          '<div class="d-stage"><canvas class="d-canvas"></canvas></div>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  var DOODLE_COLORS = ['#2b3345', '#4e74c0', '#3c8a9c', '#3c8a68', '#c79a3a', '#d96a5c', '#c46b8c', '#7556b0'];
+  var DOODLE_SIZES = [3, 6, 12];
+
+  function initDoodle() {
+    var el = document.getElementById('scr-doodle');
+    if (!el) return;
+    var app = el.querySelector('.d-app');
+    var stage = el.querySelector('.d-stage');
+    var canvas = el.querySelector('.d-canvas');
+    var ctx = canvas.getContext('2d');
+    var undoBtn = el.querySelector('.d-undo');
+    var clearBtn = el.querySelector('.d-clear');
+    var saveBtn = el.querySelector('.d-save');
+    var swBtns = [].slice.call(el.querySelectorAll('.d-sw'));
+    var szBtns = [].slice.call(el.querySelectorAll('.d-sz'));
+    var erBtn = el.querySelector('.d-er');
+
+    var KEY = 'xz.doodle.ios.v1';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var color = DOODLE_COLORS[0], size = DOODLE_SIZES[1], eraser = false;
+    var undoStack = [], cssW = 0, cssH = 0;
+    var drawing = false, pid = null, last = null, lastMid = null, saveTimer = 0;
+
+    function pad2(v) { return (v < 10 ? '0' : '') + v; }
+    function snapshot() {
+      var c = document.createElement('canvas');
+      c.width = canvas.width; c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0);
+      return c;
+    }
+    function syncUI() { undoBtn.disabled = undoStack.length === 0; }
+    function pushUndo() {
+      undoStack.push(snapshot());
+      if (undoStack.length > 12) undoStack.shift();
+      syncUI();
+    }
+    function persistNow() {
+      try { if (canvas.width && canvas.height) localStorage.setItem(KEY, canvas.toDataURL('image/png')); } catch (e) {}
+    }
+    function persist() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { saveTimer = 0; persistNow(); }, 250);
+    }
+    function resize() {
+      var w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+      var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (canvas.width === pw && canvas.height === ph) return;
+      var old = null;
+      if (canvas.width > 0 && cssW > 0) old = snapshot();
+      canvas.width = pw; canvas.height = ph;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      cssW = w; cssH = h;
+      ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      if (old) ctx.drawImage(old, 0, 0, old.width / dpr, old.height / dpr, 0, 0, old.width / dpr, old.height / dpr);
+      undoStack = [];
+      syncUI();
+    }
+    function restore() {
+      var raw = null;
+      try { raw = localStorage.getItem(KEY); } catch (e) {}
+      if (!raw || raw.indexOf('data:image') !== 0) return;
+      var img = new Image();
+      img.onload = function () {
+        if (!el.isConnected || !img.width) return;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, img.width, img.height);
+        ctx.restore();
+      };
+      img.src = raw;
+    }
+    function pos(e) {
+      var r = canvas.getBoundingClientRect();
+      var sx = cssW / (r.width || 1), sy = cssH / (r.height || 1);
+      return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+    }
+    function styleCtx() {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = eraser ? '#ffffff' : color;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = eraser ? Math.max(14, size * 2.4) : size;
+    }
+    function strokeStart(p) {
+      drawing = true;
+      last = p; lastMid = p;
+      styleCtx();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    function strokeMove(p) {
+      if (!drawing) return;
+      var mid = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
+      styleCtx();
+      ctx.beginPath();
+      ctx.moveTo(lastMid.x, lastMid.y);
+      ctx.quadraticCurveTo(last.x, last.y, mid.x, mid.y);
+      ctx.stroke();
+      last = p; lastMid = mid;
+    }
+    function strokeEnd() {
+      if (!drawing) return;
+      styleCtx();
+      ctx.beginPath();
+      ctx.moveTo(lastMid.x, lastMid.y);
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+      drawing = false;
+      persist();
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      pushUndo();
+      pid = e.pointerId;
+      try { canvas.setPointerCapture(pid); } catch (err) {}
+      strokeStart(pos(e));
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing || e.pointerId !== pid) return;
+      e.preventDefault();
+      var evs = (e.getCoalescedEvents ? e.getCoalescedEvents() : null) || [e];
+      for (var i = 0; i < evs.length; i++) strokeMove(pos(evs[i]));
+    });
+    function endStroke(e) {
+      if (!drawing) return;
+      if (e && e.pointerId !== undefined && pid !== null && e.pointerId !== pid) return;
+      try { canvas.releasePointerCapture(pid); } catch (err) {}
+      pid = null;
+      strokeEnd();
+    }
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+    undoBtn.addEventListener('click', function () {
+      var c = undoStack.pop();
+      if (!c) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(c, 0, 0);
+      ctx.restore();
+      syncUI();
+      persist();
+    });
+    clearBtn.addEventListener('click', function () {
+      pushUndo();
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      persist();
+    });
+    saveBtn.addEventListener('click', function () {
+      persistNow();
+      var d = new Date();
+      var name = '涂鸦-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.png';
+      try {
+        var a = document.createElement('a');
+        a.download = name;
+        a.href = canvas.toDataURL('image/png');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {}
+      var old = saveBtn.textContent;
+      saveBtn.textContent = '已保存';
+      saveBtn.disabled = true;
+      setTimeout(function () {
+        if (!el.isConnected) return;
+        saveBtn.textContent = old;
+        saveBtn.disabled = false;
+      }, 900);
+    });
+    swBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        color = b.getAttribute('data-c');
+        eraser = false;
+        app.classList.remove('erasing');
+        erBtn.classList.remove('on');
+        swBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    szBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        size = +b.getAttribute('data-s');
+        szBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    erBtn.addEventListener('click', function () {
+      eraser = !eraser;
+      erBtn.classList.toggle('on', eraser);
+      app.classList.toggle('erasing', eraser);
+    });
+
+    var ro = null;
+    function onResize() {
+      if (!el.isConnected) { if (ro) ro.disconnect(); return; }
+      resize();
+    }
+    if (window.ResizeObserver) { ro = new ResizeObserver(onResize); ro.observe(stage); }
+    window.addEventListener('resize', onResize);
+
+    resize();
+    restore();
+    syncUI();
+  }
+
+  /* ---------- 计算器（手机端全屏版；macOS 深色风格，逻辑照搬电脑版） ---------- */
+  var CALC_KEYS = [
+    ['del', '⌫', 'num key-del', '删除'], ['ac', 'AC', 'fn', '清除'], ['pct', '%', 'fn', '百分比'], ['/', '÷', 'op', '除'],
+    ['7', '7', 'num', ''], ['8', '8', 'num', ''], ['9', '9', 'num', ''], ['*', '×', 'op', '乘'],
+    ['4', '4', 'num', ''], ['5', '5', 'num', ''], ['6', '6', 'num', ''], ['-', '−', 'op', '减'],
+    ['1', '1', 'num', ''], ['2', '2', 'num', ''], ['3', '3', 'num', ''], ['+', '+', 'op', '加'],
+    ['neg', '+/−', 'num key-neg', '正负号'], ['0', '0', 'num', ''], ['.', '.', 'num', '小数点'], ['=', '=', 'op', '等于']
+  ];
+
+  function calcScr() {
+    var keys = CALC_KEYS.map(function (k) {
+      var label = k[3] || k[1];
+      return '<button type="button" class="ck ' + k[2] + '" data-k="' + k[0] + '" aria-label="' + label + '">' + k[1] + '</button>';
+    }).join('');
+    return '<div class="scr calc" id="scr-calc">' + nav('主屏', '计算器') +
+      '<div class="scr-body calc-body">' +
+        '<div class="calc-app">' +
+          '<div class="calc-screen" aria-live="polite" aria-atomic="true">0</div>' +
+          '<div class="calc-keys">' + keys + '</div>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function initCalc() {
+    var el = document.getElementById('scr-calc');
+    if (!el) return;
+    var screen = el.querySelector('.calc-screen');
+    var keysEl = el.querySelector('.calc-keys');
+    var cur = '0', acc = null, op = null, fresh = true, err = false;
+    var lastOp = null, lastOperand = null;
+
+    function fmt(n) {
+      if (!isFinite(n)) return null;
+      if (n === 0) return '0';
+      var abs = Math.abs(n);
+      if (abs >= 1e12 || abs < 1e-9) return n.toExponential(6).replace(/\.?0+e/, 'e').replace('e+', 'e');
+      return String(parseFloat(n.toPrecision(12)));
+    }
+    function compute(a, b, o) {
+      if (o === '+') return a + b;
+      if (o === '-') return a - b;
+      if (o === '*') return a * b;
+      if (o === '/') { if (b === 0) return null; return a / b; }
+      return null;
+    }
+    function paint() {
+      screen.textContent = cur;
+      screen.classList.toggle('small', cur.length > 8 && cur.length <= 11);
+      screen.classList.toggle('tiny', cur.length > 11);
+      [].forEach.call(keysEl.querySelectorAll('.ck.op'), function (b) {
+        b.classList.toggle('on', !!op && b.getAttribute('data-k') === op);
+      });
+    }
+    function fail() {
+      err = true; cur = '错误'; acc = null; op = null; fresh = true; lastOp = null; lastOperand = null;
+    }
+    function press(k) {
+      if (err && k !== 'ac') return;
+      if (k >= '0' && k <= '9' && k.length === 1) {
+        if (fresh) { cur = k; fresh = false; }
+        else if (cur.replace(/[-.]/g, '').length < 12) cur = cur === '0' ? k : cur + k;
+      } else if (k === '.') {
+        if (fresh) { cur = '0.'; fresh = false; }
+        else if (cur.indexOf('.') < 0) cur += '.';
+      } else if (k === 'ac') {
+        cur = '0'; acc = null; op = null; fresh = true; err = false; lastOp = null; lastOperand = null;
+      } else if (k === 'del') {
+        backspace(); return;
+      } else if (k === 'neg') {
+        if (cur === '0' || cur === '错误') { /* 无符号可翻 */ }
+        else cur = cur.charAt(0) === '-' ? cur.slice(1) : '-' + cur;
+      } else if (k === 'pct') {
+        if (cur === '错误') return;
+        var p = fmt(Number(cur) / 100);
+        if (p === null) { fail(); } else { cur = p; fresh = true; }
+      } else if (k === '+' || k === '-' || k === '*' || k === '/') {
+        if (op && !fresh) {
+          var r = compute(acc, Number(cur), op);
+          if (r === null || fmt(r) === null) { fail(); paint(); return; }
+          acc = r; cur = fmt(r);
+        } else {
+          acc = Number(cur);
+        }
+        op = k; fresh = true; lastOp = null; lastOperand = null;
+      } else if (k === '=') {
+        var a, b, o;
+        if (op) {
+          o = op; a = acc; b = Number(cur);
+          lastOp = o; lastOperand = b; op = null;
+        } else if (lastOp) {
+          o = lastOp; a = Number(cur); b = lastOperand;
+        } else {
+          return;
+        }
+        var res = compute(a, b, o);
+        if (res === null || fmt(res) === null) { fail(); paint(); return; }
+        acc = null; cur = fmt(res); fresh = true;
+      } else {
+        return;
+      }
+      paint();
+    }
+    function backspace() {
+      if (err || fresh) return;
+      cur = cur.slice(0, -1);
+      if (cur === '' || cur === '-') { cur = '0'; fresh = true; }
+      paint();
+    }
+    keysEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.ck');
+      if (b) press(b.getAttribute('data-k'));
+    });
+
+    // iOS 原生同款：在显示区左右滑动删末位（左/右滑均可，一次一位）
+    var swipeX = null, swipeY = null;
+    screen.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { swipeX = null; return; }
+      swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY;
+    }, { passive: true });
+    screen.addEventListener('touchend', function (e) {
+      if (swipeX === null) return;
+      var dx = e.changedTouches[0].clientX - swipeX;
+      var dy = e.changedTouches[0].clientY - swipeY;
+      swipeX = null;
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) backspace();
+    }, { passive: true });
+
+    // 键盘支持（仅本屏打开、焦点不在输入框时）
+    document.addEventListener('keydown', function (e) {
+      if (!el.classList.contains('open')) return;
+      var ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var k = e.key;
+      if (/^[0-9]$/.test(k) || k === '.' || k === '+' || k === '-' || k === '*' || k === '/') { e.preventDefault(); press(k); return; }
+      if (k === '%') { e.preventDefault(); press('pct'); return; }
+      if (k === 'x' || k === 'X') { e.preventDefault(); press('*'); return; }
+      if (k === 'Enter' || k === '=') { e.preventDefault(); press('='); return; }
+      if (k === 'Backspace') { e.preventDefault(); backspace(); return; }
+      if (k === 'Escape' || k === 'Delete' || k === 'c' || k === 'C') { e.preventDefault(); press('ac'); }
+    });
+
+    paint();
+  }
+
+  /* ---------- 扫雷（手机版，逻辑对齐 os/minesweeper.js） ---------- */
+  function minesScr() {
+    var names = { easy: '初级', med: '中级', hard: '高级' };
+    var lv = ['easy', 'med', 'hard'].map(function (k) {
+      return '<button type="button" class="m-lv" data-lv="' + k + '">' + names[k] + '</button>';
+    }).join('');
+    return '<div class="scr mines" id="scr-mines">' + nav('主屏', '扫雷') +
+      '<div class="scr-body mines-body">' +
+      '<div class="g-app m-app">' +
+        '<div class="g-head">' +
+          '<div class="g-brand">扫雷</div>' +
+          '<div class="g-scores">' +
+            '<div class="g-score"><span class="g-lab">剩余</span><b class="m-left-val">10</b></div>' +
+            '<div class="g-score"><span class="g-lab">用时</span><b class="m-time-val">00:00</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="g-bar m-bar">' +
+          '<div class="m-levels" role="group" aria-label="难度">' + lv + '</div>' +
+          '<button type="button" class="g-btn g-new m-new">新游戏</button>' +
+          '<span class="g-hint">点按翻开 · 长按插旗</span>' +
+        '</div>' +
+        '<div class="g-board m-board">' +
+          '<div class="m-grid" role="grid"></div>' +
+          '<div class="g-over" hidden><div class="g-over-card">' +
+            '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+            '<div class="g-over-acts"><button type="button" class="g-btn g-again">再来一局</button></div>' +
+          '</div></div>' +
+        '</div>' +
+      '</div></div>' +
+    '</div>';
+  }
+
+  function initMines() {
+    var el = document.getElementById('scr-mines');
+    if (!el || el.__mInited) return;
+    el.__mInited = true;
+    var KEY = 'xz.mines.ios.v1';
+    var LEVELS = {
+      easy: { n: 9, mines: 10, gap: 3, pad: 4, fs: 19, rad: 6 },
+      med:  { n: 12, mines: 22, gap: 2, pad: 4, fs: 15, rad: 5 },
+      hard: { n: 16, mines: 40, gap: 1, pad: 3, fs: 11, rad: 3 }
+    };
+    var ORDER = ['easy', 'med', 'hard'];
+    var IDX = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    function pad2(v) { return (v < 10 ? '0' : '') + v; }
+    function fmt(sec) { sec = Math.max(0, Math.floor(sec)); return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60); }
+
+    var gridEl = el.querySelector('.m-grid');
+    var leftEl = el.querySelector('.m-left-val');
+    var timeEl = el.querySelector('.m-time-val');
+    var overEl = el.querySelector('.g-over');
+    var overTitle = el.querySelector('.g-over-title');
+    var overSub = el.querySelector('.g-over-sub');
+    var againBtn = el.querySelector('.g-again');
+    var newBtn = el.querySelector('.m-new');
+    var lvBtns = [].slice.call(el.querySelectorAll('.m-lv'));
+
+    var levelKey = 'easy', L = LEVELS.easy;
+    var n = 0, mine = [], open = [], flag = [], num = [], cellEls = [];
+    var state = 'ready', opened = 0, flags = 0;
+    var elapsed = 0, timer = 0, tickAt = 0, boomIdx = -1, wrongSet = {}, overTimer = 0;
+
+    function loadStore() {
+      var d = { level: 'easy', best: { easy: null, med: null, hard: null } };
+      try {
+        var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          if (raw.level && LEVELS[raw.level]) d.level = raw.level;
+          if (raw.best && typeof raw.best === 'object') {
+            ORDER.forEach(function (k) {
+              var v = +raw.best[k];
+              if (isFinite(v) && v > 0) d.best[k] = Math.floor(v);
+            });
+          }
+        }
+      } catch (e) {}
+      return d;
+    }
+    var store = loadStore();
+    levelKey = store.level;
+    L = LEVELS[levelKey] || LEVELS.easy;
+    function saveStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+    function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+    function startTimer() {
+      stopTimer();
+      tickAt = Date.now();
+      timer = setInterval(function () {
+        elapsed = (Date.now() - tickAt) / 1000;
+        timeEl.textContent = fmt(elapsed);
+      }, 250);
+    }
+    function updateLeft() { leftEl.textContent = String(L.mines - flags); }
+    function hideOver() { overEl.hidden = true; overEl.classList.remove('in', 'win'); }
+    function showOver(isWin) {
+      overEl.classList.toggle('win', !!isWin);
+      overEl.hidden = false;
+      overEl.classList.remove('in');
+      void overEl.offsetWidth;
+      overEl.classList.add('in');
+    }
+    function paint(i) {
+      var c = cellEls[i];
+      if (!c) return;
+      var cl = 'm-cell';
+      if (open[i]) {
+        cl += ' m-open';
+        if (mine[i]) cl += ' m-mine';
+        else if (num[i] > 0) cl += ' n' + num[i];
+      } else if (flag[i]) cl += ' m-flag';
+      if (wrongSet[i]) cl += ' m-wrong';
+      if (i === boomIdx) cl += ' m-boom';
+      c.className = cl;
+      c.style.animationDelay = '';
+      if (open[i] && !mine[i] && num[i] > 0) c.textContent = String(num[i]);
+      else c.textContent = '';
+    }
+    function placeMines(safeIdx) {
+      var sr = Math.floor(safeIdx / n), sc = safeIdx % n;
+      var forbidden = {};
+      forbidden[safeIdx] = 1;
+      for (var k = 0; k < 8; k++) {
+        var r = sr + IDX[k][0], c = sc + IDX[k][1];
+        if (r >= 0 && r < n && c >= 0 && c < n) forbidden[r * n + c] = 1;
+      }
+      var pool = [];
+      for (var i = 0; i < n * n; i++) if (!forbidden[i]) pool.push(i);
+      if (L.mines > pool.length) {
+        pool = [];
+        for (var j = 0; j < n * n; j++) if (j !== safeIdx) pool.push(j);
+      }
+      for (var m = 0; m < L.mines && m < pool.length; m++) {
+        var t = m + Math.floor(Math.random() * (pool.length - m));
+        var tmp = pool[m]; pool[m] = pool[t]; pool[t] = tmp;
+        mine[pool[m]] = true;
+      }
+      for (var x = 0; x < n * n; x++) {
+        if (mine[x]) { num[x] = 0; continue; }
+        var cnt = 0, xr = Math.floor(x / n), xc = x % n;
+        for (var d = 0; d < 8; d++) {
+          var nr = xr + IDX[d][0], nc = xc + IDX[d][1];
+          if (nr >= 0 && nr < n && nc >= 0 && nc < n && mine[nr * n + nc]) cnt++;
+        }
+        num[x] = cnt;
+      }
+    }
+    function forEachNb(i, fn) {
+      var r = Math.floor(i / n), c = i % n;
+      for (var k = 0; k < 8; k++) {
+        var nr = r + IDX[k][0], nc = c + IDX[k][1];
+        if (nr >= 0 && nr < n && nc >= 0 && nc < n) fn(nr * n + nc);
+      }
+    }
+    function openCell(i) {
+      if (state === 'win' || state === 'lose' || open[i] || flag[i]) return;
+      if (state === 'ready') {
+        placeMines(i);
+        state = 'run';
+        elapsed = 0;
+        timeEl.textContent = '00:00';
+        startTimer();
+      }
+      if (mine[i]) { boom(i); return; }
+      var stack = [i], seen = {};
+      while (stack.length) {
+        var cur = stack.pop();
+        if (open[cur] || flag[cur] || seen[cur] || mine[cur]) continue;
+        seen[cur] = 1;
+        open[cur] = true;
+        opened++;
+        paint(cur);
+        if (num[cur] === 0) forEachNb(cur, function (nb) { if (!open[nb] && !flag[nb]) stack.push(nb); });
+      }
+      if (opened === n * n - L.mines) win();
+    }
+    function chord(i) {
+      if (state !== 'run' || !open[i] || num[i] <= 0) return;
+      var f = 0, hidden = [];
+      forEachNb(i, function (nb) {
+        if (flag[nb]) f++;
+        else if (!open[nb]) hidden.push(nb);
+      });
+      if (f !== num[i] || !hidden.length) return;
+      for (var k = 0; k < hidden.length; k++) {
+        if (state !== 'run') break;
+        openCell(hidden[k]);
+      }
+    }
+    function toggleFlag(i) {
+      if (state === 'win' || state === 'lose' || open[i]) return;
+      flag[i] = !flag[i];
+      flags += flag[i] ? 1 : -1;
+      updateLeft();
+      paint(i);
+    }
+    function boom(i) {
+      state = 'lose';
+      stopTimer();
+      var sec = Math.max(1, Math.ceil((Date.now() - tickAt) / 1000));
+      elapsed = sec;
+      timeEl.textContent = fmt(sec);
+      boomIdx = i;
+      wrongSet = {};
+      for (var x = 0; x < n * n; x++) {
+        if (mine[x] && !flag[x]) open[x] = true;
+        if (!mine[x] && flag[x]) wrongSet[x] = 1;
+      }
+      var wrongN = 0;
+      for (var y = 0; y < n * n; y++) {
+        if (wrongSet[y]) wrongN++;
+        paint(y);
+      }
+      var mi = 0;
+      for (var z = 0; z < n * n; z++) {
+        if (!mine[z] || flag[z]) continue;
+        if (cellEls[z]) cellEls[z].style.animationDelay = (mi * 16) + 'ms';
+        mi++;
+      }
+      overTitle.textContent = '踩到雷了';
+      overSub.textContent = '用时 ' + fmt(sec) + (flags > 0 ? ' · 旗标对 ' + (flags - wrongN) + ' / 错 ' + wrongN : '，再来一次？');
+      clearTimeout(overTimer);
+      overTimer = setTimeout(function () {
+        overTimer = 0;
+        if (!el.isConnected || state !== 'lose') return;
+        showOver(false);
+      }, 1150);
+    }
+    function win() {
+      state = 'win';
+      stopTimer();
+      var sec = Math.max(1, Math.ceil((Date.now() - tickAt) / 1000));
+      elapsed = sec;
+      timeEl.textContent = fmt(sec);
+      for (var x = 0; x < n * n; x++) {
+        if (mine[x] && !flag[x]) { flag[x] = true; flags++; paint(x); }
+      }
+      updateLeft();
+      var rec = !store.best[levelKey] || sec < store.best[levelKey];
+      if (rec) { store.best[levelKey] = sec; saveStore(); }
+      overTitle.textContent = '排雷成功！';
+      overSub.textContent = '用时 ' + fmt(sec) + (rec ? ' · 新纪录' : ' · 最佳 ' + fmt(store.best[levelKey]));
+      showOver(true);
+    }
+    function newGame() {
+      stopTimer();
+      clearTimeout(overTimer); overTimer = 0;
+      n = L.n;
+      var total = n * n;
+      mine = new Array(total); open = new Array(total); flag = new Array(total); num = new Array(total);
+      for (var i = 0; i < total; i++) { mine[i] = false; open[i] = false; flag[i] = false; num[i] = 0; }
+      opened = 0; flags = 0; state = 'ready'; elapsed = 0;
+      boomIdx = -1; wrongSet = {};
+      timeEl.textContent = '00:00';
+      updateLeft();
+      hideOver();
+      gridEl.style.setProperty('--n', n);
+      gridEl.style.setProperty('--gap', L.gap + 'px');
+      gridEl.style.setProperty('--pad', L.pad + 'px');
+      gridEl.style.setProperty('--fs', L.fs + 'px');
+      gridEl.style.setProperty('--rad', L.rad + 'px');
+      var out = '';
+      for (var j = 0; j < total; j++) out += '<button type="button" class="m-cell" data-i="' + j + '"></button>';
+      gridEl.innerHTML = out;
+      cellEls = [].slice.call(gridEl.children);
+      lvBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-lv') === levelKey); });
+      if (store.level !== levelKey) { store.level = levelKey; saveStore(); }
+    }
+
+    // ---------- 输入 ----------
+    gridEl.addEventListener('click', function (e) {
+      var c = e.target.closest('.m-cell');
+      if (!c) return;
+      if (lpFired) { lpFired = false; return; }
+      var i = +c.getAttribute('data-i');
+      if (open[i]) chord(i);
+      else openCell(i);
+    });
+    // 触屏长按插旗（手机端主力交互）
+    var lpTimer = 0, lpIdx = -1, lpFired = false, lpX = 0, lpY = 0;
+    function cancelLp() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } lpIdx = -1; }
+    gridEl.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.pointerType === 'mouse') return;
+      var c = e.target.closest('.m-cell');
+      if (!c) return;
+      lpIdx = +c.getAttribute('data-i');
+      lpX = e.clientX; lpY = e.clientY; lpFired = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(function () {
+        lpTimer = 0;
+        lpFired = true;
+        if (lpIdx >= 0) toggleFlag(lpIdx);
+      }, 420);
+    });
+    gridEl.addEventListener('pointermove', function (e) {
+      if (lpTimer && (Math.abs(e.clientX - lpX) > 10 || Math.abs(e.clientY - lpY) > 10)) cancelLp();
+    });
+    gridEl.addEventListener('pointerup', cancelLp);
+    gridEl.addEventListener('pointercancel', cancelLp);
+    gridEl.addEventListener('pointerleave', cancelLp);
+
+    lvBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-lv');
+        if (!LEVELS[k] || k === levelKey) return;
+        levelKey = k;
+        L = LEVELS[k];
+        store.level = k;
+        saveStore();
+        newGame();
+      });
+    });
+    newBtn.addEventListener('click', newGame);
+    againBtn.addEventListener('click', newGame);
+    newGame();
+  }
 
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -744,7 +2142,12 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr();
+  initGame2048();
+  initSnake();
+  initDoodle();
+  initCalc();
+  initMines();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕

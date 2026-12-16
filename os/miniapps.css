@@ -226,7 +226,8 @@
 .ck.fn { background: #a5a5a5; color: #1c1c1e; }
 .ck.op { background: #ff9f0a; font-size: 24px; }
 .ck.op.on { background: #fff; color: #ff9f0a; }
-.ck.zero { grid-column: span 2; }
+.ck.key-del { font-size: 20px; }
+.ck.key-neg { font-size: 16px; letter-spacing: -0.04em; }
 
 /* ============ 便签 · macOS Stickies 风格（桌面独立浮动卡片） ============ */
 /* 每张便签仿 macOS「便笺」：圆角彩纸 + 同色系略深标题栏 + 阴影；可直接挂在 .desktop 上 absolute 定位 */
