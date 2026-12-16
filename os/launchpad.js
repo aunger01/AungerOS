@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261215-36';
+  var V = '20261216-1';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -17,6 +17,7 @@
     { g2048: true, name: '2048', icon: 'os/icons/2048.svg?v=20261215-20' },
     { snake: true, name: '贪吃蛇', icon: 'os/icons/snake.svg?v=20261215-17' },
     { mines: true, name: '扫雷', icon: 'os/icons/minesweeper.svg?v=20261215-20' },
+    { tetris: true, name: '俄罗斯方块', icon: 'os/icons/tetris.svg?v=20261216-1' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
     { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
     { settings: true, name: '系统设置', icon: 'os/icons/settings.png?v=20261215-36' },
@@ -121,6 +122,7 @@
   function open2048() { lazyScript('os/2048.js', 'XZGame2048', 'XZGame2048'); }
   function openSnake() { lazyScript('os/snake.js', 'XZGameSnake', 'XZGameSnake'); }
   function openMines() { lazyScript('os/minesweeper.js', 'XZGameMine', 'XZGameMine'); }
+  function openTetris() { lazyScript('os/tetris.js', 'XZGameTetris', 'XZGameTetris'); }
   function openDoodle() { lazyScript('os/doodle.js', 'XZDoodle', 'XZDoodle'); }
   function openPP() { lazyScript('os/photopea.js', 'XZPhotopea', 'XZPhotopea'); }
   function openSettings(tab) { lazyScript('os/settings.js', 'XZSettings', 'XZSettings', tab); }
@@ -133,6 +135,7 @@
     if (id === 'g2048') { open2048(); return; }
     if (id === 'snake') { openSnake(); return; }
     if (id === 'mines') { openMines(); return; }
+    if (id === 'tetris') { openTetris(); return; }
     if (id === 'doodle') { openDoodle(); return; }
     if (id === 'pp') { openPP(); return; }
     if (id === 'settings') { openSettings(arg); return; }
@@ -152,6 +155,7 @@
     if (a.g2048) { open2048(); return; }
     if (a.snake) { openSnake(); return; }
     if (a.mines) { openMines(); return; }
+    if (a.tetris) { openTetris(); return; }
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }
     if (a.settings) { openSettings(); return; }

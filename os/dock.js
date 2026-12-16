@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261215-36';
+  var V = '20261216-1';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -25,6 +25,7 @@
     { id: 'g2048', name: '2048', tip: '2048', group: 'mini', icon: 'os/icons/2048.svg', kind: 'app' },
     { id: 'snake', name: '贪吃蛇', tip: '贪吃蛇', group: 'mini', icon: 'os/icons/snake.svg', kind: 'app' },
     { id: 'mines', name: '扫雷', tip: '扫雷', group: 'mini', icon: 'os/icons/minesweeper.svg', kind: 'app' },
+    { id: 'tetris', name: '俄罗斯方块', tip: '俄罗斯方块', group: 'mini', icon: 'os/icons/tetris.svg?v=20261216-1', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg', kind: 'app' },
     // kind:'safari' —— 不在系统新标签打开，而是交给内嵌 Safari（XZApps.openUrl）在窗口里开标签，可无感对话

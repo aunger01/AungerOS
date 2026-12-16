@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="t-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3e8f0"/>
+      <stop offset="0.55" stop-color="#d3dae6"/>
+      <stop offset="1" stop-color="#c2cbd9"/>
+    </linearGradient>
+    <linearGradient id="t-cyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb8d6"/><stop offset="1" stop-color="#3f93b4"/>
+    </linearGradient>
+    <linearGradient id="t-purple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b79ad8"/><stop offset="1" stop-color="#9476bd"/>
+    </linearGradient>
+    <linearGradient id="t-yellow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0d684"/><stop offset="1" stop-color="#dcbb56"/>
+    </linearGradient>
+    <linearGradient id="t-orange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efb177"/><stop offset="1" stop-color="#db9059"/>
+    </linearGradient>
+    <filter id="t-sh" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#3a4862" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="t-clip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#t-clip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#t-bg)"/>
+    <rect x="18" y="18" width="156" height="70" fill="#ffffff" opacity="0.15"/>
+
+    <!-- I：青蓝四连块（顶行） -->
+    <g filter="url(#t-sh)" fill="url(#t-cyan)">
+      <rect x="40" y="40" width="28" height="28" rx="6"/>
+      <rect x="71" y="40" width="28" height="28" rx="6"/>
+      <rect x="102" y="40" width="28" height="28" rx="6"/>
+      <rect x="133" y="40" width="28" height="28" rx="6"/>
+    </g>
+    <!-- T：淡紫（第二行 + 第三行中间一格） -->
+    <g filter="url(#t-sh)" fill="url(#t-purple)">
+      <rect x="71" y="71" width="28" height="28" rx="6"/>
+      <rect x="102" y="71" width="28" height="28" rx="6"/>
+      <rect x="133" y="71" width="28" height="28" rx="6"/>
+      <rect x="102" y="102" width="28" height="28" rx="6"/>
+    </g>
+    <!-- O：柔黄 2×2（左下） -->
+    <g filter="url(#t-sh)" fill="url(#t-yellow)">
+      <rect x="40" y="102" width="28" height="28" rx="6"/>
+      <rect x="71" y="102" width="28" height="28" rx="6"/>
+      <rect x="40" y="133" width="28" height="28" rx="6"/>
+      <rect x="71" y="133" width="28" height="28" rx="6"/>
+    </g>
+    <!-- L：暖橙（右下） -->
+    <g filter="url(#t-sh)" fill="url(#t-orange)">
+      <rect x="133" y="102" width="28" height="28" rx="6"/>
+      <rect x="102" y="133" width="28" height="28" rx="6"/>
+      <rect x="133" y="133" width="28" height="28" rx="6"/>
+    </g>
+
+    <!-- 每块顶部白色高光，统一提亮 -->
+    <g fill="#ffffff" opacity="0.22">
+      <rect x="40" y="40" width="28" height="9" rx="6"/>
+      <rect x="71" y="40" width="28" height="9" rx="6"/>
+      <rect x="102" y="40" width="28" height="9" rx="6"/>
+      <rect x="133" y="40" width="28" height="9" rx="6"/>
+      <rect x="71" y="71" width="28" height="9" rx="6"/>
+      <rect x="102" y="71" width="28" height="9" rx="6"/>
+      <rect x="133" y="71" width="28" height="9" rx="6"/>
+      <rect x="40" y="102" width="28" height="9" rx="6"/>
+      <rect x="71" y="102" width="28" height="9" rx="6"/>
+      <rect x="40" y="133" width="28" height="9" rx="6"/>
+      <rect x="71" y="133" width="28" height="9" rx="6"/>
+      <rect x="133" y="102" width="28" height="9" rx="6"/>
+      <rect x="102" y="133" width="28" height="9" rx="6"/>
+      <rect x="133" y="133" width="28" height="9" rx="6"/>
+    </g>
+  </g>
+</svg>
