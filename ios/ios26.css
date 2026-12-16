@@ -1565,3 +1565,132 @@
   .scr.catchcat .cc-hint { font-size: 11px; }
   .scr.catchcat .cc-size { font-size: 10px; }
 }
+
+/* ============================================================
+   小游戏 数独（ios/apps.js sudokuScr）——手机全屏版
+   对齐 os/sudoku.js：9×9 盘面 + 3×3 宫 + 三档难度；格径 --sd-cell 由 JS 按可用空间计算，
+   底部 1-9 大数字键盘 + 提示/擦除/新游戏大按钮
+   ============================================================ */
+.scr.sudoku { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.sudoku .sd-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.sudoku .sd-app {
+  --sd-cell: 34px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 顶栏：用时胶囊 + 难度分段（沿用围住小猫/五子棋顶栏规格） */
+.scr.sudoku .sd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-bottom: 4px; }
+.scr.sudoku .sd-pill {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 11px 13px;
+  border-radius: 21px; background: rgba(58, 74, 108, 0.09);
+  font-size: 13px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.sudoku .sd-pill b { color: #262b36; font-size: 15px; font-variant-numeric: tabular-nums; }
+.scr.sudoku .sd-level { display: inline-flex; flex: none; padding: 3px; border-radius: 13px; background: rgba(58, 74, 108, 0.09); }
+.scr.sudoku .sd-lv {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 13px; font-weight: 700; color: #6b7385;
+  padding: 10px 10px; border-radius: 10px; line-height: 1; transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.sudoku .sd-lv.on { background: #fff; color: #2b3242; box-shadow: 0 1px 3px rgba(40, 55, 90, 0.18); }
+/* 提示行：左状态/坐标，右最佳成绩 */
+.scr.sudoku .sd-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 4px; min-height: 28px; }
+.scr.sudoku .sd-note { font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.scr.sudoku .sd-best-wrap { flex: none; font-size: 11px; font-weight: 600; color: #9aa2b1; letter-spacing: 0.2px; white-space: nowrap; }
+.scr.sudoku .sd-best-wrap b { color: #6b7385; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 2px; }
+/* 棋盘区：9×9 浅冷灰盘面 + 细格线 + 3×3 宫界粗线（与桌面版同源配色） */
+.scr.sudoku .sd-board-wrap { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.scr.sudoku .sd-stage { position: relative; flex: none; width: calc(var(--sd-cell) * 9); height: calc(var(--sd-cell) * 9); border-radius: 14px; }
+.scr.sudoku .sd-board {
+  position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, #eef1f7, #e3e8f1);
+  box-shadow: inset 0 2px 5px rgba(52, 68, 102, 0.12), 0 1px 3px rgba(40, 55, 90, 0.12);
+}
+.scr.sudoku .sd-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); }
+.scr.sudoku .sd-cell {
+  position: relative; box-sizing: border-box; min-width: 0; padding: 0; margin: 0; border: 0;
+  display: grid; place-items: center; cursor: pointer; outline: none;
+  border-right: 1px solid #b7c1d3; border-bottom: 1px solid #b7c1d3;
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: calc(var(--sd-cell) * 0.5); font-weight: 600; color: #3f6db8; line-height: 1; font-variant-numeric: tabular-nums;
+  background: transparent; transition: background 0.1s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+}
+.scr.sudoku .sd-cell.er { border-right: 0; }
+.scr.sudoku .sd-cell.eb { border-bottom: 0; }
+.scr.sudoku .sd-cell.br { border-right: 2px solid #7e8ca5; }
+.scr.sudoku .sd-cell.bb { border-bottom: 2px solid #7e8ca5; }
+.scr.sudoku .sd-cell.given { color: #262b36; font-weight: 700; }
+.scr.sudoku .sd-cell.hl { background: rgba(122, 156, 214, 0.13); }
+.scr.sudoku .sd-cell.same { background: rgba(122, 156, 214, 0.24); }
+.scr.sudoku .sd-cell.sel { background: #b9d0f0; box-shadow: inset 0 0 0 2px rgba(63, 109, 184, 0.55); }
+.scr.sudoku .sd-cell.bad { color: #cf4a4a; }
+.scr.sudoku .sd-cell.bad.sel { background: #f0c5c5; }
+/* 结算遮罩：只盖棋盘，底部键盘/按钮仍可点 */
+.scr.sudoku .sd-over {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 7;
+  background: rgba(232, 237, 247, 0.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.sudoku .sd-over[hidden] { display: none; }
+.scr.sudoku .sd-over.in .g-over-card { animation: sd-card 0.22s ease; }
+@keyframes sd-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.sudoku .g-over-card {
+  width: min(82%, 260px); padding: 20px 14px 16px; border-radius: 20px; background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04); text-align: center; box-sizing: border-box;
+}
+.scr.sudoku .g-over-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #262b36; }
+.scr.sudoku .g-over-sub { margin: 0 0 16px; font-size: 13px; color: #6b7488; line-height: 1.55; }
+.scr.sudoku .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.sudoku .g-over-acts .g-btn { flex: none; padding: 0 22px; min-height: 42px; font-size: 14px; }
+/* 底部数字键盘 1-9：整宽等分，大按键 */
+.scr.sudoku .sd-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 10px; flex: none; }
+.scr.sudoku .sd-pad button {
+  height: 46px; min-width: 0; border: 0; border-radius: 11px; padding: 0;
+  background: rgba(58, 74, 108, 0.09); color: #2b3242; cursor: pointer; font: inherit;
+  font-size: 19px; font-weight: 700; line-height: 1;
+  transition: background 0.12s ease, transform 0.08s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.sudoku .sd-pad button:active { background: rgba(58, 74, 108, 0.22); transform: scale(0.94); }
+.scr.sudoku .sd-pad button.done { opacity: 0.3; }
+/* 底部操作栏：提示 / 擦除 / 新游戏（主按钮蓝色渐变，同围住小猫） */
+.scr.sudoku .sd-acts { display: flex; gap: 8px; margin-top: 8px; flex: none; }
+.scr.sudoku .g-btn {
+  flex: 1; min-height: 46px; padding: 0 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.sudoku .g-btn:active { transform: scale(0.97); }
+.scr.sudoku .g-btn.g-new, .scr.sudoku .g-over .g-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.sudoku .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+/* 窄屏（≤350px）：顶栏、提示行与键盘各收一档，把高度留给棋盘（320 屏格径 28→30px） */
+@media (max-width: 350px) {
+  .scr.sudoku .sd-app { padding: 12px 6px 8px; }
+  .scr.sudoku .sd-top { gap: 5px; min-height: 42px; margin-bottom: 2px; }
+  .scr.sudoku .sd-pill { font-size: 11.5px; padding: 9px 9px; gap: 4px; border-radius: 18px; }
+  .scr.sudoku .sd-pill b { font-size: 13px; }
+  .scr.sudoku .sd-level { padding: 2px; border-radius: 11px; }
+  .scr.sudoku .sd-lv { font-size: 11.5px; padding: 8px 7px; border-radius: 9px; }
+  .scr.sudoku .sd-meta { min-height: 22px; margin-bottom: 0; }
+  .scr.sudoku .sd-note { font-size: 11px; }
+  .scr.sudoku .sd-best-wrap { font-size: 10px; }
+  .scr.sudoku .sd-best-wrap b { font-size: 11px; }
+  .scr.sudoku .sd-pad { gap: 3px; margin-top: 6px; }
+  .scr.sudoku .sd-pad button { height: 42px; border-radius: 10px; font-size: 17px; }
+  .scr.sudoku .sd-acts { margin-top: 5px; gap: 6px; }
+  .scr.sudoku .g-btn { min-height: 42px; font-size: 14px; }
+}
