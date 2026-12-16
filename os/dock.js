@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261215-33';
+  var V = '20261215-34';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
