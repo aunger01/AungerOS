@@ -20,8 +20,8 @@
 | 入口导航 | 锁屏 → 桌面 ＋ 菜单栏 ＋ Dock ＋ 启动台（Launchpad） | 锁屏 → 主屏（`.home` 图标宫格）＋ 底栏 `.dockbar` |
 | 装 App 的方式 | `desktop.html` 有 **DOM 壳**（菜单栏/Dock 占位/启动台），`os/*.js` 各自注册 | `mobile.html` 直接写死主屏图标（`data-act` / `data-qr` / `data-scheme`），屏本体由 `ios/apps.js` 拼字符串后注入 `#screens` |
 | 数据 | 都读 `os/collections.js`、`os/content.js`、`os/cases.js`（**同一份数据，两端共用**） | 同左 |
-| 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 目前基本无持久化（进屏状态都在内存；草稿/便签等桌面小工具属电脑端） |
-| 脚本加载 | `desktop.html` 同步加载常驻脚本；小工具经启动台**懒加载** | 全部同步加载，`ios/apps.js` 一次拼好全部屏 |
+| 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 文件/仿 Safari 等进屏状态仍在内存；**小游戏有持久化**：存档与最佳成绩存 `localStorage`（`xz.<游戏>.ios.v1`、`xz.sudoku.ios.best`，与桌面键隔离），刷新续玩 |
+| 脚本加载 | `desktop.html` 同步加载常驻脚本；小工具经启动台**懒加载** | 全部同步加载，`ios/apps.js` 一次拼好除视频屏外的全部屏并逐个 `initXxx()`（视频屏留空壳懒渲染） |
 | 设备分流 | `desktop.html` 内联脚本：手机 UA 或宽度 ≤740px → 跳 `mobile.html`（`?mac=1` 强制留下） | `mobile.html` 同理：桌面 UA 且宽度 >740px → 跳 `desktop.html?mac=1`（`?ios=1` 强制留下）；服务端另由 `functions/index.js` 按 UA 200 直出 |
 
 **一条总规矩**：两端逻辑**互不复用**。`os/apps.js` 与 `ios/apps.js` 是两套独立实现，**同一个功能通常要两边各写一次**，交互形态按各自习惯来（桌面是窗口/菜单/右键感，手机是全屏页/底部浮键/手势感），不是把桌面代码硬塞给手机。
@@ -136,7 +136,8 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
    - `teamScr()` + `teamDetailScr()` + `fillDetail()` → `#scr-team` / `#scr-team-d`（通讯录列表 + 液态玻璃名片 + 拨号动画）
    - `fxScr()` + `fxGo()/fxOpenTool()/fxSheet()` → `#scr-fx`（仿 Safari：`FX_PAGES` 页定义、`FX_ORDER` 顺序、底栏前一页/胶囊/后一页 + 右下计数；**首次 `fxGo` 才给 pane 塞 iframe**）
    - `termScr()` + `runCmd()` → `#scr-term`（终端，命令比桌面端精简：`cd/reveal` 只打开访达屏）
-3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr();`——**所有屏一次性注入 `#screens`**，切换只是加/去 `.open`。
+   - **小游戏 9 个（全屏触控版）**：`game2048Scr()/initGame2048()`、`snakeScr()/initSnake()`、`doodleScr()/initDoodle()`、`calcScr()/initCalc()`、`minesScr()/initMines()`、`tetrisScr()/initTetris()`、`gomokuScr()/initGomoku()`、`catchcatScr()/initCatchcat()`、`sudokuScr()/initSudoku()` → `#scr-g2048` / `#scr-gsnake` / `#scr-doodle` / `#scr-calc` / `#scr-mines` / `#scr-gtetris` / `#scr-ggomoku` / `#scr-gcatchcat` / `#scr-gsudoku`。模板函数只返回骨架；`initXxx()` 在装载段统一调用（函数声明提升，写在装载段之后也行），一次性绑事件；棋盘/点阵的尺寸由各自 `measure()` 读容器宽高写 CSS 变量（`--cc-size`、`--sd-cell` 等）或内联定位，`ResizeObserver` 重算；存档键 `xz.<名字>.ios.v1`（数独另有 `.best`），与桌面 `xz.<名字>.v1` 互不串档。玩法沿用桌面同源算法，交互按触控重写（详见 MAINTENANCE §8）。
+3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr();`，紧接着逐个调 `initGame2048()` … `initSudoku()`——**除视频屏外所有屏一次性注入 `#screens`**，切换只是加/去 `.open`。
 4. **导航栈**：`var stack = []`；
    - `openScr(id, origin)`：`origin` 是主屏/底栏被点的图标（用来算放大起点坐标 `setLaunchFrame`）；若 `stack` 为空则给当前屏加 `.zoom` 做「从图标放大」动画，否则旧屏 `.under`、新屏 `.open`；最后 `syncStatus()` 同步状态栏。
    - `back()`：出栈；若栈空且是 `.zoom` 屏则播缩小回图标的 `.closing` 动画。
@@ -167,6 +168,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 - 屏的基础样式：`.scr` 铺满视口、默认 `transform: translate3d(100%,0,0)` 藏右侧；`.open` 滑入，`.under` 退到左侧并缩小圆角，`.zoom` 系列做「从图标放大/缩回」。**这些动画靠 CSS transition + JS 加类切状态**，改 `openScr/back` 时别破坏类顺序。
 - `ios.css` 是骨架（锁屏、主屏、底栏、各屏基础排版），`ios26.css` 是 iOS 26 风格追加（毛玻璃、胶囊、液态玻璃名片、浮动返回键等），**后加载覆盖前者**，新样式按归属放对文件即可。
 - 公共浮动控件：`.fl-float`（左下/右下 44px 圆键），`.fl-tabwrap/.fl-tabbar/.fl-circle`（文件 App 底栏），`.fx-bar`（仿 Safari 底栏）。
+- 小游戏样式全部在 `ios26.css` 各自段内（`.scr.game2048` `.scr.snake` `.scr.mines` `.scr.tetris` `.scr.gomoku` `.scr.catchcat` `.scr.sudoku` `.scr.calc` `.scr.doodle`），类名前缀见 §5.2。统一规格：卡片壳 + 顶栏（用时胶囊 ＋ 难度分段）＋ 棋盘区 ＋ 底部大按钮；窄屏 `@media (max-width:350px)` 另收一档；结算遮罩只盖棋盘/舞台，**不要**盖住顶栏与操作栏（否则结算后按钮点不到）。
 
 ### 3.4 手机端「加东西」速查
 
@@ -174,6 +176,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 |---|---|
 | 主屏新 App（站内） | ① `mobile.html` 主屏宫格加 `<button class="app" data-act="xxx">` ② `ios/apps.js` 写 `xxxScr()` 返回 `<div class="scr" id="scr-xxx">`（用 `nav('主屏','标题')` 开头）③ 在 `screens.innerHTML = …` 拼进去 ④ 需要数据在 `openScr` 里按需渲染（仿照 `scr-videos` 的空壳懒渲染）⑤ 样式写 `ios/ios26.css`（或 `ios/ios.css`）⑥ bump `mobile.html` 的 `ios/apps.js?v=` 与 CSS 的 `?v=` |
 | 主屏外链/二维码图标 | 直接改 `mobile.html` 的 `.grid`：外链用 `a[href][data-scheme]`（无 scheme 就去掉属性），二维码用 `button[data-qr]`（二维码图在 `os/qrs/`，`showQr()` 里有映射） |
+| 手机小游戏/工具（全屏触控版） | ① `mobile.html` 主屏加 `<button class="app" data-act="xxx">` ＋ `os/icons/xxx.svg` ② `ios/apps.js` 写 `xxxScr()`（骨架）与 `initXxx()`（逻辑，可写在装载段之后）③ `screens.innerHTML = …` 拼 `xxxScr()`，紧跟其后调 `initXxx()` ④ 存档键 `xz.<名字>.ios.v1`，与桌面键分开 ⑤ 样式进 `ios/ios26.css`（独立前缀）＋ `measure()` 按容器算尺寸 ⑥ bump `mobile.html` 里 `apps.js?v=` 与 `ios26.css?v=` ⑦ 真实触控逐档验收（见 §6） |
 | 屏内交互 | 在**底部唯一的 click 委托**里加 `closest('[data-xxx]')` 分支，或在对应屏的 `render*` 里绑事件；能用 `data-*` 属性就不要在 HTML 字符串里内联 `onclick`（与现有风格一致） |
 | 新的仿 Safari 固定页 | `FX_PAGES` 加一项 `{ name, icon, src? }`、`FX_ORDER` 加 key、`fxScr()` 的 `.fx-body` 里补一个 `<div class="fx-page" data-page="key"></div>`（有 `src` 时首次 `fxGo` 自动建 iframe） |
 | 两端都要的功能 | 桌面照 §2.6 做一份，手机照本节做一份；数据层共用，**交互不要硬套**（例：桌面终端 `cd/reveal` 能定位到访达具体条目，手机只 `openScr('scr-doc')`） |
@@ -190,7 +193,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
 
-**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、系统设置、桌面小组件、便签/时钟/小游戏等小工具、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈；手机端独有的如主屏 `data-scheme` 唤起原生 App、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、仿 Safari 底部胶囊/箭头翻页。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
+**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、系统设置、桌面小组件、便签/时钟、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、仿 Safari 底部胶囊/箭头翻页。**小游戏已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
 
 ---
 
@@ -208,7 +211,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `XZWall` | `os/wallpaper.js` | 自定义壁纸（`prepare/put/has/url/size/remove/reapply/booted`） |
 | `XZNotes` | `os/notes.js` | 便签（`open/restore/focus(id)`） |
 | `XZWidgets` | `os/widgets.js` | 桌面小组件（`setOn/isOn/resetPos/resetAll/onCount/items`） |
-| `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具（懒加载，统一 `.open()`） |
+| `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZGameTetris / XZGameGomoku / XZGameCatchCat / XZGameSudoku / XZGameSolitaire / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具/小游戏（懒加载，统一 `.open()`）；手机端对应的 9 个小游戏没有全局对象，都在 `ios/apps.js` 的 `initXxx()` 里 |
 | `XZCollections / XZContent / XZCases` | `os/collections.js` 等 | 共享数据 |
 | `XZIOS` | `ios/apps.js` | 手机端导航（`openScr/back/goHome/showQr`） |
 
@@ -221,7 +224,9 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `s-` | 系统设置 | `.s-nav` `.s-dk` `.s-pane`（注意 `.s-seg` 已被贪吃蛇占用，故分段控件叫 `.s-mode`） |
 | `lp-` | 启动台 | `.lp-grid` `.lp-app` |
 | `fl-` / `fp` / `fx-` | 访达/文件、仿 Safari | `.fl-search` `.fx-bar` |
-| `g-` | 2048/贪吃蛇/扫雷共用游戏外壳 | `.g-app` `.g-head` `.g-over` |
+| `g-` | 两端小游戏共用外壳（2048/贪吃蛇/扫雷/涂鸦板/俄罗斯方块/五子棋/围住小猫/数独） | `.g-app` `.g-head` `.g-over` `.g-btn` |
+| `gm-` / `cc-` / `sd-` | 手机五子棋 / 围住小猫 / 数独 | `.gm-pieces` `.gm-zoomed` `.cc-board` `.cc-cell` `.sd-cell` `.sd-pad` |
+| `m-` / `t-` / `g2048-` / `s-` / `calc-` / `d-` | 手机扫雷 / 俄罗斯方块 / 2048 / 贪吃蛇 / 计算器 / 涂鸦板 | `.m-cell` `.t-board` `.g2048-body` `.s-seg` `.calc-keys` `.d-canvas`（手机 `.s-` 是贪吃蛇，桌面 `.s-` 是系统设置，分属不同文件不冲突） |
 | `clk-` / `d-` / `p-` | 时钟 / 涂鸦板 / Photopea | `.clk-ti-arc` `.d-canvas` `.p-frame` |
 | `ios-` | 手机版 | `.ios-danmaku`（主屏专属），其余手机类按屏命名 |
 
@@ -235,6 +240,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `localStorage['xz.stickies.v2']` | 便签数组 `{id,text,color,x,y,collapsed,w,h}`（v1 自动迁移） |
 | `localStorage['xz.widgets.v1']` | 小组件 `{on:{clock,calendar,weather,notes}, pos:{id:{x,y}}}` |
 | 另有 `xz.widgets.weather.loc` / `xz.widgets.weather.cache`、`xz.2048.v1`、`xz.snake.v1`、`xz.mines.v1`、`xz.doodle.v1`、`xz.doc.view` | 各小工具/访达视图偏好，均为 `xz.` 开头 |
+| **手机小游戏键** | `xz.2048.ios.v1`、`xz.snake.ios.v1`、`xz.doodle.ios.v1`、`xz.mines.ios.v1`、`xz.tetris.ios.v1`、`xz.gomoku.ios.v1`、`xz.catchcat.ios.v2`、`xz.sudoku.ios.v1`、`xz.sudoku.ios.best`（与桌面 `xz.<名>.v1` 分开存，互不串档；围住小猫 11×11→9×9 时 v1 升到 v2） |
 | `IndexedDB 'xz-wall'` / 表 `wall` / 键 `custom` | 自定义壁纸 Blob（不进 localStorage） |
 | 自定义事件（`document` 上） | `xz-settings`（设置变更）、`xz-notes`（便签已保存）、`xz-wall`（壁纸已换）、`xz-widgets`（小组件变更） |
 
@@ -267,6 +273,7 @@ python -m http.server 8777
 
 - 用 Playwright（本机验收脚本习惯放仓库外的 `_tmp/`，不进仓库）：桌面先 `page.evaluate(() => document.querySelector('#lockscreen')?.remove())` 或点解锁，再操作；每个改动至少断言：功能结果、刷新后持久化、**`pageerror` / `console.error` 为空**、`response.status() >= 400` 为空，并截图目视。
 - 手机版：视口设成手机尺寸（约 390×844）访问 `http://localhost:8777/mobile.html?ios=1`，或桌面视口加 `?ios=1` 强制进手机版；点解锁按钮 `.lock-enter` 进入主屏。
+- 手机小游戏要用**真实触控事件**验收（无头 Chrome 走 CDP `Input.dispatchTouchEvent`，或 Playwright touchscreen），并在 430 / 393 / 375 / 320 多档宽度各跑一遍：只看 mouse click 发现不了热区过小、行缝点不到、圆点溢出被裁这类问题。断言项：单点命中/忽略（占用格、暗牌）、几何不溢出且落在容器内、存档键隔离、刷新续玩、结算后按钮仍可点、`PAGEERROR`/`console.error` 为空。
 - 线上复验：push 后先轮询动态页（`/desktop` 或 `/mobile`）看版本号是否换新，再对静态文件做哈希比对，最后跑一遍线上冒烟；注意 CF 软 404 与边缘缓存坑（MAINTENANCE §12）。
 
 ---

@@ -3,7 +3,7 @@
 一个跑在浏览器里的「个人桌面」：打开就像进入一台电脑——菜单栏、桌面、窗口、Dock、桌面小组件、启动台一应俱全，站点收藏、下载资源、教程与案例都收在里面。
 
 - **电脑版** `desktop.html`：仿 macOS，完整窗口管理（拖拽 / 缩放 / 最小化 / 关闭）、Dock、菜单栏、启动台小工具、桌面小组件、系统设置、终端、访达、Safari 预览
-- **手机版** `mobile.html`：仿 iOS，主屏图标与全屏 App 视图（文件、仿 Safari、通讯录、终端）
+- **手机版** `mobile.html`：仿 iOS，主屏图标与全屏 App 视图（文件、仿 Safari、通讯录、终端，以及 2048、贪吃蛇、涂鸦板、计算器、扫雷、俄罗斯方块、五子棋、围住小猫、数独 9 个小游戏/工具）
 - **入口** `index.html`：按设备自动分流
 
 纯静态，无需构建，丢到任意静态托管即可。
@@ -18,8 +18,9 @@
 | 访达 › 位置 › 教程视频 | 视频作品，缩略图 + 标题，点开原页面播放 |
 | 终端 | `help` / `about` / `stats` / `team` / `docs` / `cases` / `find` / `sudo` 等 |
 | 通讯录 | 名片与拨号动画 |
+| 小游戏 | 手机版主屏 9 个：2048、贪吃蛇、涂鸦板、计算器、扫雷、俄罗斯方块、五子棋、围住小猫、数独；电脑版启动台同样都有，并另有纸牌接龙（手机端暂未移植）。两端各写一套：手机版按触控重新设计（大按钮、顶栏用时/难度胶囊、窄屏单独收一档），存档按端隔离（`xz.<游戏>.ios.v1`），五子棋带「整盘放大选点」 |
 | Safari | 默认四页标签：**安杰主页**（本站单页版）、两个 Claude 案例页、**IP 检测**；点主页里的工具卡片会像案例一样**动态开新标签**（带 × 可关，首次点击才加载）；系统设置可开「关闭默认站点」改以空白新标签启动 |
-| 启动台（Launchpad） | 点 Dock 左端九宫格或系统设置入口打开，16 个应用：13 个站内（终端、访达、Safari、通讯录、计算器、便签、时钟、2048、贪吃蛇、扫雷、涂鸦板、Photopea、系统设置）+ 豆包、元宝搜索、MonkeyCode 三个 AI 外链（走 Safari 内嵌）；首次点开才加载脚本 |
+| 启动台（Launchpad） | 点 Dock 左端九宫格或系统设置入口打开，21 个应用：18 个站内（终端、访达、Safari、通讯录、计算器、便签、时钟、2048、贪吃蛇、扫雷、俄罗斯方块、五子棋、围住小猫、数独、纸牌、涂鸦板、Photopea、系统设置）+ 豆包、元宝搜索、MonkeyCode 三个 AI 外链（走 Safari 内嵌）；首次点开才加载脚本 |
 | Dock 的 AI 外链 | 豆包、元宝搜索（so.qq.com）、MonkeyCode 三个图标走「Safari 内嵌」：点一下直接在 Safari 窗口里开标签，可无感对话（MonkeyCode 需自行登录） |
 | 桌面小组件 | 时钟、日历、天气、便签摘要四张毛玻璃卡片，可拖动记位；便签摘要点某一行可置顶打开那张已有便签 |
 | 系统设置 | 外观（深浅色、6 款内置壁纸 + 本机自定义壁纸）、桌面与程序坞（时钟秒、Dock 自动隐藏、Dock 图标显隐 16 选 16）、桌面小组件、Safari、关于（恢复默认） |
@@ -36,12 +37,12 @@ os/                 电脑版脚本、样式与素材
   desk.js menu.js statusbar.js   桌面图标、菜单栏、状态栏
   launchpad.js dock.js          启动台与小工具统一入口 / 程序坞动态渲染
   settings.js wallpaper.js widgets.js notes.js   系统设置、自定义壁纸、桌面小组件、便签
-  calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js   懒加载小工具
+  calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js tetris.js gomoku.js catchcat.js sudoku.js solitaire.js   懒加载小工具与小游戏
   collections.js content.js cases.js   共享数据（collections 由脚本生成，勿手改）
   case-sites/       案例页面本体
   os.css appstyles.css miniapps.css   样式
   icons/ covers/ avatars/ qrs/ media/ 图标与素材
-ios/                手机版逻辑与样式（ios/apps.js + ios.css → ios26.css）
+ios/                手机版逻辑与样式（ios/apps.js + ios.css → ios26.css；全部逻辑与 9 个小游戏都在 apps.js 单文件里）
 site/               安杰主页（单页版，供 Safari 内嵌）
 safeip/             IP 检测（同源子目录运行，不含 docs/ 与测试）
 tools/              内嵌小工具站（SBTI / 卡面工坊 / 你不会百度吗 / 掌中诀）

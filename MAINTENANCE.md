@@ -79,15 +79,15 @@ os/                     电脑版脚本、样式、素材
   dock.js               程序坞动态渲染：按系统设置显隐图标（默认 10 个，上限 16），图标越多越小（>10 个每个 -4px，最小 40px）；豆包/元宝搜索/MonkeyCode 走 kind:'safari' 在 Safari 内嵌打开
   wallpaper.js          自定义壁纸：选图后 canvas 压缩（长边 ≤2560，WebP q0.85）存 IndexedDB['xz-wall']，objectURL 挂内联 --wall；纯本地、不上传
   widgets.js            桌面小组件（时钟/日历/天气/便签摘要）：桌面层 .desk-widgets，毛玻璃卡片可拖动、记位置；显隐与位置存 xz.widgets.v1
-  calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js
+  calc.js clock.js 2048.js snake.js minesweeper.js doodle.js photopea.js tetris.js gomoku.js catchcat.js sudoku.js solitaire.js
                         启动台小工具 / 小游戏：由启动台首次点开时才动态加载（懒加载，见 §7.8）
   settings.js           系统设置窗口（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于），启动台或菜单栏懒加载
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
-ios/apps.js             手机版全部逻辑（文件 App、仿 Safari、通讯录、标签面板）
+ios/apps.js             手机版全部逻辑（单文件：文件 App、仿 Safari、通讯录、终端、9 个小游戏；见 §8）
 ios/ios.css             手机端基础样式（锁屏/主屏/App）
-ios/ios26.css           iOS 26 风格追加样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
+ios/ios26.css           iOS 26 风格追加样式 + 各手机小游戏样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
 site/                   安杰主页（单页版，供 Safari 内嵌；也可独立访问）
   index.html            自带 css/assets/favicon，独立访问时走真外链
   css/ assets/         样式与素材（含公众号二维码 logo）；当前 HTML 引用**无 `?v=`**，改动须手动加 query 破缓存（见 §12.11）
@@ -176,7 +176,7 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
 | `os/launchpad.js` | `desktop.html` 里 `launchpad.js?v=`；其内部常量 `V` 决定懒加载 `calc.js?v=` 的版本 |
-| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` / `os/minesweeper.js` / `os/doodle.js` / `os/photopea.js` / `os/settings.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`） |
+| `os/calc.js` / `os/clock.js` / `os/2048.js` / `os/snake.js` / `os/minesweeper.js` / `os/doodle.js` / `os/photopea.js` / `os/tetris.js` / `os/gomoku.js` / `os/catchcat.js` / `os/sudoku.js` / `os/solitaire.js` / `os/settings.js` | 改 `os/launchpad.js` 顶部 `V`（`desktop.html` 无直接引用，点开小工具时懒加载 `?v=V`；纸牌牌面 data URI 内嵌在 `os/solitaire.js` 自身，无额外资源文件） |
 | `os/notes.js` | **`desktop.html` 里 `notes.js?v=`**（便签是桌面常驻，随页加载恢复，不走启动台懒加载） |
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
@@ -406,7 +406,7 @@ var APPS = {
 
 - **入口**：Dock 最左端银灰九宫格按钮（`desktop.html` 内联 SVG，`onclick="XZLaunchpad.toggle()"`）。展开为全屏 `z-index:2000` 磨砂层（盖过 Dock 900 与菜单栏 1000），`backdrop-filter: blur(38px) saturate(160%)` 带 `-webkit-` 前缀；不支持时 `@supports not` 退回不透明深底。只在打开时建 DOM、隐藏即停止合成，页面首屏零开销。
 - **交互**：顶部搜索实时过滤（只重绘 `.lp-grid`，input 不重建，中文 IME 安全）；`Enter` 开首个结果，`↓` 进宫格，宫格内方向键移动，`Esc`/点空白收起；点应用收起后调 `XZApps.open(id)`，外链 `window.open(...)`。
-- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon` / `safariUrl`）。13 个站内应用（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/涂鸦板，官方 iframe 嵌入的 Photopea，以及系统设置）+ **3 个 AI 外链**（豆包 `https://www.doubao.com/`、元宝搜索 `https://so.qq.com/`、MonkeyCode `https://monkeycode-ai.com/console/tasks`），共 16 个。AI 外链条目用 `safariUrl` 字段，`launch()` / `openApp()` 里据此走 `XZApps.openUrl()` 在 Safari 内嵌开标签（可无感对话，MonkeyCode 需自行登录），**不是系统新标签**；与 Dock 的同名图标共用一套 URL。**三个 AI 图标用官方真实 logo**（2026-12-16 圣上谕，替换最初自绘版）：豆包 = 苹果商店「豆包」官方 3D 头像、元宝 = 苹果商店「元宝-腾讯全能AI助手」绿色 logo、MonkeyCode = 官网 `monkeycode-ai.com/logo-light.png` 猴子 logo；均为 512 官方原图直接缩放、按圆角方形（squircle，约 22% 圆角）遮罩还原成标准 app 图标后居中放进 192×192 画布，保留原图自带的浅蓝/浅绿/白底方卡——**不做抠圆/去底**（圣上 2026-12-16 强调：官方图标本就是圆角方形，与其它图标一样，抠成圆形反而突兀）；存 `os/icons/doubao.png` / `yuanbao.png` / `monkeycode.png`（新增/改名后图标 URL 的 `?v=` 必须升号破缓存）。**系统设置图标**（2026-12-16 圣上谕）也从自绘 `settings.svg` 换成 logo-hunter 搜「设置」首项那枚苹果经典灰底银齿轮官方样式，存 `os/icons/settings.png`（192×192 圆角方），`dock.js` / `launchpad.js` 两处引用同步 `.svg`→`.png`。抖音/小红书/B站三条 `kind:'href'` 纯系统新标签外链已按圣上谕 2026-12-16 下掉（它们不像其它图标能在 OS 内打开）；图标文件 `douyin/redbook/bilibili.png` 保留（手机端 mobile.html 仍用），只从 `dock.js` 的 ITEMS 与 DEFAULT 移除。视频号/公众号是 `kind:'app'`（OS 内扫码弹层）保留；AI 三个是 `kind:'safari'`（Safari 内嵌）保留并顶替默认外链位，特批进启动台（圣上 2026-12-14/16 定）。其它图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，同时在 `os/dock.js` 的 `ITEMS` 里登记（否则系统设置里看不到、也放不进程序坞）；Dock 默认现为 10 个（含三个 AI、两个扫码），其余小工具由用户在「系统设置 ▸ 桌面与程序坞」自行打开（见 §7.8 系统设置）。Dock 灯只认 `data-app`。
+- **应用清单**：`launchpad.js` 顶部 `APPS` 数组（`id` / `calc:true` / `notes:true` / `name` / `icon` / `safariUrl`）。18 个站内应用（终端/访达/Safari/通讯录/计算器/便签/时钟/2048/贪吃蛇/扫雷/俄罗斯方块/五子棋/围住小猫/数独/纸牌/涂鸦板，官方 iframe 嵌入的 Photopea，以及系统设置）+ **3 个 AI 外链**（豆包 `https://www.doubao.com/`、元宝搜索 `https://so.qq.com/`、MonkeyCode `https://monkeycode-ai.com/console/tasks`），共 21 个。AI 外链条目用 `safariUrl` 字段，`launch()` / `openApp()` 里据此走 `XZApps.openUrl()` 在 Safari 内嵌开标签（可无感对话，MonkeyCode 需自行登录），**不是系统新标签**；与 Dock 的同名图标共用一套 URL。**三个 AI 图标用官方真实 logo**（2026-12-16 圣上谕，替换最初自绘版）：豆包 = 苹果商店「豆包」官方 3D 头像、元宝 = 苹果商店「元宝-腾讯全能AI助手」绿色 logo、MonkeyCode = 官网 `monkeycode-ai.com/logo-light.png` 猴子 logo；均为 512 官方原图直接缩放、按圆角方形（squircle，约 22% 圆角）遮罩还原成标准 app 图标后居中放进 192×192 画布，保留原图自带的浅蓝/浅绿/白底方卡——**不做抠圆/去底**（圣上 2026-12-16 强调：官方图标本就是圆角方形，与其它图标一样，抠成圆形反而突兀）；存 `os/icons/doubao.png` / `yuanbao.png` / `monkeycode.png`（新增/改名后图标 URL 的 `?v=` 必须升号破缓存）。**系统设置图标**（2026-12-16 圣上谕）也从自绘 `settings.svg` 换成 logo-hunter 搜「设置」首项那枚苹果经典灰底银齿轮官方样式，存 `os/icons/settings.png`（192×192 圆角方），`dock.js` / `launchpad.js` 两处引用同步 `.svg`→`.png`。抖音/小红书/B站三条 `kind:'href'` 纯系统新标签外链已按圣上谕 2026-12-16 下掉（它们不像其它图标能在 OS 内打开）；图标文件 `douyin/redbook/bilibili.png` 保留（手机端 mobile.html 仍用），只从 `dock.js` 的 ITEMS 与 DEFAULT 移除。视频号/公众号是 `kind:'app'`（OS 内扫码弹层）保留；AI 三个是 `kind:'safari'`（Safari 内嵌）保留并顶替默认外链位，特批进启动台（圣上 2026-12-14/16 定）。其它图标用 `os/icons/*.png`（192×192、内容 14–178 的透明留白）或 `os/icons/*.svg`（自绘 SVG 的 `viewBox` 留约 15% 边距，根元素写死 `width="192" height="192"`，否则浏览器按 150px 算固有尺寸）。以后每加一个小工具：在 `APPS` 里加一条 + 图标 + `launch()` 分支 + 懒加载函数，同时在 `os/dock.js` 的 `ITEMS` 里登记（否则系统设置里看不到、也放不进程序坞）；Dock 默认现为 10 个（含三个 AI、两个扫码），其余小工具由用户在「系统设置 ▸ 桌面与程序坞」自行打开（见 §7.8 系统设置）。Dock 灯只认 `data-app`。
 - **懒加载**：「用完即关」的小工具（如计算器）脚本不写在 `desktop.html` 里，点开时 `launchpad.js` 的 `lazyScript(file, flag, api)` 动态插 `<script src="…?v=' + V + '">`（`V` 在 launchpad.js 顶部；`flag` 是全局对象名如 `XZCalc`）。「桌面常驻」型（如便签）改在 `desktop.html` 里直接引入、随页加载恢复，不走懒加载——区分标准：刷新后要自动回到桌面的，直接引入；点开才用、关掉即消失的，懒加载。
 - **计算器**（`os/calc.js`）：macOS 风格（黑底、灰数字键、橙运算符、浅灰功能键、圆形键）；`XZWM.open('calc', …, {klass:'app-calc', width:292, height:468})` 走现成窗口管理（拖拽/缩放/红绿灯）；只在一个窗口内维护状态（`cur/acc/op/fresh/err`），支持键盘数字与 `+ - * /`、`Enter`/`=`、`Backspace`、`%`（注意键名映射到 `press('pct')`）、`Esc` 清屏；除以 0 显示「错误」，仅 AC 可恢复；运算按顺序求值而非优先级（与 macOS 计算器基本版一致）；浮点按 `toPrecision(12)` 收敛，`0.1+0.2=0.3`。
 - **便签**（`os/notes.js`，2026-12-15 加，同日两次重构）：**每张便签直接挂在 `.desktop` 上、`position:absolute`，仿 macOS「便笺」外观**——圆角彩纸 + 同色系略深标题栏（`.st-head`）+ 阴影，浮在桌面任意角落、与终端等窗口混排层级（macOS 便签默认浮在最前，故便签 z 高于普通窗口是正确行为，勿"自动退到窗口下"）。`desktop.html` 直接引入本脚本（`?v=`），加载即 `restoreAll()`（`DOMContentLoaded` 或立即）把已存便签恢复到桌面；**初始无便签时桌面是空的**，点启动台「便签」或便签上的 ＋ 才 `create()` 新建（级联定位 `make()`，模拟 macOS 多开）。
@@ -440,6 +440,7 @@ var APPS = {
 - **Photopea**（`os/photopea.js`，2026-12-15 加草稿，走启动台懒加载，全局 `XZPhotopea.open`）：`XZWM.open('photopea', 'Photopea', html(), {klass:'app-pp', width:1180, height:720})`；**官方在线编辑器 iframe 嵌入（非自托管）**——`iframe.p-frame` 的 `src` 固定为 `https://www.photopea.com/#%7B%7D`（**必须带 `#`**：官网现在先出营销落地页，URL 带 `#` 或 `=` 才直接 `addPP()` 进编辑器；不带 `#` 嵌进去只是一个落地页——踩过）。深色窗口外壳 `#1f1f22` 呼应编辑器底色；`.p-load` 占位（转圈 + Photopea + 提示 + 新标签打开兜底链接）盖在 iframe 上，`wire()` 里两个触发口撤占位：iframe `load` 后 300ms、或最多 5 秒兜底（**跨域 iframe 的 load 常晚于编辑器就绪，甚至 readyState 还停在 interactive，只靠 load 会一直卡占位**——踩过）。实测（2026-12-15 冷缓存）：点开前零请求零 iframe；点开后官方 16 个请求、传输约 2.33 MB（压缩）/ 解码约 5.34 MB（`pp` 2.59 MB + `ext` 1.44 MB + `DBS` 1.13 MB 为解码后），约 7 秒进入编辑器中文首页（`pp1797155105`），自动简体中文；窗口最大化后 iframe 随 `.win-body` 铺满。**默认最大化**（2026-12-15 二版，圣上反馈打开图片后左右工具栏被官方折叠/裁切）：`openPhotopea()` 创建后延时 220ms 程序点击 `.t-max` 走自带 `toggleMax`（**必须等入场 scale(.96→1) 动画结束再点**，否则 `getBoundingClientRect` 量到缩小后的 rect，点绿键还原会偏小成 1133×628——踩过）；最大化尺寸 = 桌面宽 × (Dock 顶 − 10)，再点绿键还原回 1180×720（受视口 `min(720, 100% − 80px)` 约束）。标题栏用 `opts.barHtml` 自定义：`.p-title` + `.p-ext`「新标签打开」（`window.open(HOME)`；按钮必须在 `pointerdown` 停冒泡，否则窗口拖拽的 `setPointerCapture` 吞掉 click）。实测 1366×768 视口最大化后 iframe 1364×576，左工具栏 `[0,38,480]`、右面板与顶部菜单完整可见，点击左侧工具 `.toolbtn.active` 正常切换，还原 1180×654。官方 API 文档写明 iframe 嵌入与 API 免费，免费版右侧/底部带官方广告与账户入口（不支持自托管、去广告需 Distributor 白标账号，圣上 2026-12-15 明确不买）。插件走官方站点，**不占本仓库体积、不改 `new-os`**；若官方日后加 `X-Frame-Options`/`frame-ancestors` 会直接嵌入失败，届时只能退回外链新标签。
   - **广告拦截插件会让编辑器只占左半边、右侧大片空白**（圣上 2026-12-15 遇到，已向 Photopea 上游确认属其反拦截策略/插件元素隐藏所致，与 embed 代码无关；Photopea issue #3409/#6154/#8082 均有记录）：编辑器整体宽度缩到约 46%，右侧留出（被拦截的）广告位空白；在同一浏览器关掉广告拦截或把 `photopea.com` 加白名单即恢复满宽；`.p-load` 占位里已加一行 `.p-warn` 提示。
   - **图标**：`os/icons/photopea.svg` 自绘——白底 squircle（192 画布 18–174、rx 38）+ 内嵌青绿渐变圆角方块 + 白色粗线螺旋「P」（圆头圆角，对应 Photopea 官方图标青绿螺旋造型，间距调到两圈不相粘）。
+- **后加的五款小游戏**（2026-12-16 前后由另一路改动加入，走启动台懒加载，均登记在 `launchpad.js` 的 `APPS` / `openXxx()` 与 `dock.js` 的 `ITEMS`）：俄罗斯方块 `os/tetris.js`（`XZGameTetris`）、五子棋 `os/gomoku.js`（`XZGameGomoku`）、围住小猫 `os/catchcat.js`（`XZGameCatchCat`）、数独 `os/sudoku.js`（`XZGameSudoku`）、纸牌接龙 `os/solitaire.js`（`XZGameSolitaire`，规则/版面细节见文件头注释；52 张牌面以 SVG data URI 内嵌在文件末尾，约 300KB，只在点开纸牌时懒加载）。其中前四款手机端已各有一套触控重写版（见 §8），纸牌为桌面独有（手机端评估后暂不移植）。
 - **系统设置**（`os/settings.js`，2026-12-15 加，走启动台/菜单栏懒加载，全局 `XZSettings.open(tab)`）：`XZWM.open('settings', '系统设置', html(), {klass:'app-settings', width:760, height:560})`；左栏五项导航（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）+ 右栏面板，`open(tab)` 可指定初始页（`'look' | 'desk' | 'widgets' | 'safari' | 'about'`）。Safari 导航图标复用 `os/icons/safari.png`（`.s-nic-img` 24px），其余用内联 SVG + `.s-nic` 色块。管五组设置：壁纸 6 款（流光=原图，晨曦/极光/深海/薄荷/雾白为纯 CSS 渐变，无新增图片）+ **自定义本地壁纸**（见下）、外观深浅（深色 / 浅色：浅色只把菜单栏/程序坞/启动台/菜单面板换成浅色玻璃，窗口本就浅色）、桌面与程序坞（菜单栏时钟显示秒、程序坞自动隐藏）、**程序坞图标显隐**（见下）、**桌面小组件**（四张卡片开关与位置复位，见下）、Safari 浏览器（**关闭默认站点**，见下）；另有恢复默认。存储在 `localStorage['xz.settings.v1']`（`{wall, theme, seconds, dockAuto, fxBlank, dock}`），**刷新/关浏览器保留，清站点数据或换设备恢复默认**；`dock` 为 `null` 或缺失表示默认 10 个，存的是显示的图标 id 数组（按 `os/dock.js` 的 `ITEMS` 顺序整理）。生效方式：设置写入 `html[data-wall|data-theme|data-seconds|data-dock-auto|data-fx-blank]`，CSS 选择器响应；`desktop.html` 头部在首帧前有一小段内联脚本读 localStorage 写 `data-*`，避免刷新闪默认值；时钟内联脚本监听 `document` 的 `xz-settings` 事件切换 1s/15s 定时。壁纸变量（`--wall-fin/dawn/aurora/ocean/mint/fog`、`--wall-scrim`、`--wall-lock-scrim`）定义在 `os/os.css` 的 `:root`，`html[data-wall=…]` 换 `--wall`，设置面板缩略图复用同一组变量；锁屏始终叠暗色 scrim 保证白字可读。程序坞自动隐藏（`html[data-dock-auto="1"]`）：Dock 改为 `bottom:0` + 额外下内边距 + 上圆角贴底，平时 `translate(-50%, calc(100% - 8px))` 只留一条玻璃边，`:hover/:focus-within` 滑出；**下移量不能超过底部间隙**，否则滑出后鼠标落在 Dock 下方导致反复收回——踩过。**类名坑**：设置面板的类统一 `s-` 前缀，但贪吃蛇已占用 `.s-seg`（蛇身绝对定位 20×20），分段控件改成 `.s-mode`，否则按钮会被拉到窗口左上角压住标题栏——踩过。
 - **程序坞图标（`os/dock.js`，2026-12-15 加，desktop.html 同步引入）**：Dock 的 16 个候选图标全部登记在 `dock.js` 的 `ITEMS`（`id/name/tip/group/icon/kind`，`group` 分 `sys` 系统应用 / `mini` 小工具 / `link` 外链与扫码；`kind` 为 `launchpad` / `app` / `href` / `safari`）；`DEFAULT` = 10 个（启动台、终端、访达、Safari、通讯录 │ 豆包、元宝搜索、MonkeyCode、视频号、公众号；2026-12-16 下掉抖音/小红书/B站三外链后改为现列表）。渲染：站内项在前、外链扫码在后，两区都非空时插 `.dock-sep`；每项带 `data-dock`，应用项带 `data-app`（wm.js 的 running 灯照常工作），点击走 `XZDock.open(id)` → `XZLaunchpad.openApp(id)`（小工具懒加载）/ `XZApps.open` / `XZApps.openUrl`（`safari` 内嵌开标签）；`href` 已在 2026-12-16 全部下掉。启动台图标改用 `os/icons/launchpad.svg`（原内联 SVG 搬出）。**启动台固定在最左、不可关闭**：它是启动台唯一入口，系统设置里该行标 `.lock` + `aria-disabled`、点击只弹 toast，`dock.js` 的 `read()` 发现存储里缺 `launchpad` 也强制补回（防历史数据/误改 JSON 把入口弄丢）。**缩放**：`--dk` 由 JS 按图标数设在 `.dock` 上，≤10 个为 64px，超过 10 个每多 1 个减 4px，最小 40px（16 个 = 40px；视口 ≤860px 封顶 44px），Dock 间距/内边距/圆点都按 `--dk` 等比；`.dock-icon.img` 宽高用 `var(--dk)`。**上限 `MAX = 16`**（含固定的启动台）：设置面板里满额后未选中项置灰（`.s-dk.full`），再点弹 toast「程序坞最多放 16 个图标」；除启动台外全关只剩启动台一个（`.dock-empty` 仅作异常兜底占位）。设置面板改动存 `dock` 数组后派发 `xz-settings`，`dock.js` 监听重绘；刷新时 `dock.js` 直接读 localStorage 渲染（同步脚本，在锁屏遮罩下完成，无闪烁）。设置网格 4 列（`.s-dkgrid`），窗口 760×560 正好一屏放下三组 16 项。
 - **自定义壁纸（`os/wallpaper.js`，2026-12-15 加，desktop.html 同步引入，全局 `XZWall`）**：系统设置「外观 ▸ 壁纸」第 7 张卡片「自定义」（虚线加号；已设置则显示缩略图）。选图走隐藏的 `<input type="file" accept="image/*" class="s-file">`，**纯本地**：`XZWall.prepare(file)` 用 `createImageBitmap`（带 EXIF 方向）或 `<img>` 解码 → canvas 等比缩到长边 ≤ 2560 → `toBlob('image/webp', 0.85)`；已是 jpeg/webp/gif 且 ≤700KB 且不超尺寸则原样保留（GIF 动画不丢）。压缩结果存 **IndexedDB 库 `xz-wall` / 表 `wall` / 键 `custom`**（Blob，不用 localStorage，避免 5MB 上限）；`localStorage['xz.settings.v1'].wall = 'custom'` 只记状态。应用：`XZWall.put` 生成 objectURL 写到 `html` 的内联 `--wall`（`url("blob:…") center / cover no-repeat`），同时派发 `xz-wall` 刷新设置面板缩略图；换回内置壁纸时 `settings.apply()` 移除内联 `--wall`（否则内联值会盖过 `html[data-wall]` 规则），再切回自定义由 `XZWall.reapply()` 重挂。**刷新恢复**：首帧内联脚本先写 `data-wall="custom"`，`os.css` 有 `html[data-wall="custom"] { --wall: var(--wall-fin) }` 兜底，`wallpaper.js` 同步加载后异步读 IndexedDB 补上内联 `--wall`（几十毫秒，可能短暂闪一下内置壁纸）；若图不存在/读失败，`fallback()` 自动回退 `fin` 并改回存储。移除按钮调 `XZWall.remove()` 删库并回退 `fin`；「恢复默认设置」只把 wall 改回 `fin`，不清 IndexedDB 里的图（再点自定义卡片即可用回）。测试用 3200×2000 PNG（4.1MB）压到 2560×1600 WebP 约 82KB。
@@ -468,6 +469,30 @@ if (cfg.src && pane && !pane.querySelector('iframe')) { /* 首次进入才创建
 
 - `fxSheetHtml()` 渲染标签面板（`标签页 · N`），`fx-count` 是右下角计数——**动态加标签时必须同时更新面板与计数**，否则数字不涨。
 - `fxOpenTool(url, title)`：按 URL 去重，重复则复用；新标签 key 形如 `tool1`、`tool2`。
+
+### 8.1 手机小游戏（9 个，全屏触控版）
+
+全部写在 `ios/apps.js` 单文件里：每屏 `xxxScr()` 模板 + `initXxx()` 逻辑，装载段一次性注入并调用；样式在 `ios26.css` 对应 `.scr.*` 段。主屏 `data-act` → 屏 id：
+
+| 游戏 | data-act | 屏 id | 初始化 | 存档键（均与桌面隔离） |
+|---|---|---|---|---|
+| 2048 | `g2048` | `scr-g2048` | `initGame2048()` | `xz.2048.ios.v1` |
+| 贪吃蛇 | `gsnake` | `scr-gsnake` | `initSnake()` | `xz.snake.ios.v1` |
+| 涂鸦板 | `doodle` | `scr-doodle` | `initDoodle()` | `xz.doodle.ios.v1` |
+| 计算器 | `calc` | `scr-calc` | `initCalc()` | 无 |
+| 扫雷 | `mines` | `scr-mines` | `initMines()` | `xz.mines.ios.v1` |
+| 俄罗斯方块 | `gtetris` | `scr-gtetris` | `initTetris()` | `xz.tetris.ios.v1` |
+| 五子棋 | `ggomoku` | `scr-ggomoku` | `initGomoku()` | `xz.gomoku.ios.v1` |
+| 围住小猫 | `gcatchcat` | `scr-gcatchcat` | `initCatchcat()` | `xz.catchcat.ios.v2` |
+| 数独 | `gsudoku` | `scr-gsudoku` | `initSudoku()` | `xz.sudoku.ios.v1` ＋ `xz.sudoku.ios.best` |
+
+- **统一观感**（2026-12-16 陆续定稿）：浅色苹果风卡片壳；顶栏「用时/步数」胶囊 ＋ 难度分段；棋盘区居中；底部整宽大按钮（新游戏为蓝色渐变主按钮）；**结算遮罩只盖棋盘/舞台**，顶栏与底部按钮仍可点；窄屏 `@media (max-width:350px)` 另收一档。字号与内边距按手指可点性放大，不要照搬桌面小尺寸。
+- **尺寸量算**：`measure()` 读容器 `clientWidth/clientHeight` 写 CSS 变量（围住小猫 `--cc-size/--cc-gap`、数独 `--sd-cell`）或算内联定位，`ResizeObserver` 重算；离屏/转屏自动适配。
+- **整盘放大选点**（现仅五子棋使用；围住小猫曾用后已废，见下条）：第一下点空位只放大——棋盘以锚点为中心整体 `translate+scale`（锚点蓝圈脉冲，顶栏胶囊换提示＋「取消」小按钮），放大后所见即所得、点哪落哪并自动复位；点棋盘外空白/取消/新局/悔棋/返回/结算均复位；放大态不写存档。平移量夹在「放大后仍盖满容器」区间防露底，用未变换前的 `getBoundingClientRect` 亚像素值计算，缩放系数 `k` 向上取整（用 `offset*` 取整会在 320 小屏右下角差 0.85px 露缝）。
+- **围住小猫改为直戳**（2026-12-16 圣上定）：它要连续落子，每步放大再回弹会晃眼。盘面 11×11→**9×9**、格径放大（430/393/390/375/320 实测格径 37/34/33/32/27px），点一下直接落路障；初始路障按面积缩放为 8/7/5/3；`.cc-cell::after` 把行内缝隙并入点击热区。**坑**：`measure()` 必须按整数 `s/gap` 实算总宽高并四周留 4px 余量——浮点公式 + `round` 会让 390 屏总宽 364.5 超出棋盘区 362，左右外圈被裁 1px＋投影。
+- **五子棋层级坑**：网格线层 `z-index:1` 曾压在未设层级的棋子上，已给 `.gm-pieces` 补 `z-index:3`（桌面 `os/miniapps.css` 同源一并修）。
+- **临时态复位**：难度切换、新局、返回、结算都要清掉放大态/选中态/定时器；结算后棋盘点击应无效。
+- **纸牌 solitaire 暂不移植**（2026-12-16 评估后圣上定「先不做」）：竖屏 7 列在 393/375/320 宽下牌面只有 47/44/38px，叠牌露边仅 17/16/13px，中段选牌达不到 44pt 触控标准；玩法虽是点选式无拖拽，但牌面素材约 300KB 还得另做懒加载。桌面版不受影响。
 
 ---
 
@@ -622,7 +647,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 ## 13. 验收清单（每次发布照做）
 
 - [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关
-- [ ] 手机 `/mobile.html`：解锁进入、文件 App 四行、仿 Safari 标签面板与计数一致、工具卡开新标签
+- [ ] 手机 `/mobile.html`：解锁进入、文件 App 四行、仿 Safari 标签面板与计数一致、工具卡开新标签；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏时用真实触控在 430/393/375/320 多档回归）
 - [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
 - [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号
