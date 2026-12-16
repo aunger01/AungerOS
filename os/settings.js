@@ -44,7 +44,7 @@
     }
     return {
       wall: wall,
-      theme: s.theme === 'light' ? 'light' : 'dark',
+      theme: s.theme === 'light' ? 'light' : (s.theme === 'auto' ? 'auto' : 'dark'),
       seconds: !!s.seconds,
       dockAuto: !!s.dockAuto,
       fxBlank: !!s.fxBlank,
@@ -52,10 +52,17 @@
     };
   }
 
+  // 外观模式：dark / light / auto（自动 = 跟随系统 prefers-color-scheme）
+  function effectiveTheme(t) {
+    if (t !== 'auto') return t === 'light' ? 'light' : 'dark';
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    return (mq && mq.matches) ? 'light' : 'dark';
+  }
+
   function apply(s) {
     var d = document.documentElement;
     d.setAttribute('data-wall', s.wall);
-    d.setAttribute('data-theme', s.theme);
+    d.setAttribute('data-theme', effectiveTheme(s.theme));
     if (s.seconds) d.setAttribute('data-seconds', '1'); else d.removeAttribute('data-seconds');
     if (s.dockAuto) d.setAttribute('data-dock-auto', '1'); else d.removeAttribute('data-dock-auto');
     if (s.fxBlank) d.setAttribute('data-fx-blank', '1'); else d.removeAttribute('data-fx-blank');
@@ -121,6 +128,7 @@
             '<div class="s-mode" role="group" aria-label="外观模式">' +
               '<button type="button" data-theme="dark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6a5.9 5.9 0 1 0 7 7z"/></svg>深色</button>' +
               '<button type="button" data-theme="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.4v1.4M8 13.2v1.4M1.4 8h1.4M13.2 8h1.4M3.3 3.3l1 1M11.7 11.7l1 1M12.7 3.3l-1 1M4.3 11.7l-1 1"/></svg>浅色</button>' +
+              '<button type="button" data-theme="auto" aria-label="自动（跟随系统）" title="跟随系统外观，日间自动切浅色、夜间自动切深色"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.6" width="12.4" height="8.2" rx="1.6"/><path d="M5.4 13.4h5.2M8 10.8v2.6"/></svg>自动</button>' +
             '</div>' +
             '<div class="s-sub">壁纸</div>' +
             '<div class="s-walls" role="group" aria-label="壁纸">' + wallBtns +
