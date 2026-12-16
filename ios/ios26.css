@@ -1432,3 +1432,136 @@
 .scr.gomoku .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6b7488; line-height: 1.5; }
 .scr.gomoku .g-over-acts { display: flex; justify-content: center; gap: 10px; }
 .scr.gomoku .g-over-acts .g-btn { flex: none; padding: 0 18px; min-height: 38px; font-size: 13px; }
+
+/* ============================================================
+   小游戏 围住小猫（ios/apps.js catchcatScr）——手机全屏版
+   对齐 os/catchcat.js：错位六边形点阵（odd-r）+ 深蓝路障 + 黑猫剪影，四档难度；
+   手机端为便于手指直接点按缩为 9×9，格径 --cc-size / 间距 --cc-gap 由 JS 按可用空间计算，
+   点一下即放路障（不做缩放动效）。
+   ============================================================ */
+.scr.catchcat { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.catchcat .cc-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.catchcat .cc-app {
+  --cc-size: 26px; --cc-gap: 5px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 顶部：步数/障碍胶囊 + 难度分段（沿用五子棋顶栏的触控尺寸） */
+.scr.catchcat .cc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-bottom: 4px; }
+.scr.catchcat .cc-stats { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.scr.catchcat .cc-pill {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 11px 12px;
+  border-radius: 21px; background: rgba(58, 74, 108, 0.09);
+  font-size: 13px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.catchcat .cc-pill b { color: #262b36; font-size: 15px; font-variant-numeric: tabular-nums; }
+.scr.catchcat .cc-level { display: inline-flex; flex: none; padding: 3px; border-radius: 13px; background: rgba(58, 74, 108, 0.09); }
+.scr.catchcat .cc-lv {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 13px; font-weight: 700; color: #6b7385;
+  padding: 10px 9px; border-radius: 10px; line-height: 1; transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.catchcat .cc-lv.on { background: #fff; color: #2b3242; box-shadow: 0 1px 3px rgba(40, 55, 90, 0.18); }
+/* 提示行 */
+.scr.catchcat .cc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 4px; min-height: 32px; }
+.scr.catchcat .cc-hint { font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.scr.catchcat .cc-size { flex: none; font-size: 11px; font-weight: 600; color: #9aa2b1; letter-spacing: 0.2px; white-space: nowrap; }
+/* 棋盘：9×9 错位六边形点阵（odd-r），奇数行右移半格 */
+.scr.catchcat .cc-board-wrap { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 18px; }
+.scr.catchcat .cc-board { position: relative; display: flex; flex-direction: column; gap: var(--cc-gap); flex: none; }
+.scr.catchcat .cc-row { display: flex; gap: var(--cc-gap); }
+.scr.catchcat .cc-row.odd { margin-left: calc((var(--cc-size) + var(--cc-gap)) / 2); }
+.scr.catchcat .cc-cell {
+  width: var(--cc-size); height: var(--cc-size); border-radius: 50%; border: 0; padding: 0; margin: 0;
+  position: relative; cursor: pointer; outline: none; box-sizing: border-box;
+  background: radial-gradient(circle at 36% 28%, #c4dffb, #a6cbf7 58%, #93bbf0 100%);
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.42), 0 1px 2px rgba(45, 75, 125, 0.16);
+  transition: transform 0.07s ease, background 0.12s ease, box-shadow 0.12s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+}
+/* 扩大触控热区：透明伪元素向外扩半个间距，把点间缝隙也纳入命中范围（约 38~42px 步距连成一片） */
+.scr.catchcat .cc-cell::after {
+  content: ''; position: absolute; inset: calc(var(--cc-gap) / -2); border-radius: 50%;
+}
+.scr.catchcat .cc-cell:active { transform: scale(0.9); background: #8fb9ee; }
+.scr.catchcat .cc-cell.blocked {
+  background: radial-gradient(circle at 36% 28%, #234b86, #0d3160 62%, #082449 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 1px 2px rgba(10, 25, 60, 0.22);
+  cursor: default;
+}
+.scr.catchcat .cc-cell.blocked:active { transform: none; }
+/* 黑猫剪影：绝对定位图层，随移动平移动画；走路带跃动、尾巴摆动 */
+.scr.catchcat .cc-cat {
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+  width: var(--cc-size); height: var(--cc-size);
+  transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1);
+  will-change: transform;
+}
+.scr.catchcat .cc-cat[hidden] { display: none; }
+.scr.catchcat .cc-cat-in { width: 100%; height: 100%; display: grid; place-items: center; transition: transform 0.12s; }
+.scr.catchcat .cc-cat-in.cc-flip { transform: scaleX(-1); }
+.scr.catchcat .cc-cat-svg { width: 124%; height: 124%; display: block; overflow: visible; filter: drop-shadow(0 1.5px 1.5px rgba(20, 28, 45, 0.28)); }
+.scr.catchcat .cc-cat.hop .cc-cat-svg { animation: cc-hop 0.26s ease; }
+@keyframes cc-hop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-3px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+.scr.catchcat .cc-tail { transform-box: fill-box; transform-origin: 8% 92%; animation: cc-tail 1.9s ease-in-out infinite; }
+@keyframes cc-tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-9deg); }
+}
+/* 底部新游戏大按钮 */
+.scr.catchcat .cc-bar { display: flex; gap: 8px; margin-top: 10px; }
+.scr.catchcat .g-btn {
+  flex: 1; min-height: 48px; padding: 0 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.catchcat .g-btn:active { transform: scale(0.97); }
+.scr.catchcat .g-btn.g-new, .scr.catchcat .g-over .g-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.catchcat .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+/* 结算遮罩（只盖棋盘区，顶栏难度与底部新游戏仍可点） */
+.scr.catchcat .g-over {
+  position: absolute; inset: 0; border-radius: 22px; z-index: 7;
+  background: rgba(232, 237, 247, 0.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.catchcat .g-over[hidden] { display: none; }
+.scr.catchcat .g-over.in .g-over-card { animation: cc-card 0.22s ease; }
+@keyframes cc-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.catchcat .g-over-card {
+  width: min(82%, 270px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.catchcat .g-over-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #262b36; }
+.scr.catchcat .g-over-sub { margin: 0 0 16px; font-size: 13px; color: #6b7488; line-height: 1.55; white-space: pre-line; }
+.scr.catchcat .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.catchcat .g-over-acts .g-btn { flex: none; padding: 0 22px; min-height: 42px; font-size: 14px; }
+/* 窄屏（≤350px，如 320 宽旧机）：顶栏按比例收一档，保证一行不挤不截断 */
+@media (max-width: 350px) {
+  .scr.catchcat .cc-top { gap: 5px; min-height: 42px; }
+  .scr.catchcat .cc-stats { gap: 4px; }
+  .scr.catchcat .cc-pill { font-size: 11.5px; padding: 9px 8px; gap: 4px; border-radius: 18px; }
+  .scr.catchcat .cc-pill b { font-size: 13px; }
+  .scr.catchcat .cc-level { padding: 2px; border-radius: 11px; }
+  .scr.catchcat .cc-lv { font-size: 11.5px; padding: 8px 6px; border-radius: 9px; }
+  .scr.catchcat .cc-hint { font-size: 11px; }
+  .scr.catchcat .cc-size { font-size: 10px; }
+}
