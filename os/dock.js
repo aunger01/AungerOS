@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261215-35';
+  var V = '20261215-36';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -31,14 +31,11 @@
     { id: 'doubao', name: '豆包', tip: '豆包 · AI 对话', group: 'link', icon: 'os/icons/doubao.png?v=' + V, kind: 'safari', url: 'https://www.doubao.com/' },
     { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索 · so.qq.com', group: 'link', icon: 'os/icons/yuanbao.png?v=' + V, kind: 'safari', url: 'https://so.qq.com/' },
     { id: 'monkeycode', name: 'MonkeyCode', tip: 'MonkeyCode · 需登录', group: 'link', icon: 'os/icons/monkeycode.png?v=' + V, kind: 'safari', url: 'https://monkeycode-ai.com/console/tasks' },
-    { id: 'douyin', name: '抖音', tip: '抖音', group: 'link', icon: 'os/icons/douyin.png', kind: 'href', href: 'https://www.douyin.com/' },
-    { id: 'redbook', name: '小红书', tip: '小红书', group: 'link', icon: 'os/icons/redbook.png', kind: 'href', href: 'https://www.xiaohongshu.com/' },
-    { id: 'bilibili', name: 'B站', tip: 'B站', group: 'link', icon: 'os/icons/bilibili.png', kind: 'href', href: 'https://www.bilibili.com/' },
     { id: 'qrsph', name: '视频号', tip: '视频号 · 扫码', group: 'link', icon: 'os/icons/shipinhao.png', kind: 'app' },
     { id: 'qrwx', name: '公众号', tip: '公众号 · 扫码关注', group: 'link', icon: 'os/icons/wechat.png', kind: 'app' }
   ];
 
-  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao', 'monkeycode', 'douyin', 'redbook', 'bilibili', 'qrsph', 'qrwx'];
+  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao', 'monkeycode', 'qrsph', 'qrwx'];
 
   var byId = {};
   ITEMS.forEach(function (it) { byId[it.id] = it; });
