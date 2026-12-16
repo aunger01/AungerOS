@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="sdbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3e8f0"/>
+      <stop offset="0.55" stop-color="#d3dae6"/>
+      <stop offset="1" stop-color="#c2cbd9"/>
+    </linearGradient>
+    <linearGradient id="sdcard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef1f7"/>
+    </linearGradient>
+    <filter id="sdsh" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2.4" stdDeviation="2.6" flood-color="#2a3346" flood-opacity="0.26"/>
+    </filter>
+    <clipPath id="sdclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#sdclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#sdbg)"/>
+    <rect x="18" y="18" width="156" height="70" fill="#ffffff" opacity="0.15"/>
+
+    <!-- 棋盘卡片 -->
+    <g filter="url(#sdsh)">
+      <rect x="40" y="40" width="112" height="112" rx="12" fill="url(#sdcard)"/>
+    </g>
+    <!-- 3×3 宫格线 -->
+    <g stroke="#8e99ad" stroke-width="2.4" opacity="0.8" stroke-linecap="round">
+      <line x1="77.3" y1="46" x2="77.3" y2="146"/>
+      <line x1="114.7" y1="46" x2="114.7" y2="146"/>
+      <line x1="46" y1="77.3" x2="146" y2="77.3"/>
+      <line x1="46" y1="114.7" x2="146" y2="114.7"/>
+    </g>
+
+    <!-- 提示数（深墨）与玩家填数（蓝），一眼认出是数独 -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', Arial, sans-serif" font-weight="800" font-size="21" text-anchor="middle" dominant-baseline="central">
+      <text x="96" y="58.7" fill="#262b36">5</text>
+      <text x="58.7" y="96" fill="#262b36">3</text>
+      <text x="133.3" y="96" fill="#3f6db8">8</text>
+      <text x="96" y="133.3" fill="#3f6db8">1</text>
+    </g>
+  </g>
+</svg>
