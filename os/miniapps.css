@@ -1571,3 +1571,81 @@
   from { transform: translate(calc(var(--c) * 30px), calc(var(--r) * 30px)) scale(0.4); opacity: 0.3; }
   to   { transform: translate(calc(var(--c) * 30px), calc(var(--r) * 30px)) scale(1); opacity: 1; }
 }
+
+/* ============================================================
+   小游戏 围住小猫（os/catchcat.js）—— cat-trap 玩法：
+   11×11 错位六边形点阵（蓝点） + 深蓝路障 + 黑猫剪影（走动跃动/摆尾）
+   四档难度（简单/普通/困难/地狱）+ 胜负遮罩，冷灰蓝低饱和
+   ============================================================ */
+.window.app-catchcat { overflow: hidden; background: #f6f7fa; }
+.window.app-catchcat .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-catchcat .win-title { color: #262b36; font-weight: 600; }
+.window.app-catchcat .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-catchcat .g-app {
+  --cc-size: 26px; --cc-gap: 6px;
+  width: 420px; height: 540px; flex: none;
+}
+.cc-brand { font-size: 25px; letter-spacing: -0.6px; }
+.cc-pills { display: flex; align-items: center; gap: 8px; }
+.cc-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 600; color: #6b7385;
+}
+.cc-pill b { color: #262b36; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cc-bar { margin: 8px 0 6px; display: flex; align-items: center; gap: 6px; }
+.cc-level { display: inline-flex; margin-left: auto; padding: 2px; border-radius: 9px; background: rgba(58, 74, 108, 0.09); }
+.cc-lv {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 11px; font-weight: 700; color: #6b7385;
+  padding: 4px 9px; border-radius: 7px; line-height: 1; transition: background 0.15s, color 0.15s;
+}
+.cc-lv:hover { color: #2b3242; }
+.cc-lv.on { background: #fff; color: #2b3242; box-shadow: 0 1px 3px rgba(40,55,90,0.18); }
+.cc-meta { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
+.cc-hint { font-size: 11px; color: #6b7385; }
+.cc-size { font-size: 10.5px; color: #9aa2b1; }
+
+/* 棋盘：11×11 错位六边形点阵（odd-r），奇数行右移半格 */
+.cc-board-wrap { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.cc-board { position: relative; display: flex; flex-direction: column; gap: var(--cc-gap); flex: none; }
+.cc-row { display: flex; gap: var(--cc-gap); }
+.cc-row.odd { margin-left: calc((var(--cc-size) + var(--cc-gap)) / 2); }
+.cc-cell {
+  width: var(--cc-size); height: var(--cc-size); border-radius: 50%; border: 0; padding: 0;
+  background: #a9cdf8; cursor: pointer; position: relative;
+  transition: transform 0.06s ease, background 0.12s ease;
+  box-shadow: inset 0 -2px 0 rgba(255,255,255,0.35);
+}
+.cc-cell:hover { background: #98c1f2; }
+.cc-cell:active { transform: scale(0.94); }
+.cc-cell.blocked { background: #0b2d5b; cursor: default; box-shadow: none; }
+.cc-cell.blocked:hover { background: #0b2d5b; }
+
+/* 黑猫剪影：单独一个绝对定位图层，随移动平移动画；走路带跃动、尾巴摆动 */
+.cc-cat {
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+  width: var(--cc-size); height: var(--cc-size);
+  transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.4, 1);
+  will-change: transform;
+}
+.cc-cat[hidden] { display: none; }
+.cc-cat-in { width: 100%; height: 100%; display: grid; place-items: center; transition: transform 0.12s; }
+.cc-cat-in.cc-flip { transform: scaleX(-1); }
+.cc-cat-svg { width: 118%; height: 118%; display: block; overflow: visible; }
+.cc-cat.hop .cc-cat-svg { animation: cc-hop 0.26s ease; }
+@keyframes cc-hop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-3px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+.cc-tail { transform-box: fill-box; transform-origin: 8% 92%; animation: cc-tail 1.9s ease-in-out infinite; }
+@keyframes cc-tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-9deg); }
+}
+/* 胜利/失败遮罩 */
+.cc-over { border-radius: 14px; }

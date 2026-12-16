@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261216-3';
+  var V = '20261216-5';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -19,6 +19,7 @@
     { mines: true, name: '扫雷', icon: 'os/icons/minesweeper.svg?v=20261215-20' },
     { tetris: true, name: '俄罗斯方块', icon: 'os/icons/tetris.svg?v=20261216-1' },
     { gomoku: true, name: '五子棋', icon: 'os/icons/gomoku.svg?v=20261216-3' },
+    { catchcat: true, name: '围住小猫', icon: 'os/icons/catchcat.svg?v=20261216-5' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
     { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
     { settings: true, name: '系统设置', icon: 'os/icons/settings.png?v=20261215-36' },
@@ -125,6 +126,7 @@
   function openMines() { lazyScript('os/minesweeper.js', 'XZGameMine', 'XZGameMine'); }
   function openTetris() { lazyScript('os/tetris.js', 'XZGameTetris', 'XZGameTetris'); }
   function openGomoku() { lazyScript('os/gomoku.js', 'XZGameGomoku', 'XZGameGomoku'); }
+  function openCatchCat() { lazyScript('os/catchcat.js', 'XZGameCatchCat', 'XZGameCatchCat'); }
   function openDoodle() { lazyScript('os/doodle.js', 'XZDoodle', 'XZDoodle'); }
   function openPP() { lazyScript('os/photopea.js', 'XZPhotopea', 'XZPhotopea'); }
   function openSettings(tab) { lazyScript('os/settings.js', 'XZSettings', 'XZSettings', tab); }
@@ -139,6 +141,7 @@
     if (id === 'mines') { openMines(); return; }
     if (id === 'tetris') { openTetris(); return; }
     if (id === 'gomoku') { openGomoku(); return; }
+    if (id === 'catchcat') { openCatchCat(); return; }
     if (id === 'doodle') { openDoodle(); return; }
     if (id === 'pp') { openPP(); return; }
     if (id === 'settings') { openSettings(arg); return; }
@@ -160,6 +163,7 @@
     if (a.mines) { openMines(); return; }
     if (a.tetris) { openTetris(); return; }
     if (a.gomoku) { openGomoku(); return; }
+    if (a.catchcat) { openCatchCat(); return; }
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }
     if (a.settings) { openSettings(); return; }
