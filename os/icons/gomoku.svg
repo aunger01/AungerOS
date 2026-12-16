@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="gmbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3e8f0"/>
+      <stop offset="0.55" stop-color="#d3dae6"/>
+      <stop offset="1" stop-color="#c2cbd9"/>
+    </linearGradient>
+    <radialGradient id="gmblack" cx="0.34" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#7c8496"/>
+      <stop offset="0.42" stop-color="#454c5c"/>
+      <stop offset="1" stop-color="#1e2430"/>
+    </radialGradient>
+    <radialGradient id="gmwhite" cx="0.34" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#f2f4f8"/>
+      <stop offset="1" stop-color="#cdd4e0"/>
+    </radialGradient>
+    <filter id="gmsh" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#2a3346" flood-opacity="0.3"/>
+    </filter>
+    <clipPath id="gmclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#gmclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#gmbg)"/>
+    <rect x="18" y="18" width="156" height="70" fill="#ffffff" opacity="0.15"/>
+
+    <!-- 棋盘交叉线（浅灰，透出格子感） -->
+    <g stroke="#8e99ad" stroke-width="2" opacity="0.5">
+      <line x1="46" y1="46" x2="46" y2="146"/>
+      <line x1="76" y1="46" x2="76" y2="146"/>
+      <line x1="106" y1="46" x2="106" y2="146"/>
+      <line x1="136" y1="46" x2="136" y2="146"/>
+      <line x1="46" y1="46" x2="136" y2="46"/>
+      <line x1="46" y1="76" x2="136" y2="76"/>
+      <line x1="46" y1="106" x2="136" y2="106"/>
+      <line x1="46" y1="136" x2="136" y2="136"/>
+    </g>
+
+    <!-- 五子连珠：3 黑 2 白交错落点，示意对弈 -->
+    <g filter="url(#gmsh)">
+      <circle cx="76" cy="76" r="14" fill="url(#gmblack)"/>
+      <circle cx="106" cy="76" r="14" fill="url(#gmwhite)"/>
+      <circle cx="106" cy="106" r="14" fill="url(#gmblack)"/>
+      <circle cx="136" cy="106" r="14" fill="url(#gmwhite)"/>
+      <circle cx="136" cy="76" r="14" fill="url(#gmblack)"/>
+    </g>
+    <!-- 棋子高光 -->
+    <g fill="#ffffff" opacity="0.5">
+      <ellipse cx="72" cy="71" rx="4.5" ry="3" transform="rotate(-30 72 71)"/>
+      <ellipse cx="102" cy="101" rx="4.5" ry="3" transform="rotate(-30 102 101)"/>
+      <ellipse cx="132" cy="71" rx="4.5" ry="3" transform="rotate(-30 132 71)"/>
+    </g>
+  </g>
+</svg>

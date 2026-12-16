@@ -1485,3 +1485,89 @@
 .t-touch button:hover { background: linear-gradient(180deg, #f6f8fb, #e9edf5); }
 .t-touch button:active { background: linear-gradient(180deg, #dde3ee, #d0d7e5); transform: translateY(0.5px); }
 .t-touch button[data-t="drop"] { grid-column: 2 / 4; }
+
+/* ============================================================
+   小游戏 五子棋（os/gomoku.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   15×15 浅冷灰棋盘（与图标同款）+ 灰蓝细线 + 立体黑白子，三档难度，冷灰蓝低饱和
+   ============================================================ */
+.window.app-gomoku { overflow: hidden; background: #f6f7fa; }
+.window.app-gomoku .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-gomoku .win-title { color: #262b36; font-weight: 600; }
+.window.app-gomoku .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-gomoku .g-app { width: 480px; height: 580px; flex: none; }
+.gm-brand { font-size: 25px; letter-spacing: -0.6px; }
+.gm-status { display: flex; align-items: center; gap: 8px; }
+.gm-turn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+  border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 12px; font-weight: 700; color: #262b36;
+}
+.gm-dot { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #7c8496, #1e2430 80%); box-shadow: 0 1px 2px rgba(34,46,78,0.3); }
+.gm-turn.gm-ai .gm-dot { background: radial-gradient(circle at 34% 28%, #fff, #cdd4e0 80%); }
+.gm-turn[hidden] { display: none; }
+.gm-result { font-size: 15px; font-weight: 800; color: #3d568e; }
+.gm-result[hidden] { display: none; }
+.gm-bar { margin: 8px 0 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.gm-bar .g-hint { font-size: 10.5px; }
+.gm-undo:disabled { opacity: 0.42; cursor: default; }
+/* 难度三档分段控件（与图标冷暖灰同源） */
+.gm-level { display: inline-flex; margin-left: auto; padding: 2px; border-radius: 9px; background: rgba(58, 74, 108, 0.09); }
+.gm-lv {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 11px; font-weight: 700; color: #6b7385;
+  padding: 4px 9px; border-radius: 7px; line-height: 1; transition: background 0.15s, color 0.15s;
+}
+.gm-lv:hover { color: #2b3242; }
+.gm-lv.on { background: #fff; color: #2b3242; box-shadow: 0 1px 3px rgba(40,55,90,0.18); }
+
+/* 棋盘：15×15 交叉点，每格 30px = 450×450，落子在交叉点上；浅冷灰底与图标同款 */
+.gm-board-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gm-board {
+  position: relative; width: 450px; height: 450px; flex: none;
+  border-radius: 12px; touch-action: manipulation; box-sizing: border-box; overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0) 42%),
+    linear-gradient(135deg, #e7ebf2, #d8deea 55%, #ccd4e2);
+  box-shadow: inset 0 1px 5px rgba(88, 104, 138, 0.22), 0 1px 3px rgba(40,55,90,0.14);
+}
+/* 显式网格线：15 横 15 竖，1px 灰蓝细线；位置 = 交叉点中心 r*30+15（与落子、点击点一致） */
+.gm-lines { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.gm-line { position: absolute; background: #8e99ad; opacity: 0.55; }
+.gm-line-h { left: 15px; right: 15px; top: var(--p); height: 1px; }
+.gm-line-v { top: 15px; bottom: 15px; left: var(--p); width: 1px; }
+/* 交叉点 / 网格线 / 落子三者统一 30px 网格：第 c 个交叉点中心 = c*30+15 */
+.gm-grid {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(15, 30px); grid-template-rows: repeat(15, 30px);
+}
+.gm-point { width: 30px; height: 30px; box-sizing: border-box; cursor: pointer; position: relative; z-index: 2; }
+.gm-point:hover::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px;
+  transform: translate(-50%, -50%); border-radius: 50%; background: rgba(30, 36, 48, 0.22);
+}
+.gm-pieces { position: absolute; inset: 0; pointer-events: none; }
+.gm-piece {
+  position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+  transform: translate(calc(var(--c) * 30px), calc(var(--r) * 30px));
+  animation: gm-drop 0.16s ease-out;
+}
+.gm-piece.gm-b {
+  background: radial-gradient(circle at 34% 28%, #7c8496, #454c5c 42%, #1e2430 100%);
+  box-shadow: 0 2px 3px rgba(20, 26, 38, 0.45), inset 0 1px 1px rgba(255,255,255,0.28);
+}
+.gm-piece.gm-w {
+  background: radial-gradient(circle at 34% 28%, #ffffff, #f2f4f8 60%, #cdd4e0 100%);
+  box-shadow: 0 2px 3px rgba(20, 26, 38, 0.32), inset 0 -1px 2px rgba(150,160,180,0.4), inset 0 1px 0 #fff;
+}
+.gm-piece.gm-last::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: #d9564a; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.5);
+}
+@keyframes gm-drop {
+  from { transform: translate(calc(var(--c) * 30px), calc(var(--r) * 30px)) scale(0.4); opacity: 0.3; }
+  to   { transform: translate(calc(var(--c) * 30px), calc(var(--r) * 30px)) scale(1); opacity: 1; }
+}
