@@ -188,7 +188,7 @@
               '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
               '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
-              '<div class="s-about-row"><span>资源版本</span><b>20261215-30</b></div>' +
+              '<div class="s-about-row"><span>资源版本</span><b>20261215-31</b></div>' +
             '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
