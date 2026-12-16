@@ -5,7 +5,7 @@
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261216-7';
+  var V = '20261216-12';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -29,6 +29,7 @@
     { id: 'gomoku', name: '五子棋', tip: '五子棋', group: 'mini', icon: 'os/icons/gomoku.svg?v=20261216-3', kind: 'app' },
     { id: 'catchcat', name: '围住小猫', tip: '围住小猫', group: 'mini', icon: 'os/icons/catchcat.svg?v=20261216-5', kind: 'app' },
     { id: 'sudoku', name: '数独', tip: '数独', group: 'mini', icon: 'os/icons/sudoku.svg?v=20261216-7', kind: 'app' },
+    { id: 'solitaire', name: '纸牌', tip: '纸牌', group: 'mini', icon: 'os/icons/solitaire.svg?v=20261216-12', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg', kind: 'app' },
     // kind:'safari' —— 不在系统新标签打开，而是交给内嵌 Safari（XZApps.openUrl）在窗口里开标签，可无感对话

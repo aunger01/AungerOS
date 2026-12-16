@@ -1719,3 +1719,122 @@
 .sd-pad button:active { background: rgba(58, 74, 108, 0.23); transform: scale(0.94); }
 .sd-pad button.done { opacity: 0.32; }
 .sd-over { border-radius: 12px; }
+
+/* ============================================================
+   小游戏 纸牌（os/solitaire.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   Klondike 接龙：7 列牌堆 + 4 基础堆 + 发牌堆，冷灰蓝毡面 + 白色纸牌
+   ============================================================ */
+.window.app-solitaire { overflow: hidden; background: #f6f7fa; }
+.window.app-solitaire .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-solitaire .win-title { color: #262b36; font-weight: 600; }
+.window.app-solitaire .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-solitaire .g-app { width: 552px; height: 596px; flex: none; }
+.so-brand { font-size: 25px; letter-spacing: -0.6px; }
+.so-bar { margin: 6px 0 8px; }
+.so-bar .g-btn { padding: 5px 10px; }
+.so-bar .g-hint { font-size: 10px; }
+.so-bar .g-hint.on { color: #2f7d55; font-weight: 600; }
+.so-undo:disabled { opacity: 0.42; cursor: default; }
+
+/* 牌桌：冷灰蓝毡面，圆角与窗口内衬一致 */
+.so-board {
+  position: relative; width: 552px; height: 488px; flex: none;
+  border-radius: 14px; overflow: hidden; box-sizing: border-box;
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(165deg, #49657f 0%, #38536d 52%, #2d455c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 2px 10px rgba(10, 22, 38, 0.35), 0 2px 6px rgba(30, 45, 70, 0.18);
+}
+.so-piles { position: absolute; inset: 0; }
+
+/* 空槽位：发牌堆 / 弃牌堆 / 基础堆 / 整列牌位 */
+.so-slot {
+  position: absolute; width: 65px; height: 90px; box-sizing: border-box;
+  border-radius: 9px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.06);
+}
+.so-tabzone {
+  border-radius: 10px; border-color: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.028);
+}
+.so-slot.drop {
+  border-color: rgba(150, 220, 255, 0.95);
+  background: rgba(150, 220, 255, 0.16);
+  box-shadow: 0 0 0 2px rgba(150, 220, 255, 0.22);
+}
+.so-recycle {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 27px; font-weight: 700; color: rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+.so-fmark {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: rgba(255, 255, 255, 0.24); pointer-events: none;
+}
+.so-fmark .so-su { width: 28px; height: 28px; }
+
+/* 纸牌：正面整张用矢量素材（img 铺满，圆角裁切 + 投影由外层给） */
+.so-card {
+  position: absolute; width: 65px; height: 90px; box-sizing: border-box;
+  border-radius: 7px; overflow: hidden; background: #fefefe;
+  box-shadow: 0 2px 5px rgba(12, 24, 42, 0.28);
+  cursor: pointer;
+  transition: box-shadow 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none;
+}
+.so-face {
+  display: block; width: 100%; height: 100%;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+.so-card:hover { box-shadow: 0 4px 9px rgba(12, 24, 42, 0.34); }
+
+/* 花色图形（空基础堆槽位提示）：内联 SVG，currentColor 着色 */
+.so-su { display: block; }
+.so-su svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+
+/* 牌背：蓝灰菱格纹 */
+.so-card.down {
+  background: linear-gradient(135deg, #6c86ad 0%, #4e6890 100%);
+  border-color: #3e567b;
+  box-shadow: 0 2px 5px rgba(12, 24, 42, 0.3);
+}
+.so-card.down:hover { box-shadow: 0 2px 5px rgba(12, 24, 42, 0.3); }
+.so-back {
+  position: absolute; inset: 5px; border-radius: 5px; pointer-events: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 3px, transparent 3px 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.09) 0 3px, transparent 3px 8px);
+}
+
+/* 选中态与可落点高亮 */
+.so-card.sel {
+  box-shadow: 0 0 0 2.5px #ffcf5c, 0 4px 10px rgba(8, 18, 32, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.so-card.drop {
+  box-shadow: 0 0 0 2.5px #8fd8ff, 0 4px 9px rgba(8, 18, 32, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+/* 提示高亮的源牌 / 落点（翠绿描边，落点带呼吸） */
+.so-card.hint-src, .so-card.hint-dst, .so-slot.hint-dst {
+  outline: 3px solid rgba(126, 224, 154, 0.95);
+  outline-offset: 1px;
+}
+.so-card.hint-dst, .so-slot.hint-dst { animation: so-hint-pulse 0.85s ease-in-out infinite alternate; }
+.so-slot.hint-dst {
+  border: 1.5px solid rgba(126, 224, 154, 0.9);
+  background: rgba(126, 224, 154, 0.16);
+  box-shadow: 0 0 0 2px rgba(126, 224, 154, 0.25);
+}
+.so-slot.hint-dst .so-fmark { color: rgba(208, 255, 224, 0.6); }
+@keyframes so-hint-pulse {
+  from { outline-color: rgba(126, 224, 154, 0.35); }
+  to { outline-color: rgba(126, 224, 154, 1); }
+}
+
+/* 结算遮罩盖住整张牌桌 */
+.so-over { position: absolute; inset: 0; z-index: 60; border-radius: 14px; background: rgba(246, 247, 250, 0.82); }
+.so-over[hidden] { display: none; }

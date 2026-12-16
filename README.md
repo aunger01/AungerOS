@@ -81,4 +81,4 @@ python3 -m http.server 8000
 ## 来源与协议
 
 - **来源**：本项目基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发。原项目仅提供了最初的桌面框架；此后界面、交互、小工具、桌面小组件、系统设置、壁纸、数据与部署均已重写或替换，现为独立演进的 **Aunger OS**，不跟随上游更新，也不同步上游代码。原作者版权与 MIT 许可声明保留在 [LICENSE](LICENSE)，谨此致谢。
-- **协议**：[MIT](LICENSE)。内置第三方库（three.js、ECharts、echarts-gl、simplex-noise、Unicorn Studio 等）遵循各自协议。
+- **协议**：[MIT](LICENSE)。内置第三方库（three.js、ECharts、echarts-gl、simplex-noise、Unicorn Studio 等）遵循各自协议。小游戏「纸牌」的 52 张牌面矢量素材取自 [CardMeister](https://github.com/cardmeister/cardmeister.github.io)（Unlicense / 公有领域，原画出自 Adrian Kennard 的 CC0 扑克牌），已离线抽取为 SVG data URI 内嵌在 `os/solitaire.js`，仅在打开纸牌时懒加载。
