@@ -18,7 +18,7 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'fin', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null };
+  var DEFAULTS = { wall: 'aurora', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null };
   var GROUPS = [
     { id: 'sys', name: '系统应用' },
     { id: 'mini', name: '小工具' },
@@ -36,7 +36,7 @@
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
     var wall = DEFAULTS.wall;
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
-    if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退 fin
+    if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退 aurora
     var dock = null;
     if (Array.isArray(s.dock)) {
       dock = [];

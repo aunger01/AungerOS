@@ -2197,6 +2197,7 @@
   --wall-ios-mint: radial-gradient(100% 55% at 82% 8%, rgba(255, 255, 255, 0.4), transparent 60%), radial-gradient(100% 65% at 10% 95%, rgba(20, 120, 120, 0.55), transparent 64%), linear-gradient(160deg, #0b5e63 0%, #128b8b 50%, #3fb7a8 100%);
   --wall-ios-dusk: radial-gradient(110% 55% at 80% 12%, rgba(255, 190, 140, 0.65), transparent 60%), radial-gradient(110% 70% at 10% 92%, rgba(120, 60, 150, 0.75), transparent 64%), linear-gradient(165deg, #3a1b5e 0%, #8a3a7c 45%, #d95f78 80%, #f59a6b 100%);
 }
+html[data-ios-wall="night"] { --ios-wall: var(--wall-ios-night); }
 html[data-ios-wall="dawn"] { --ios-wall: var(--wall-ios-dawn); }
 html[data-ios-wall="aurora"] { --ios-wall: var(--wall-ios-aurora); }
 html[data-ios-wall="ocean"] { --ios-wall: var(--wall-ios-ocean); }

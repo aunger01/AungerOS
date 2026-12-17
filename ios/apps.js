@@ -5448,7 +5448,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-16';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261217-17';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5456,7 +5456,7 @@
   function stRead() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem(ST_KEY) || '{}') || {}; } catch (e) { o = {}; }
-    var wall = 'night', known = false;
+    var wall = 'aurora', known = false;
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === o.wall) known = true;
     if (known) wall = o.wall; else if (o.wall === 'custom') wall = 'custom';
     return { wall: wall, fxBlank: !!o.fxBlank };
@@ -5466,7 +5466,7 @@
   function stFxBlank() { return !!stRead().fxBlank; }
   function stWallName(id) {
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === id) return ST_WALLS[i][1];
-    return id === 'custom' ? '相册照片' : '星夜';
+    return id === 'custom' ? '相册照片' : '极光';
   }
   // 把当前选择的壁纸挂到 <html>：内置款只切 data-ios-wall（渐变在 CSS 里）；自选照片额外写内联 --ios-wall
   function stPaintWall() {
@@ -5475,17 +5475,17 @@
       d.setAttribute('data-ios-wall', 'custom');
       d.style.setProperty('--ios-wall', 'url("' + stUrl + '") center / cover no-repeat');
     } else if (s.wall === 'custom') {
-      d.setAttribute('data-ios-wall', 'night');   // 照片还没读出来：先显示默认款，读完再挂上
+      d.setAttribute('data-ios-wall', 'aurora');   // 照片还没读出来：先显示默认款，读完再挂上
       d.style.removeProperty('--ios-wall');
     } else {
       d.setAttribute('data-ios-wall', s.wall);
       d.style.removeProperty('--ios-wall');
     }
-    // 主题色跟随壁纸：映射表由 mobile.html 首帧脚本注入；custom 图未读出时先按星夜上色
+    // 主题色跟随壁纸：映射表由 mobile.html 首帧脚本注入；custom 图未读出时先按极光上色
     try {
       var m = document.querySelector('meta[name="theme-color"]');
       var th = window.XZWallTheme || {};
-      var wid = (s.wall === 'custom' && !stUrl) ? 'night' : s.wall;
+      var wid = (s.wall === 'custom' && !stUrl) ? 'aurora' : s.wall;
       if (m && th[wid]) m.setAttribute('content', th[wid]);
     } catch (e) {}
   }
@@ -5566,11 +5566,11 @@
     stIdb('readonly', function (o) { return o.get('custom'); }).then(function (b) {
       stBooted = true;
       if (b && b.size) { stSetBlob(b); stUI(); return; }
-      var c = stRead(); if (c.wall === 'custom') { c.wall = 'night'; stWrite(c); }
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aurora'; stWrite(c); }
       stPaintWall(); stUI();
     }).catch(function () {
       stBooted = true;
-      var c = stRead(); if (c.wall === 'custom') { c.wall = 'night'; stWrite(c); }
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aurora'; stWrite(c); }
       stPaintWall(); stUI();
     });
   }
@@ -5734,7 +5734,7 @@
       if (e.target.closest('[data-secus="rm"]')) {
         stRemove().then(function () {
           var s = stRead();
-          if (s.wall === 'custom') { s.wall = 'night'; stWrite(s); }
+          if (s.wall === 'custom') { s.wall = 'aurora'; stWrite(s); }
           stPaintWall(); stUI(); toast('已移除自选照片');
         });
         return;
@@ -5783,7 +5783,7 @@
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
-        stWrite({ wall: 'night', fxBlank: false });
+        stWrite({ wall: 'aurora', fxBlank: false });
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
         window.dispatchEvent(new CustomEvent('xzwxchange'));

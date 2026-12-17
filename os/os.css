@@ -21,7 +21,7 @@
   --wall-ocean: radial-gradient(100% 80% at 75% 10%, rgba(90, 180, 235, 0.55), transparent 60%), radial-gradient(90% 90% at 15% 90%, rgba(40, 100, 190, 0.55), transparent 62%), linear-gradient(165deg, #071a33 0%, #0e355c 48%, #16628a 100%);
   --wall-mint: radial-gradient(90% 80% at 80% 10%, rgba(255, 255, 255, 0.55), transparent 60%), radial-gradient(95% 90% at 10% 95%, rgba(120, 210, 190, 0.55), transparent 62%), linear-gradient(160deg, #cfece4 0%, #9fd8cf 46%, #77bfb8 100%);
   --wall-fog: radial-gradient(90% 80% at 75% 15%, rgba(255, 255, 255, 0.85), transparent 60%), radial-gradient(95% 90% at 15% 90%, rgba(180, 195, 220, 0.65), transparent 62%), linear-gradient(160deg, #dfe5ef 0%, #c3ccdc 50%, #aab6cc 100%);
-  --wall: var(--wall-fin);
+  --wall: var(--wall-aurora);
   --wall-scrim: linear-gradient(rgba(8, 10, 16, 0.12), rgba(8, 10, 16, 0.28));
   --wall-lock-scrim: linear-gradient(rgba(8, 10, 16, 0.18), rgba(8, 10, 16, 0.38));
 }
@@ -675,7 +675,7 @@ html[data-wall="aurora"] { --wall: var(--wall-aurora); }
 html[data-wall="ocean"] { --wall: var(--wall-ocean); }
 html[data-wall="mint"] { --wall: var(--wall-mint); }
 html[data-wall="fog"] { --wall: var(--wall-fog); }
-html[data-wall="custom"] { --wall: var(--wall-fin); }   /* 自定义图未读完时的兜底，读完后由 os/wallpaper.js 写内联 --wall */
+html[data-wall="custom"] { --wall: var(--wall-aurora); }   /* 自定义图未读完时的兜底，读完后由 os/wallpaper.js 写内联 --wall */
 
 /* ---------- 浅色外观：菜单栏 / 程序坞 / 启动台换浅色玻璃，窗口本就浅色 ---------- */
 html[data-theme="light"] { --wall-scrim: linear-gradient(rgba(255, 255, 255, 0.14), rgba(28, 24, 34, 0.04)); }

@@ -12,9 +12,9 @@
   --i-card: #ffffff;
   --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, system-ui, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
-  /* 主屏 / 锁屏壁纸：默认「星夜」渐变；实际值由设置（apps.js）切 html[data-ios-wall] 与内联 --ios-wall 覆盖，
+  /* 主屏 / 锁屏壁纸：默认「极光」渐变；实际值由设置（apps.js）切 html[data-ios-wall] 与内联 --ios-wall 覆盖，
      6 款渐变与蒙层规则在 ios26.css 顶部。--ios-scrim 是铺在壁纸上的可读性蒙层。 */
-  --ios-wall: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
+  --ios-wall: radial-gradient(90% 55% at 18% 12%, rgba(80, 220, 200, 0.6), transparent 62%), radial-gradient(100% 60% at 88% 22%, rgba(140, 110, 255, 0.55), transparent 64%), radial-gradient(95% 60% at 55% 100%, rgba(60, 190, 150, 0.5), transparent 62%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
   --ios-scrim: linear-gradient(180deg, rgba(8, 10, 24, 0.1) 0%, rgba(8, 10, 24, 0) 30%, rgba(8, 10, 24, 0) 70%, rgba(8, 10, 24, 0.14) 100%);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
