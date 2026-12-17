@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/apps.js?v=20261217-03`、`ios26.css?v=20261217-04`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-1`、`ios26.css?v=20261217-05`、`ios/apps.js?v=20261217-04`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -454,13 +454,14 @@ var APPS = {
 
 ## 8. 手机版（`ios/apps.js`）
 
+- **页内状态栏已去掉（2026-12-17，b60a7a3）**：真机截图里设备自己的状态栏（时间/5G/电量）已在顶部，页内仿 iOS 状态栏（`.status`、`#ios-clock`、`syncStatus()`）纯属重复还白占 46px。现 `mobile.html` 无 `.status`、内联时钟只写锁屏大时钟 `#lock-time`、`apps.js` 导航栈不再切状态栏配色。**新增手机屏/浮动控件时顶部间距写 `calc(<小留白> + env(safe-area-inset-top))`**，不要写死 `padding-top`（留给刘海屏/独立模式的安全区）；基准值见 CONVENTIONS §3.3。去掉后 393×852 主屏四排底 426 / Dock 顶 752，320×568 主屏四排也全露出（此前要上滑约 108px）。
 - **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标四种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-qr` 二维码 / `data-scheme` 外链唤起，后者当前无图标在用）见 CONVENTIONS §3.2；现主屏 16 枚四排，矮屏 `@media (max-height:700px)` 收行距防第五排被 Dock 遮挡（320×568 仍可上滑露出末排）。
 - **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
 - **文件 App 搜索**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。
   - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
   - **坑二（致命，勿回退）**：输入时**只能重绘 `.fl-results`**（调 `renderResults()`），绝不能 `renderFiles()` 整块重建。否则 input 每敲一个字就被销毁重建，**中文输入法（IME）拼音组合被打断，字母直接上屏成英文，中文永远打不出来**（电脑浏览器模拟手机时尤其明显）。清除键/麦克风改由 CSS `:placeholder-shown` 切换，不靠重建 DOM；输入框也不再需要重新 focus / 恢复光标。
   - 点导航项/进 doc 清 `fSearch`；全量重绘后 `renderFiles()` 会把 `fSearch` 回填到输入框。
-- **右上「收藏」回根键**（`[data-fhome]`，仅在 `fp.length` 时显示）：`.fl-float` 基类是 44px 圆 + 21px 字，装不下「收藏」两个汉字（约 42px 宽，直接顶出圆外成一坨）。已在 `ios26.css` 单独收成 55×36 小胶囊（13.5px / `border-radius:999px` / `top:58px` 与左侧 44px 的「‹」居中对齐）。**别再套回基类的 21px**。
+- **右上「收藏」回根键**（`[data-fhome]`，仅在 `fp.length` 时显示）：`.fl-float` 基类是 44px 圆 + 21px 字，装不下「收藏」两个汉字（约 42px 宽，直接顶出圆外成一坨）。已在 `ios26.css` 单独收成 55×36 小胶囊（13.5px / `border-radius:999px` / `top:calc(16px + env(safe-area-inset-top))` 与左侧 44px 的「‹」（`12px`）居中对齐）。**别再套回基类的 21px**。
 - **仿 Safari = 多标签浏览器（2026-12-17 重写，圣上：「和桌面 OS 浏览器一样的效果，不用多开」）**：手机端只做**单窗口多标签**，不做多窗口。数据层是 `fxTabs` 数组（唯一真相）+ `fxActive` 当前 key：
   - **三类标签**：固定页（`FX_FIXED` 四个：安杰主页 `site` / Claude Fable `fable` / Claude Design `design` / IP 检测 `ip`，其中 `ip` 带 `pinned` 不可关；`render:true` 的 fable/design 是案例渲染页，带 `src` 的 site/ip 走 iframe）；预览页（`kind:'frame'`，key `tab1/tab2…`）；空白新标签页（`kind:'blank'`，key `blank1…`，内容是 iOS 起始页）。
   - **一标签一页**：每个标签对应 `.fx-body > .fx-page[data-tk]`；固定页 DOM 写在 `fxScr()` 里常驻，预览页/空白页由 `fxFrameTab()`/`fxNewBlank()` 现场创建；`fxActivate(key)` 只切 `.on`。**iframe 懒挂**：`fxFrame(tab, url, title)` 发现 pane 里没有 `iframe.fx-frame` 才创建，首屏不预取任何外部页面。
@@ -665,7 +666,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 ## 13. 验收清单（每次发布照做）
 
 - [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关
-- [ ] 手机 `/mobile.html`：解锁进入、主屏 16 枚图标全部加载且不溢出（375×667 不被 Dock 遮挡）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器或便签时用真实触控在 430/393/375/320 多档回归）
+- [ ] 手机 `/mobile.html`：解锁进入（页内无仿状态栏，锁屏只剩日期+大时钟）、主屏 16 枚图标全部加载且不溢出（393×852 与 375×667 不被 Dock 遮挡）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器或便签时用真实触控在 430/393/375/320 多档回归）
 - [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
 - [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号

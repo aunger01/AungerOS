@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/apps.js?v=20261217-03`、`ios26.css?v=20261217-04`，最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-1`、`ios26.css?v=20261217-05`、`ios/apps.js?v=20261217-04`，最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -140,7 +140,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
    - **小游戏 9 个（全屏触控版）**：`game2048Scr()/initGame2048()`、`snakeScr()/initSnake()`、`doodleScr()/initDoodle()`、`calcScr()/initCalc()`、`minesScr()/initMines()`、`tetrisScr()/initTetris()`、`gomokuScr()/initGomoku()`、`catchcatScr()/initCatchcat()`、`sudokuScr()/initSudoku()` → `#scr-g2048` / `#scr-gsnake` / `#scr-doodle` / `#scr-calc` / `#scr-mines` / `#scr-gtetris` / `#scr-ggomoku` / `#scr-gcatchcat` / `#scr-gsudoku`。模板函数只返回骨架；`initXxx()` 在装载段统一调用（函数声明提升，写在装载段之后也行），一次性绑事件；棋盘/点阵的尺寸由各自 `measure()` 读容器宽高写 CSS 变量（`--cc-size`、`--sd-cell` 等）或内联定位，`ResizeObserver` 重算；存档键 `xz.<名字>.ios.v1`（数独另有 `.best`），与桌面 `xz.<名字>.v1` 互不串档。玩法沿用桌面同源算法，交互按触控重写（围住小猫 9×9 直戳、其余见 MAINTENANCE §8）。
 3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr();`，紧接着逐个调 `initGame2048()` … `initSudoku()`、`initNotes()`——**除视频屏外所有屏一次性注入 `#screens`**，切换只是加/去 `.open`（仿 Safari 的 `fxBoot()` 在 `openScr` 首次进 `scr-fx` 时调用，`initNotes()` 自带 `el.__ntInited` 防重入）。
 4. **导航栈**：`var stack = []`；
-   - `openScr(id, origin)`：`origin` 是主屏/底栏被点的图标（用来算放大起点坐标 `setLaunchFrame`）；若 `stack` 为空则给当前屏加 `.zoom` 做「从图标放大」动画，否则旧屏 `.under`、新屏 `.open`；最后 `syncStatus()` 同步状态栏。
+   - `openScr(id, origin)`：`origin` 是主屏/底栏被点的图标（用来算放大起点坐标 `setLaunchFrame`）；若 `stack` 为空则给当前屏加 `.zoom` 做「从图标放大」动画，否则旧屏 `.under`、新屏 `.open`。**页内仿 iOS 状态栏已去掉**（见 §3.3），没有 `syncStatus()`。
    - `back()`：出栈；若栈空且是 `.zoom` 屏则播缩小回图标的 `.closing` 动画。
    - `goHome()`：连续 `back()` 直到清空。
    - 对外 `window.XZIOS = { openScr, back, goHome, showQr }`（终端 `cd` 等会调）。
@@ -174,6 +174,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 - 屏的基础样式：`.scr` 铺满视口、默认 `transform: translate3d(100%,0,0)` 藏右侧；`.open` 滑入，`.under` 退到左侧并缩小圆角，`.zoom` 系列做「从图标放大/缩回」。**这些动画靠 CSS transition + JS 加类切状态**，改 `openScr/back` 时别破坏类顺序。
 - `ios.css` 是骨架（锁屏、主屏、底栏、各屏基础排版），`ios26.css` 是 iOS 26 风格追加（毛玻璃、胶囊、液态玻璃名片、浮动返回键等），**后加载覆盖前者**，新样式按归属放对文件即可。
+- **没有页内状态栏（2026-12-17 去掉）**：真机上设备自己的状态栏已在顶部，页内那排「时间 + Wi-Fi + 电池」纯属重复还白占 46px。`mobile.html` 不再有 `.status` / `#ios-clock`，`apps.js` 不再有 `status`/`syncStatus()`，`ios.css` 不再有 `.status*` 规则。**各屏顶部间距一律写成 `calc(<小留白> + env(safe-area-inset-top))`**（刘海屏/独立模式下仍不钻到系统状态栏底下），别再按 46px 状态栏预留，也别写死不留 `env()` 的 `padding-top`。当前基准值：主屏 `20px`、导航 `.nav` `10px`、弹幕层 `8px`、浮动返回键 `.fl-float` `12px`、「收藏」胶囊 `16px`、文件 App 内容 `76px`、联系人标题 `22px`、联系人列表 `82px`、名片 `76px`、通话态 `24px`。
 - 公共浮动控件：`.fl-float`（左下/右下 44px 圆键），`.fl-tabwrap/.fl-tabbar/.fl-circle`（文件 App 底栏）。**手机仿 Safari 的 `.fx-*` 全部在 `ios26.css`**（`ios.css` 里没有任何 fx 规则）：`.fx-bar` 底部工具条（后退/地址胶囊/前进/分享/计数/取消）、`.fx-pill` 与 `.fx-url`（编辑态由 `.scr.safari.fx-editing` 互斥切换）、`.fx-page/.fx-page.on/.fx-frame`（一标签一页，`iframe` 铺满）、`.fx-start/.fx-favs/.fx-fav-btn`（iOS 起始页收藏四宫格）、`.fx-sheet/.fx-mask/.fx-srow/.fx-sheet-add`（标签面板）、`.fx-toast`。
 - 便签全部在 `.scr.notes` 下：5 色用 CSS 变量 `--nc-bg/--nc-bg2/--nc-dot` 挂在 `.nt-c-yellow/pink/mint/sky/lilac`；`.nt-row` 白卡 + 色点、`.nt-fab` 54px 蓝圆 ＋、编辑 `.nt-ebar` 三圆钮 + `.nt-palette` 调色板 + `.nt-paper` 粉彩渐变 `textarea.nt-ta` + `.nt-efoot`「编辑于」、`.nt-confirm` 盖住编辑区；`[hidden]` 强制 `display:none`；≤350px 收一档。
 - 小游戏样式全部在 `ios26.css` 各自段内（`.scr.game2048` `.scr.snake` `.scr.mines` `.scr.tetris` `.scr.gomoku` `.scr.catchcat` `.scr.sudoku` `.scr.calc` `.scr.doodle`），类名前缀见 §5.2。统一规格：卡片壳 + 顶栏（用时胶囊 ＋ 难度分段）＋ 棋盘区 ＋ 底部大按钮；窄屏 `@media (max-width:350px)` 另收一档；结算遮罩只盖棋盘/舞台，**不要**盖住顶栏与操作栏（否则结算后按钮点不到）。
