@@ -12,7 +12,7 @@
 |---|---|
 | 是什么 | 纯静态「浏览器里的个人桌面」：仿 macOS 电脑版 + 仿 iOS 手机版，内置访达、Safari、终端、通讯录 |
 | 代码在哪 | GitHub `aunger01/AungerOS`（基于 `chuspeeism/xiaozao-os` 二次开发，已独立演进、不同步上游），分支 `main` |
-| 线上在哪 | 主：`https://os.l1n2.com`（Cloudflare Pages，项目名 `new-os`）；备：`https://10000101.xyz/new-os/` |
+| 线上在哪 | `https://os.l1n2.com`（Cloudflare Pages，项目名 `new-os`） |
 | 怎么发布 | **没有构建**。`git push` 到 `main`，CF Pages 自动部署，1–3 分钟生效 |
 | 改动五步 | ① 本地起服务 ② 改文件 ③ **bump `?v=`** ④ commit + push ⑤ 线上复验 |
 | 最容易踩的坑 | 忘 bump 版本号（访客读旧缓存）、`_headers` 规则叠加、把「部署未完成」误判成 404 |
@@ -26,7 +26,6 @@
 | 仓库 | `https://github.com/aunger01/AungerOS`（`main`） |
 | 项目来源 | 基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，界面、交互、小工具、数据与部署均已重写，现为独立演进的 Aunger OS。2026-12-17 已通过 GitHub「Leave fork network」**脱离 fork、成为独立仓库**（`fork:false`、无 parent/source），**不设 upstream remote、不同步上游**；原作者版权与 MIT 许可按许可要求保留在 README「来源与协议」与 `LICENSE` |
 | 主站 | `https://os.l1n2.com` — CF Pages 项目 `new-os`，子域 `new-os-9kd.pages.dev` |
-| 备用站 | `https://10000101.xyz/new-os/` — GitHub Pages 经 CF 反代，**保留不动** |
 | 对外入口 | `https://l1n2.com/os` → 跳 `os.l1n2.com`（写在主页仓库 `aunger01/webpage` 的 `os/index.html`） |
 | 本机工作副本 | AI 工作区下的 `new-os-inspect/`（**非唯一**，任何 clone 都能改） |
 | 关联数据源 | NavSphere 导航站 `navigation.json`；本机「站点草稿」目录 |

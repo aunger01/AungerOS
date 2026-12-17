@@ -66,7 +66,7 @@ python3 -m http.server 8000
 
 ## 部署
 
-纯静态托管即可，现主站挂 **Cloudflare Pages**（自定义域 `os.l1n2.com`），GitHub Pages 作为备用站点并行保留。
+纯静态托管即可，现挂 **Cloudflare Pages**（自定义域 `os.l1n2.com`）。
 
 - `functions/index.js`：根路径按 UA **200 直出** `/mobile` 或 `/desktop` 正文（异常才兜底 302；`?ios=1` / `?mac=1` 可强制切换）
 - `_headers`：HTML 即时校验、`os/`、`ios/`、`site/`、`safeip/`、`tools/` 静态资源 7 天缓存
