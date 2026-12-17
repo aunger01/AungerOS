@@ -5479,7 +5479,7 @@
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
         '<button type="button" class="se-reset">恢复默认设置</button>' +
         '<div class="se-gh">' +
-          '<a class="se-gh-ico" href="https://github.com/aunger01/new-os" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看源码" title="在 GitHub 查看源码">' + ST_GH_SVG + '</a>' +
+          '<a class="se-gh-ico" href="https://github.com/aunger01/AungerOS" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看源码" title="在 GitHub 查看源码">' + ST_GH_SVG + '</a>' +
           '<span>© 2026 Aunger OS. All Rights Reserved.</span>' +
         '</div>' +
       '</div>' +

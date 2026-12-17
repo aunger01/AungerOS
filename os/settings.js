@@ -201,7 +201,7 @@
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
             '<div class="s-gh">' +
-              '<a class="s-gh-ico" href="https://github.com/aunger01/new-os" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">' + ICON_GITHUB + '</a>' +
+              '<a class="s-gh-ico" href="https://github.com/aunger01/AungerOS" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">' + ICON_GITHUB + '</a>' +
               '<span class="s-gh-txt">© 2026 Aunger OS. All Rights Reserved.</span>' +
             '</div>' +
           '</section>' +

@@ -11,7 +11,7 @@
 | 问题 | 答案 |
 |---|---|
 | 是什么 | 纯静态「浏览器里的个人桌面」：仿 macOS 电脑版 + 仿 iOS 手机版，内置访达、Safari、终端、通讯录 |
-| 代码在哪 | GitHub `aunger01/new-os`（基于 `chuspeeism/xiaozao-os` 二次开发，已独立演进、不同步上游），分支 `main` |
+| 代码在哪 | GitHub `aunger01/AungerOS`（基于 `chuspeeism/xiaozao-os` 二次开发，已独立演进、不同步上游），分支 `main` |
 | 线上在哪 | 主：`https://os.l1n2.com`（Cloudflare Pages，项目名 `new-os`）；备：`https://10000101.xyz/new-os/` |
 | 怎么发布 | **没有构建**。`git push` 到 `main`，CF Pages 自动部署，1–3 分钟生效 |
 | 改动五步 | ① 本地起服务 ② 改文件 ③ **bump `?v=`** ④ commit + push ⑤ 线上复验 |
@@ -23,8 +23,8 @@
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `https://github.com/aunger01/new-os`（`main`） |
-| 项目来源 | 基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，界面、交互、小工具、数据与部署均已重写，现为独立演进的 Aunger OS。GitHub 页面仍带 fork 徽标（fork 关系不可自行解除，也不影响使用），但本仓库**不设 upstream remote、不同步上游**；仅 README「来源与协议」写明来源，`LICENSE` 的原作者版权声明按许可要求保留 |
+| 仓库 | `https://github.com/aunger01/AungerOS`（`main`） |
+| 项目来源 | 基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，界面、交互、小工具、数据与部署均已重写，现为独立演进的 Aunger OS。2026-12-17 已通过 GitHub「Leave fork network」**脱离 fork、成为独立仓库**（`fork:false`、无 parent/source），**不设 upstream remote、不同步上游**；原作者版权与 MIT 许可按许可要求保留在 README「来源与协议」与 `LICENSE` |
 | 主站 | `https://os.l1n2.com` — CF Pages 项目 `new-os`，子域 `new-os-9kd.pages.dev` |
 | 备用站 | `https://10000101.xyz/new-os/` — GitHub Pages 经 CF 反代，**保留不动** |
 | 对外入口 | `https://l1n2.com/os` → 跳 `os.l1n2.com`（写在主页仓库 `aunger01/webpage` 的 `os/index.html`） |
@@ -136,7 +136,7 @@ git push origin main
 **铁律二：邮箱决定提交归到哪个 GitHub 账号。** GitHub 按提交邮箱匹配账号，匹配不上就显示成一个灰头像的独立身份。`vip@l1n2.com` 未绑定到账号，历史上一度显示为灰色的「aunger」；只有 `aunger01@users.noreply.github.com` 才归属 `aunger01` 并带真实头像。**不要用 `vip@l1n2.com`，也不要用旧格式 `aunger@users.noreply.github.com`**（用户名是 `aunger01`，少了 `01` 就匹配不上）。2026-12-14 已用 `filter-branch` 把全库 37 条统一为 noreply 地址，上游作者 `jadon7@163.com` 那条保留不动。
 
 凭据：本机 AI 用工作区「GitHub 令牌」目录里的细粒度 token，走
-`git -c credential.helper= push https://x-access-token:<TOKEN>@github.com/aunger01/new-os.git main`，
+`git -c credential.helper= push https://x-access-token:<TOKEN>@github.com/aunger01/AungerOS.git main`，
 输出重定向到文件后再脱敏打印，**不要把 token 打屏**。
 
 ### 4.3 等部署
@@ -437,7 +437,7 @@ var APPS = {
   - **绘制**：Pointer Events + `setPointerCapture` + `getCoalescedEvents`，圆头圆角、中点二次曲线平滑，空白起笔画圆点；`dpr = min(devicePixelRatio, 2)`；橡皮即白色粗笔（`max(14, size*2.4)`），色板点击自动切回画笔，`.erasing` 淡化色板。撤销栈存 canvas 快照最多 12 步（`d-undo` 空栈置灰）；清空也先入栈可撤销。
   - **存储与导出**：每次落笔后 250ms 防抖存 `localStorage['xz.doodle.v1']`（整张画布 PNG dataURL），开窗时异步 `Image` 按设备像素 1:1 画回；「保存」用 `<a download>` 导出 `涂鸦-YYYYMMDD-HHmm.png`，按钮短暂显示「已保存」。
   - **图标**：`os/icons/doodle.svg` 暖米色 squircle 底托 + 青色小波纹 + 珊瑚→暖橙→金渐变粗笔触与点缀圆点。
-- **Photopea**（`os/photopea.js`，2026-12-15 加草稿，走启动台懒加载，全局 `XZPhotopea.open`）：`XZWM.open('photopea', 'Photopea', html(), {klass:'app-pp', width:1180, height:720})`；**官方在线编辑器 iframe 嵌入（非自托管）**——`iframe.p-frame` 的 `src` 固定为 `https://www.photopea.com/#%7B%7D`（**必须带 `#`**：官网现在先出营销落地页，URL 带 `#` 或 `=` 才直接 `addPP()` 进编辑器；不带 `#` 嵌进去只是一个落地页——踩过）。深色窗口外壳 `#1f1f22` 呼应编辑器底色；`.p-load` 占位（转圈 + Photopea + 提示 + 新标签打开兜底链接）盖在 iframe 上，`wire()` 里两个触发口撤占位：iframe `load` 后 300ms、或最多 5 秒兜底（**跨域 iframe 的 load 常晚于编辑器就绪，甚至 readyState 还停在 interactive，只靠 load 会一直卡占位**——踩过）。实测（2026-12-15 冷缓存）：点开前零请求零 iframe；点开后官方 16 个请求、传输约 2.33 MB（压缩）/ 解码约 5.34 MB（`pp` 2.59 MB + `ext` 1.44 MB + `DBS` 1.13 MB 为解码后），约 7 秒进入编辑器中文首页（`pp1797155105`），自动简体中文；窗口最大化后 iframe 随 `.win-body` 铺满。**默认最大化**（2026-12-15 二版，圣上反馈打开图片后左右工具栏被官方折叠/裁切）：`openPhotopea()` 创建后延时 220ms 程序点击 `.t-max` 走自带 `toggleMax`（**必须等入场 scale(.96→1) 动画结束再点**，否则 `getBoundingClientRect` 量到缩小后的 rect，点绿键还原会偏小成 1133×628——踩过）；最大化尺寸 = 桌面宽 × (Dock 顶 − 10)，再点绿键还原回 1180×720（受视口 `min(720, 100% − 80px)` 约束）。标题栏用 `opts.barHtml` 自定义：`.p-title` + `.p-ext`「新标签打开」（`window.open(HOME)`；按钮必须在 `pointerdown` 停冒泡，否则窗口拖拽的 `setPointerCapture` 吞掉 click）。实测 1366×768 视口最大化后 iframe 1364×576，左工具栏 `[0,38,480]`、右面板与顶部菜单完整可见，点击左侧工具 `.toolbtn.active` 正常切换，还原 1180×654。官方 API 文档写明 iframe 嵌入与 API 免费，免费版右侧/底部带官方广告与账户入口（不支持自托管、去广告需 Distributor 白标账号，圣上 2026-12-15 明确不买）。插件走官方站点，**不占本仓库体积、不改 `new-os`**；若官方日后加 `X-Frame-Options`/`frame-ancestors` 会直接嵌入失败，届时只能退回外链新标签。
+- **Photopea**（`os/photopea.js`，2026-12-15 加草稿，走启动台懒加载，全局 `XZPhotopea.open`）：`XZWM.open('photopea', 'Photopea', html(), {klass:'app-pp', width:1180, height:720})`；**官方在线编辑器 iframe 嵌入（非自托管）**——`iframe.p-frame` 的 `src` 固定为 `https://www.photopea.com/#%7B%7D`（**必须带 `#`**：官网现在先出营销落地页，URL 带 `#` 或 `=` 才直接 `addPP()` 进编辑器；不带 `#` 嵌进去只是一个落地页——踩过）。深色窗口外壳 `#1f1f22` 呼应编辑器底色；`.p-load` 占位（转圈 + Photopea + 提示 + 新标签打开兜底链接）盖在 iframe 上，`wire()` 里两个触发口撤占位：iframe `load` 后 300ms、或最多 5 秒兜底（**跨域 iframe 的 load 常晚于编辑器就绪，甚至 readyState 还停在 interactive，只靠 load 会一直卡占位**——踩过）。实测（2026-12-15 冷缓存）：点开前零请求零 iframe；点开后官方 16 个请求、传输约 2.33 MB（压缩）/ 解码约 5.34 MB（`pp` 2.59 MB + `ext` 1.44 MB + `DBS` 1.13 MB 为解码后），约 7 秒进入编辑器中文首页（`pp1797155105`），自动简体中文；窗口最大化后 iframe 随 `.win-body` 铺满。**默认最大化**（2026-12-15 二版，圣上反馈打开图片后左右工具栏被官方折叠/裁切）：`openPhotopea()` 创建后延时 220ms 程序点击 `.t-max` 走自带 `toggleMax`（**必须等入场 scale(.96→1) 动画结束再点**，否则 `getBoundingClientRect` 量到缩小后的 rect，点绿键还原会偏小成 1133×628——踩过）；最大化尺寸 = 桌面宽 × (Dock 顶 − 10)，再点绿键还原回 1180×720（受视口 `min(720, 100% − 80px)` 约束）。标题栏用 `opts.barHtml` 自定义：`.p-title` + `.p-ext`「新标签打开」（`window.open(HOME)`；按钮必须在 `pointerdown` 停冒泡，否则窗口拖拽的 `setPointerCapture` 吞掉 click）。实测 1366×768 视口最大化后 iframe 1364×576，左工具栏 `[0,38,480]`、右面板与顶部菜单完整可见，点击左侧工具 `.toolbtn.active` 正常切换，还原 1180×654。官方 API 文档写明 iframe 嵌入与 API 免费，免费版右侧/底部带官方广告与账户入口（不支持自托管、去广告需 Distributor 白标账号，圣上 2026-12-15 明确不买）。插件走官方站点，**不占本仓库体积、不改 `AungerOS`**；若官方日后加 `X-Frame-Options`/`frame-ancestors` 会直接嵌入失败，届时只能退回外链新标签。
   - **广告拦截插件会让编辑器只占左半边、右侧大片空白**（圣上 2026-12-15 遇到，已向 Photopea 上游确认属其反拦截策略/插件元素隐藏所致，与 embed 代码无关；Photopea issue #3409/#6154/#8082 均有记录）：编辑器整体宽度缩到约 46%，右侧留出（被拦截的）广告位空白；在同一浏览器关掉广告拦截或把 `photopea.com` 加白名单即恢复满宽；`.p-load` 占位里已加一行 `.p-warn` 提示。
   - **图标**：`os/icons/photopea.svg` 自绘——白底 squircle（192 画布 18–174、rx 38）+ 内嵌青绿渐变圆角方块 + 白色粗线螺旋「P」（圆头圆角，对应 Photopea 官方图标青绿螺旋造型，间距调到两圈不相粘）。
 - **后加的五款小游戏**（2026-12-16 前后由另一路改动加入，走启动台懒加载，均登记在 `launchpad.js` 的 `APPS` / `openXxx()` 与 `dock.js` 的 `ITEMS`）：俄罗斯方块 `os/tetris.js`（`XZGameTetris`）、五子棋 `os/gomoku.js`（`XZGameGomoku`）、围住小猫 `os/catchcat.js`（`XZGameCatchCat`）、数独 `os/sudoku.js`（`XZGameSudoku`）、纸牌接龙 `os/solitaire.js`（`XZGameSolitaire`，规则/版面细节见文件头注释；52 张牌面以 SVG data URI 内嵌在文件末尾，约 300KB，只在点开纸牌时懒加载）。其中前四款手机端已各有一套触控重写版（见 §8），纸牌为桌面独有（手机端评估后暂不移植）。
