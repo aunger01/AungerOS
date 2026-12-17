@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-6`、`ios26.css?v=20261217-14`、`ios/apps.js?v=20261217-17`；桌面端 `os/os.css?v=20261215-30`、`os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-04`、`os/wallpaper.js?v=20261215-28`；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-6`、`ios26.css?v=20261217-15`、`ios/apps.js?v=20261217-19`；桌面端 `os/os.css?v=20261215-30`、`os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-04`、`os/wallpaper.js?v=20261215-28`；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -129,7 +129,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 整个手机版是一个 IIFE，内部顺序固定：
 
-1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（6 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞）、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261217-17`）、`ST_GH_SVG` / `ST_PHOTO_SVG`。
+1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（6 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞）、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261217-19`）、`ST_GH_SVG` / `ST_PHOTO_SVG`；主屏图标显隐：`APPS_KEY = 'xz.settings.ios.v1.apps'`、`APP_MANIFEST`（21 枚图标清单，按 DOM 顺序：主屏 17 枚 `g:'grid'` 在前、Dock 4 枚 `g:'dock'` 在后；每项 `{k 存档key, attr/v 定位用 data-* 属性与值, n 中文名, i 缩略图, g 分组, lock?}`；「设置」`lock:true` 不可隐藏）。
 2. **模板函数**：每个屏一个 `xxxScr()`，返回一整段 HTML 字符串，根元素统一 `<div class="scr" id="scr-xxx">`，头部用 `nav('主屏', '标题')` 生成返回栏：
    - `videosScr()` → `#scr-videos`（教程视频，**懒渲染**：初装只留空壳，首次 `openScr` 时才拼 `videosScr()`，避免首屏预取 35 张封面）
    - `filesScr()` + `renderFiles()`/`renderResults()` → `#scr-doc`（文件 App，`fp` 数组是当前路径，`fSearch` 是搜索词；底部 tab `收藏/视频/文档`）
@@ -170,9 +170,9 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 <a class="app" href="https://…" data-scheme="snssdk1128://" target="_blank" rel="noopener">…</a>  <!-- 外链 + 唤起原生 App（机制保留，当前主屏未用） -->
 ```
 
-当前主屏 17 枚、五排：13 枚 `data-act`（教程视频 + 9 个小游戏/工具 + 便签 + 时钟 + **设置**）、2 枚 `data-qr`（视频号/公众号）、2 枚 `data-fxapp`（豆包/元宝搜索）。**矮屏防遮挡**：`ios26.css` 有 `@media (max-height:700px){ .home .grid{gap:18px 10px} }` 收行距，另有 `@media (max-width:350px) and (max-height:640px){ .home .grid{gap:14px 8px} .app img.ic{width:56px;height:56px} .app .lb{font-size:11px} }` 紧凑档；17 枚五排在 430/393/375 全部露出（393 底 534 < Dock 752，375 底 502 < 567），320×568 靠紧凑档五排底 426 < Dock 468。再添到 18 枚以上需重新验证矮屏末排。
+当前主屏 17 枚、五排（2026-12-17 重排：**第一排 = 通讯录 / 公众号 / 视频号 / 教程视频**，其余按原相对顺序）：13 枚 `data-act`（通讯录 + 公众号/视频号之外：教程视频 + 9 个小游戏/工具 + 便签 + 时钟）、2 枚 `data-qr`（公众号/视频号）、2 枚 `data-fxapp`（豆包/元宝搜索）。**矮屏防遮挡**：`ios26.css` 有 `@media (max-height:700px){ .home .grid{gap:18px 10px} }` 收行距，另有 `@media (max-width:350px) and (max-height:640px){ .home .grid{gap:14px 8px} .app img.ic{width:56px;height:56px} .app .lb{font-size:11px} }` 紧凑档；17 枚五排在 430/393/375 全部露出（393 底 534 < Dock 752，375 底 502 < 567），320×568 靠紧凑档五排底 426 < Dock 468（重排后 320×568 已复验仍不被 Dock 遮挡）。再添到 18 枚以上需重新验证矮屏末排。
 
-底栏 `.dockbar` 里只有 `button[data-act]`（`term/doc/fx/team`）。
+底栏 `.dockbar` 里现在 4 枚 `button[data-act]`：**设置 / 终端 / 文档 / Safari**（2026-12-17 调整：设置从主屏第 17 枚移进 Dock 第一位，原「团队」改名「通讯录」（与桌面启动台一致，同用 `os/icons/contacts.png`）并移到主屏第一排第一位）。主屏/Dock 图标可在设置页「主屏与 Dock 图标」单独开关（21 枚，存档 `xz.settings.ios.v1.apps`，设置锁定），隐藏只改 `style.display`，本就不依赖顺序。
 
 ### 3.3 手机端样式（`ios/ios.css` → `ios/ios26.css`）
 
@@ -208,7 +208,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
 
-**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、深色模式、桌面小组件、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App（函数保留、当前无图标在用）、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、**多标签浏览器**（底部工具条/地址胶囊/起始页/标签面板，桌面端没有这套，只在手机端做了）。**便签已双端各有一套**：桌面是浮窗多开（`os/notes.js`，`xz.stickies.v2`），手机是列表 + 全屏编辑（`ios/apps.js` 的 `notesScr()/initNotes()`，`xz.notes.ios.v1`），功能点（5 色 / 首行作标题 / 自动保存）对齐、形态各按本端习惯来。**时钟也已双端各有一套**：桌面是 316×470 小窗（`os/clock.js`，大模拟表盘），手机是全屏浅色三页（`ios/apps.js` 的 `clockScr()/initClock()`，去掉大表盘、加数字格与快捷分钟，`xz.clock.ios.cities`），见 MAINTENANCE §8.3。**设置也已双端各有一套（手机版只做适合手机的部分）**：桌面是 `os/settings.js` 窗口（外观深浅 / 壁纸 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）；手机是浅色全屏页 `settingsScr()/initSettings()`（`ios/apps.js`，`xz.settings.ios.v1`），只有 壁纸（6 款竖屏渐变 + 相册选图）、Safari 浏览器（关闭默认站点）、关于（恢复默认），不做深色模式、Dock 与小组件配置，见 MAINTENANCE §8.4。**小游戏也已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
+**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、深色模式、桌面小组件、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App（函数保留、当前无图标在用）、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、**多标签浏览器**（底部工具条/地址胶囊/起始页/标签面板，桌面端没有这套，只在手机端做了）。**便签已双端各有一套**：桌面是浮窗多开（`os/notes.js`，`xz.stickies.v2`），手机是列表 + 全屏编辑（`ios/apps.js` 的 `notesScr()/initNotes()`，`xz.notes.ios.v1`），功能点（5 色 / 首行作标题 / 自动保存）对齐、形态各按本端习惯来。**时钟也已双端各有一套**：桌面是 316×470 小窗（`os/clock.js`，大模拟表盘），手机是全屏浅色三页（`ios/apps.js` 的 `clockScr()/initClock()`，去掉大表盘、加数字格与快捷分钟，`xz.clock.ios.cities`），见 MAINTENANCE §8.3。**设置也已双端各有一套（手机版只做适合手机的部分）**：桌面是 `os/settings.js` 窗口（外观深浅 / 壁纸 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）；手机是浅色全屏页 `settingsScr()/initSettings()`（`ios/apps.js`，`xz.settings.ios.v1`），有 壁纸（6 款竖屏渐变 + 相册选图）、锁屏天气（默认关闭，定位/搜索/常用城市选城）、主屏与 Dock 图标显隐（21 枚，设置锁定）、Safari 浏览器（关闭默认站点）、关于（恢复默认），不做深色模式、Dock 与小组件配置，见 MAINTENANCE §8.4。**小游戏也已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
 
 ---
 
@@ -261,6 +261,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `localStorage['xz.notes.ios.v1']` | **手机便签**数组 `{id,text,color,pinned,updated}`（`color` ∈ `yellow/pink/mint/sky/lilac`；与桌面 `xz.stickies.v2` 分开存） |
 | `localStorage['xz.clock.ios.cities']` | **手机时钟**城市数组 `[{tz,name}]`（`loadCities` 兼容旧纯 tz 字符串数组迁移；空数组 = 用户删光城市，合法存档、不回落默认；与桌面 `xz.clock.cities` 分开存） |
 | `localStorage['xz.settings.ios.v1']` | **手机设置** `{wall, fxBlank}`（`wall` ∈ `night/dawn/aurora/ocean/mint/dusk/custom`，坏值回落 `aurora`（2026-12-17 默认改极光，原 `night`）；`fxBlank` 关闭默认站点；与桌面 `xz.settings.v1` 隔离）
+| `localStorage['xz.settings.ios.v1.apps']` | **手机主屏/Dock 图标显隐**（可见 key 的 JSON 数组；缺失/null = 全显，老用户无感；「设置」锁定始终显示；切换/恢复默认由 `appsApply()` 即时改 `style.display`，只存本机）
 `localStorage['xz.wx.ios.v1']` | **锁屏天气** `{on, city}`，`city` 为 `{id,name,lat,lon,tz}`（默认关；`on:true` 才显示胶囊，兼容旧 `city` 为 id 字符串；`id` 为常用城市 id / `loc` 定位 / `geo-<geocoding id>` 搜索；与桌面天气小组件隔离）
 `localStorage['xz.wx.ios.cache']` | **锁屏天气缓存** `{code, temp, max, min, city, ts}`，断网时回退并标「缓存」；换城市/定位/搜索时清空 |
 | `IndexedDB 'xz-wall-ios'` / 表 `wall` / 键 `custom` | **手机自选壁纸** Blob（与桌面 `xz-wall` 分开；不进 localStorage） |
@@ -300,7 +301,7 @@ python -m http.server 8777
 - 手机小游戏要用**真实触控事件**验收（无头 Chrome 走 CDP `Input.dispatchTouchEvent`，或 Playwright touchscreen），并在 430 / 393 / 375 / 320 多档宽度各跑一遍：只看 mouse click 发现不了热区过小、行缝点不到、圆点溢出被裁这类问题。断言项：单点命中/忽略（占用格、暗牌）、几何不溢出且落在容器内、存档键隔离、刷新续玩、结算后按钮仍可点、`PAGEERROR`/`console.error` 为空。
 - 手机浏览器与便签同样按真实触控逐档验收：浏览器查地址提交（网址/搜索词/禁止内嵌站点外开提示）、标签面板计数与列表一致、关标签后的激活切换；便签中文输入用 CDP `Input.insertText`，断言 `localStorage['xz.notes.ios.v1']` 内容、刷新续存、空白新便签被丢弃。**造种子数据要先导航到同源其它页（如 `/site/`）写 localStorage 再打开 `mobile.html`**，否则会被页面自己的初始存储覆盖。
 - 锁屏天气验收：CDP 开页面等实拉，断言 `.lock-wx` 文案含温度与城市、`xz.wx.ios.cache` 有值且 `code/temp` 合理；设置里切城市断言 `xz.wx.ios.v1.city` 变、toast、缓存清空后立即重拉；关开关断言胶囊 `hidden=true`（`disp:none`）、刷新后仍关；失败降级用 `Fetch.enable` 只拦 `*open-meteo.com*`（不能全局断网，否则本地页也开不了），断言胶囊回退缓存且 `.lock-wx-tag` 显示「缓存」；三档 393/375/320 无横向溢出、零报错。
-- 手机设置（壁纸 / 天气 / 浏览器 / 关于）验收：CDP 真实触控点主屏「设置」进屏；选渐变断言 `html[data-ios-wall]`、`localStorage['xz.settings.ios.v1']`、预览与 `body` 的 `backgroundImage`、刷新后锁屏仍生效；自选照片用 `DOM.setFileInputFiles` 给隐藏 `.se-file` 塞图（`Runtime.evaluate` 取 objectId），断言压缩提示、内联 `--ios-wall` 是 blob 地址、刷新后从 IndexedDB 续上、移除后回落极光（2026-12-17 默认由星夜改极光）且 IndexedDB 键为 null；「关闭默认站点」开 → 进 Safari 计数 1 且只有空白页、起始页收藏可点开，关 → 再进恢复 4 个固定标签。
+- 手机设置（壁纸 / 天气 / 主屏与 Dock 图标 / 浏览器 / 关于）验收：CDP 真实触控点 Dock 第一个「设置」图标进屏；选渐变断言 `html[data-ios-wall]`、`localStorage['xz.settings.ios.v1']`、预览与 `body` 的 `backgroundImage`、刷新后锁屏仍生效；自选照片用 `DOM.setFileInputFiles` 给隐藏 `.se-file` 塞图（`Runtime.evaluate` 取 objectId），断言压缩提示、内联 `--ios-wall` 是 blob 地址、刷新后从 IndexedDB 续上、移除后回落极光（2026-12-17 默认由星夜改极光）且 IndexedDB 键为 null；「关闭默认站点」开 → 进 Safari 计数 1 且只有空白页、起始页收藏可点开，关 → 再进恢复 4 个固定标签；主屏与 Dock 图标显隐：默认 21/21，点某格隐藏后主屏/Dock 对应元素 `display:none` 且计数减一，点「设置」只 toast 不隐藏（🔒），刷新保持，点「显示全部图标」或「恢复默认」恢复全显。
 - 线上复验：push 后先轮询动态页（`/desktop` 或 `/mobile`）看版本号是否换新，再对静态文件做哈希比对，最后跑一遍线上冒烟；注意 CF 软 404 与边缘缓存坑（MAINTENANCE §12）。
 
 ---

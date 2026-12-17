@@ -307,7 +307,7 @@
       '</div></div></div>';
   }
 
-  /* 团队 → 联系人列表 */
+  /* 通讯录（原「团队」，与桌面启动台同名）→ 联系人列表 */
   function teamScr() {
     var body = TEAM.map(function (m) {
       return '<p class="sec-letter">' + m.letter + '</p>' +
@@ -5448,7 +5448,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-17';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261217-19';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5462,6 +5462,64 @@
     return { wall: wall, fxBlank: !!o.fxBlank };
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
+
+  /* ---------- 主屏图标显隐（2026-12-17）：21 枚（主屏 17 + Dock 4）可单独开关，设置锁定。
+     存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
+     key 用各图标唯一属性值；attr 指明用哪个 data-* 在 DOM 上定位（act/qr/fxapp）。 ---------- */
+  var APPS_KEY = 'xz.settings.ios.v1.apps';
+  var APP_MANIFEST = [
+    { k: 'team', attr: 'act', v: 'team', n: '通讯录', i: 'os/icons/contacts.png', g: 'grid' },
+    { k: 'wechat', attr: 'qr', v: 'wechat', n: '公众号', i: 'os/icons/wechat.png', g: 'grid' },
+    { k: 'shipinhao', attr: 'qr', v: 'shipinhao', n: '视频号', i: 'os/icons/shipinhao.png', g: 'grid' },
+    { k: 'videos', attr: 'act', v: 'videos', n: '教程视频', i: 'os/icons/quicktime-player.png', g: 'grid' },
+    { k: 'g2048', attr: 'act', v: 'g2048', n: '2048', i: 'os/icons/2048.svg', g: 'grid' },
+    { k: 'gsnake', attr: 'act', v: 'gsnake', n: '贪吃蛇', i: 'os/icons/snake.svg', g: 'grid' },
+    { k: 'doodle', attr: 'act', v: 'doodle', n: '涂鸦板', i: 'os/icons/doodle.svg', g: 'grid' },
+    { k: 'calc', attr: 'act', v: 'calc', n: '计算器', i: 'os/icons/calculator.png', g: 'grid' },
+    { k: 'mines', attr: 'act', v: 'mines', n: '扫雷', i: 'os/icons/minesweeper.svg', g: 'grid' },
+    { k: 'gtetris', attr: 'act', v: 'gtetris', n: '俄罗斯方块', i: 'os/icons/tetris.svg', g: 'grid' },
+    { k: 'ggomoku', attr: 'act', v: 'ggomoku', n: '五子棋', i: 'os/icons/gomoku.svg', g: 'grid' },
+    { k: 'gcatchcat', attr: 'act', v: 'gcatchcat', n: '围住小猫', i: 'os/icons/catchcat.svg', g: 'grid' },
+    { k: 'gsudoku', attr: 'act', v: 'gsudoku', n: '数独', i: 'os/icons/sudoku.svg', g: 'grid' },
+    { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
+    { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
+    { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
+    { k: 'clock', attr: 'act', v: 'clock', n: '时钟', i: 'os/icons/clock.svg', g: 'grid' },
+    { k: 'settings', attr: 'act', v: 'settings', n: '设置', i: 'os/icons/settings.png', g: 'dock', lock: true },
+    { k: 'term', attr: 'act', v: 'term', n: '终端', i: 'os/icons/terminal.png', g: 'dock' },
+    { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'dock' },
+    { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' }
+  ];
+  var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
+  function appsRead() {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
+    if (!Array.isArray(raw)) return APP_KEYS.slice();   // 未存/损坏 = 全显
+    return APP_KEYS.filter(function (k) { return raw.indexOf(k) > -1; });   // 按固定顺序、剔除无效 key
+  }
+  function appsWrite(list) {
+    try {
+      if (list === null) localStorage.removeItem(APPS_KEY);
+      else localStorage.setItem(APPS_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+  function appsVisible(k) { return k === 'settings' || appsRead().indexOf(k) > -1; }
+  function appsApply() {
+    var visible = appsRead();
+    APP_MANIFEST.forEach(function (a) {
+      var sel = (a.g === 'dock' ? '.dockbar ' : '.home ') + '[data-' + a.attr + '="' + a.v + '"]';
+      var nodes = document.querySelectorAll(sel);
+      var show = a.lock || visible.indexOf(a.k) > -1;
+      for (var i = 0; i < nodes.length; i++) nodes[i].style.display = show ? '' : 'none';
+    });
+    // 关于页「主屏图标」计数跟随可见数（只数主屏，不含 Dock）
+    var iconsEl = document.querySelector('#scr-settings .se-about-icons');
+    if (iconsEl) {
+      var n = 0;
+      APP_MANIFEST.forEach(function (a) { if (a.g === 'grid' && (a.lock || visible.indexOf(a.k) > -1)) n++; });
+      iconsEl.textContent = n + ' 枚';
+    }
+  }
   // 供仿 Safari 读取：打开时是否只给一张空白新标签页
   function stFxBlank() { return !!stRead().fxBlank; }
   function stWallName(id) {
@@ -5634,6 +5692,31 @@
           '<div class="se-wx-current" data-wxcurrent></div>' +
         '</section>' +
 
+        '<p class="se-sec">主屏与 Dock 图标</p>' +
+        '<section class="se-card se-apps">' +
+          '<div class="se-apps-top">' +
+            '<div class="se-row-txt"><b>显示哪些图标</b><small>关掉的图标会从主屏或 Dock 隐藏；「设置」固定显示，避免无法回来修改。全部只存本机。</small></div>' +
+            '<span class="se-apps-num" data-appsnum>21 / 21</span>' +
+          '</div>' +
+          '<p class="se-wx-hint">主屏</p>' +
+          '<div class="se-apps-grid">' + APP_MANIFEST.filter(function (a) { return a.g === 'grid'; }).map(function (a) {
+            return '<button type="button" class="se-app" data-seapp="' + a.k + '" aria-pressed="true">' +
+              '<span class="se-app-ic"><img src="' + a.i + '" alt="" /></span>' +
+              '<span class="se-app-n">' + a.n + '</span>' +
+              (a.lock ? '<span class="se-app-lock" title="固定显示">🔒</span>' : '<span class="se-app-tg"></span>') +
+            '</button>';
+          }).join('') + '</div>' +
+          '<p class="se-wx-hint">Dock</p>' +
+          '<div class="se-apps-grid">' + APP_MANIFEST.filter(function (a) { return a.g === 'dock'; }).map(function (a) {
+            return '<button type="button" class="se-app" data-seapp="' + a.k + '" aria-pressed="true">' +
+              '<span class="se-app-ic"><img src="' + a.i + '" alt="" /></span>' +
+              '<span class="se-app-n">' + a.n + '</span>' +
+              (a.lock ? '<span class="se-app-lock" title="固定显示">🔒</span>' : '<span class="se-app-tg"></span>') +
+            '</button>';
+          }).join('') + '</div>' +
+          '<div class="se-apps-acts"><button type="button" class="se-btn" data-appsall>显示全部图标</button></div>' +
+        '</section>' +
+
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
@@ -5684,6 +5767,15 @@
     });
     var cur = el.querySelector('[data-wxcurrent]');
     if (cur) cur.textContent = '当前城市：' + wxCfg.city.name + (wxCfg.city.id === 'loc' ? '（定位）' : '');
+    var visApps = appsRead();
+    [].slice.call(el.querySelectorAll('[data-seapp]')).forEach(function (b) {
+      var k = b.getAttribute('data-seapp');
+      var on = k === 'settings' || visApps.indexOf(k) > -1;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var an = el.querySelector('[data-appsnum]');
+    if (an) an.textContent = visApps.filter(function (k) { return APP_KEYS.indexOf(k) > -1; }).length + ' / ' + APP_KEYS.length;
   }
 
   function initSettings() {
@@ -5781,11 +5873,33 @@
         }
         return;
       }
+      if ((b = e.target.closest('[data-seapp]'))) {
+        var ak = b.getAttribute('data-seapp');
+        if (ak === 'settings') { toast('「设置」固定显示，不能隐藏'); return; }
+        var list = appsRead(), at = list.indexOf(ak), turningOn = at < 0;
+        if (turningOn) {
+          // 按固定顺序重建，保证主屏/Dock 图标顺序稳定
+          list = APP_KEYS.filter(function (k) { return k === ak || list.indexOf(k) > -1; });
+        } else {
+          list.splice(at, 1);
+        }
+        appsWrite(list.length === APP_KEYS.length ? null : list);
+        appsApply(); stUI();
+        var nm = '';
+        APP_MANIFEST.forEach(function (a) { if (a.k === ak) nm = a.n; });
+        toast((turningOn ? '已显示「' : '已隐藏「') + nm + '」');
+        return;
+      }
+      if (e.target.closest('[data-appsall]')) {
+        appsWrite(null); appsApply(); stUI(); toast('已显示全部图标'); return;
+      }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
         stWrite({ wall: 'aurora', fxBlank: false });
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
+        appsWrite(null);   // 主屏/Dock 图标全部恢复显示
+        appsApply();
         window.dispatchEvent(new CustomEvent('xzwxchange'));
         if (before.fxBlank) fxResetPending = true;
         stPaintWall(); stUI();
@@ -6032,6 +6146,7 @@
   initNotes();
   initClock();
   initSettings();
+  appsApply();   // 主屏图标显隐：按存档隐藏关掉的图标（同步脚本，早于解锁，首帧不闪）
   wxBoot();   // 锁屏天气：首屏即拉取，不依赖进入设置
 
   function startDanmaku() {

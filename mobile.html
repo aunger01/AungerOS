@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="stylesheet" href="ios/ios.css?v=20261217-6" />
-<link rel="stylesheet" href="ios/ios26.css?v=20261217-14" />
+<link rel="stylesheet" href="ios/ios26.css?v=20261217-15" />
 <script>
   // 壁纸 / 主题色：首帧前先把上次选的壁纸挂到 <html>，并同步 theme-color（内置款只切属性，渐变换色；自选照片随后由 ios/apps.js 从 IndexedDB 读图补上）
   // 映射取各壁纸渐变深色端，保证黑/白状态栏文字都清楚；桌面端 desktop.html 有自己的深色 meta，不受这里影响
@@ -72,6 +72,18 @@
 <!-- ===================== 主屏 ===================== -->
 <main class="home" data-screen-label="iOS 主屏">
   <div class="grid">
+    <button class="app" data-act="team" type="button">
+      <img class="ic" src="os/icons/contacts.png" alt="" />
+      <span class="lb">通讯录</span>
+    </button>
+    <button class="app" data-qr="wechat" type="button">
+      <img class="ic" src="os/icons/wechat.png" alt="" />
+      <span class="lb">公众号</span>
+    </button>
+    <button class="app" data-qr="shipinhao" type="button">
+      <img class="ic" src="os/icons/shipinhao.png" alt="" />
+      <span class="lb">视频号</span>
+    </button>
     <button class="app" data-act="videos">
       <img class="ic" src="os/icons/quicktime-player.png?v=20260612" alt="" />
       <span class="lb">教程视频</span>
@@ -112,14 +124,6 @@
       <img class="ic" src="os/icons/sudoku.svg?v=20261216-1" alt="" />
       <span class="lb">数独</span>
     </button>
-    <button class="app" data-qr="shipinhao" type="button">
-      <img class="ic" src="os/icons/shipinhao.png" alt="" />
-      <span class="lb">视频号</span>
-    </button>
-    <button class="app" data-qr="wechat" type="button">
-      <img class="ic" src="os/icons/wechat.png" alt="" />
-      <span class="lb">公众号</span>
-    </button>
     <button class="app" data-fxapp="doubao" type="button">
       <img class="ic" src="os/icons/doubao.png?v=20261217-1" alt="" />
       <span class="lb">豆包</span>
@@ -136,19 +140,15 @@
       <img class="ic" src="os/icons/clock.svg?v=20261215-28" alt="" />
       <span class="lb">时钟</span>
     </button>
-    <button class="app" data-act="settings" type="button">
-      <img class="ic" src="os/icons/settings.png?v=20261217-1" alt="" />
-      <span class="lb">设置</span>
-    </button>
   </div>
 </main>
 
 <!-- ===================== Dock ===================== -->
 <nav class="dockbar" data-screen-label="iOS Dock">
+  <button data-act="settings"><img src="os/icons/settings.png?v=20261217-1" alt="设置" /></button>
   <button data-act="term"><img src="os/icons/terminal.png" alt="终端" /></button>
   <button data-act="doc"><img src="os/icons/finder.png" alt="文档" /></button>
   <button data-act="fx"><img src="os/icons/safari.png" alt="Safari" /></button>
-  <button data-act="team"><img src="os/icons/contacts.png" alt="团队" /></button>
 </nav>
 
 <!-- ===================== App 视图 ===================== -->
@@ -159,7 +159,7 @@
 <script src="os/content.js?v=20261210-3"></script>
 <script src="os/collections.js?v=20261211-4"></script>
 <script src="os/cases.js?v=20261210-3"></script>
-<script src="ios/apps.js?v=20261217-17"></script>
+<script src="ios/apps.js?v=20261217-19"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
 <script>

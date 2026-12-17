@@ -2357,6 +2357,38 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
 .scr.se .se-wx-empty { padding: 12px 11px; font-size: 12.5px; line-height: 1.5; color: var(--se-ink-2); }
 .scr.se .se-wx-current { margin: 12px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--se-ink-2); }
 
+/* ---------- 主屏 / Dock 图标显隐 ---------- */
+.scr.se .se-apps-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 2px 2px 4px; }
+.scr.se .se-apps-top .se-row-txt { flex: 1; min-width: 0; }
+.scr.se .se-apps-num {
+  flex: none; min-width: 62px; text-align: center; padding: 5px 8px; border-radius: 10px;
+  background: rgba(0, 122, 255, 0.1); color: #007aff; font-size: 13px; font-weight: 700;
+}
+.scr.se .se-apps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; margin-top: 2px; }
+.scr.se .se-app {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px 3px 7px; border-radius: 13px; border: 1px solid rgba(118, 118, 128, 0.16);
+  background: rgba(255, 255, 255, 0.55); color: var(--se-ink); font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.scr.se .se-app:active { transform: scale(0.96); }
+.scr.se .se-app:not(.on) { opacity: 0.5; background: rgba(255, 255, 255, 0.28); }
+.scr.se .se-app-ic {
+  width: 42px; height: 42px; border-radius: 11px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: #fff; box-shadow: 0 1px 3px rgba(40, 55, 90, 0.12);
+}
+.scr.se .se-app-ic img { width: 100%; height: 100%; object-fit: cover; }
+.scr.se .se-app-n { max-width: 100%; font-size: 11.5px; font-weight: 600; line-height: 1.25; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr.se .se-app-tg {
+  position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; border-radius: 50%;
+  background: rgba(118, 118, 128, 0.28); border: 1.5px solid #fff;
+}
+.scr.se .se-app.on .se-app-tg { background: #007aff; box-shadow: 0 1px 4px rgba(0, 122, 255, 0.4); }
+.scr.se .se-app.on .se-app-tg::after { content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.scr.se .se-app-lock { position: absolute; top: 5px; right: 6px; font-size: 12px; line-height: 1; opacity: 0.7; }
+.scr.se .se-apps-acts { margin-top: 12px; }
+.scr.se .se-apps-acts .se-btn { width: 100%; }
+
 /* ---------- 关于 + 恢复默认 + GitHub ---------- */
 .scr.se .se-about { padding: 2px 16px; }
 .scr.se .se-arow {
@@ -2392,6 +2424,9 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
   .scr.se .se-walls { gap: 10px 7px; }
   .scr.se .se-wname { font-size: 11.5px; }
   .scr.se .se-pv-date { font-size: 10px; }
+  .scr.se .se-apps-grid { gap: 8px 6px; }
+  .scr.se .se-app-ic { width: 38px; height: 38px; }
+  .scr.se .se-app-n { font-size: 11px; }
 }
 
 /* ---------- 主屏：17 枚图标五排，矮窄屏（如 320×568）收小一档，保证末排「设置」不被 Dock 遮 ---------- */
