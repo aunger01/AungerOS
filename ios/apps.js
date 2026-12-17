@@ -464,6 +464,12 @@
     ip:     { key: 'ip',     name: 'IP检测',        icon: '', src: '/safeip/', pinned: true }
   };
   var FX_FAVS = ['site', 'fable', 'design', 'ip'];
+  // 主屏 AI 外链（同桌面启动台三项）：点主屏图标 → 在内嵌 Safari 开预览标签（同址复用已有标签）
+  var FX_HOME_APPS = {
+    doubao:     { url: 'https://www.doubao.com/', title: '豆包', icon: 'os/icons/doubao.png' },
+    yuanbao:    { url: 'https://so.qq.com/', title: '元宝搜索', icon: 'os/icons/yuanbao.png' },
+    monkeycode: { url: 'https://monkeycode-ai.com/console/tasks', title: 'MonkeyCode', icon: 'os/icons/monkeycode.png' }
+  };
   var fxTabs = [];        // 标签对象数组，顺序即面板顺序
   var fxActive = '';      // 当前标签 key
   var fxSeq = 0;
@@ -519,8 +525,19 @@
       if (def && def.icon) return '<img class="fx-mini" src="' + attr(def.icon) + '" alt="" />';
       return '<span class="fx-mini fx-ico-svg">' + IP_SVG + '</span>';
     }
-    if (tab && tab.kind === 'frame') return '<span class="fx-mini fx-ico-svg">' + GLOBE_SVG + '</span>';
+    if (tab && tab.kind === 'frame') {
+      var fi = fxFrameIcon(tab.url);
+      if (fi) return '<img class="fx-mini" src="' + attr(fi) + '" alt="" />';
+      return '<span class="fx-mini fx-ico-svg">' + GLOBE_SVG + '</span>';
+    }
     return '<span class="fx-mini fx-ico-svg">' + GRID_SVG + '</span>';
+  }
+  // 已知站点（主屏 AI 外链）在标签胶囊与面板里显示自家图标，其余预览页用地球图标
+  function fxFrameIcon(url) {
+    for (var k in FX_HOME_APPS) {
+      if (FX_HOME_APPS.hasOwnProperty(k) && FX_HOME_APPS[k].url === url) return FX_HOME_APPS[k].icon;
+    }
+    return '';
   }
 
   // 懒挂 iframe：首次激活该页才真正请求
@@ -810,6 +827,12 @@
   function fxOpenTool(url, title) {
     var scr = fxScrEl(); if (!scr) return;
     fxFrameTab(fxAbs(url), title || '网页');
+  }
+  // 主屏 AI 图标：打开内嵌 Safari 并切到该站点的预览标签（已有同址标签则直接复用）
+  function fxOpenApp(key, origin) {
+    var d = FX_HOME_APPS[key]; if (!d) return;
+    openScr('scr-fx', origin);
+    fxOpenTool(d.url, d.title);
   }
 
   function fxBoot() {
@@ -4778,6 +4801,7 @@
     if ((b = e.target.closest('[data-qr]'))) { showQr(b.getAttribute('data-qr')); return; }
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
+    if ((b = e.target.closest('[data-fxapp]'))) { fxOpenApp(b.getAttribute('data-fxapp'), b); return; }
     if ((b = e.target.closest('[data-act]'))) {
       if (b.getAttribute('data-act') === 'doc') { fp = []; fSearch = ''; renderFiles(); }
       openScr('scr-' + b.getAttribute('data-act'), b);

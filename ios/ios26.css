@@ -1801,3 +1801,8 @@
   .scr.sudoku .sd-acts { margin-top: 5px; gap: 6px; }
   .scr.sudoku .g-btn { min-height: 42px; font-size: 14px; }
 }
+
+/* 矮屏（如 375×667 / 320×568）：主屏行距略收紧，新增 AI 图标后的第五排少滚动就能看到 */
+@media (max-height: 700px) {
+  .home .grid { gap: 18px 10px; }
+}
