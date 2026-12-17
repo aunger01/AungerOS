@@ -21,8 +21,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="stylesheet" href="ios/ios.css?v=20261214-1" />
-<link rel="stylesheet" href="ios/ios26.css?v=20261217-04" />
+<link rel="stylesheet" href="ios/ios.css?v=20261217-1" />
+<link rel="stylesheet" href="ios/ios26.css?v=20261217-05" />
 <script>
   // 设备路由：桌面访问时回到 macOS 版（加 ?ios=1 可强制留在手机版）
   (function () {
@@ -35,14 +35,8 @@
 </head>
 <body class="is-locked">
 
-<!-- ===================== 状态栏 ===================== -->
-<div class="status" aria-hidden="true">
-  <b id="ios-clock">--:--</b>
-  <span class="sig">
-    <svg viewBox="0 0 16 12" width="15" height="11"><path d="M8 10.8a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z" fill="#fff"></path><path d="M5.3 8.3a3.9 3.9 0 0 1 5.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M3 6a7.2 7.2 0 0 1 10 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M0.8 3.7a10.4 10.4 0 0 1 14.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
-    <svg viewBox="0 0 25 12" width="23" height="11"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" opacity="0.5" fill="none"></rect><rect x="2" y="2" width="15" height="8" rx="1.8" fill="#fff"></rect><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#fff" opacity="0.5"></path></svg>
-  </span>
-</div>
+<!-- 状态栏：已去掉页内仿 iOS 状态栏（时间/Wi-Fi/电池）——真机上与系统状态栏重复；
+     顶部留白改用 env(safe-area-inset-top)，全面屏/刘海屏下内容仍不会钻到系统状态栏底下 -->
 
 <!-- ===================== 锁屏 ===================== -->
 <div class="lockscreen" id="lockscreen" data-screen-label="锁屏">
@@ -141,18 +135,17 @@
 <script src="os/content.js?v=20261210-3"></script>
 <script src="os/collections.js?v=20261211-4"></script>
 <script src="os/cases.js?v=20261210-3"></script>
-<script src="ios/apps.js?v=20261217-03"></script>
+<script src="ios/apps.js?v=20261217-04"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
 <script>
-  // 时钟（状态栏 + 锁屏）
+  // 时钟（锁屏；页内状态栏已去掉）
   (function () {
     function p(n) { return (n < 10 ? '0' : '') + n; }
     function tick() {
       var d = new Date();
       var wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
       var t = p(d.getHours()) + ':' + p(d.getMinutes());
-      document.getElementById('ios-clock').textContent = t;
       var lt = document.getElementById('lock-time');
       var ld = document.getElementById('lock-date');
       if (lt) lt.textContent = t;

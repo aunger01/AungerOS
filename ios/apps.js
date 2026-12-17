@@ -4943,11 +4943,7 @@
   initStickerDrag();
 
   var stack = [];
-  var status = document.querySelector('.status');
-  function syncStatus() {
-    var top = stack[stack.length - 1];
-    status.classList.toggle('ink', !!top && !top.classList.contains('term') && !top.classList.contains('ct-glass'));
-  }
+  // 页内仿状态栏已去掉（与真机系统状态栏重复），不再需要按屏切换状态栏配色
   function clearAnimTimer(el) {
     if (el._iosAnimTimer) {
       clearTimeout(el._iosAnimTimer);
@@ -5004,7 +5000,6 @@
       el.classList.remove('under');
     }
     stack.push(el);
-    syncStatus();
   }
   function back() {
     var el = stack.pop();
@@ -5024,7 +5019,6 @@
     }
     var top = stack[stack.length - 1];
     if (top) { top.classList.remove('under'); top.classList.add('open'); }
-    syncStatus();
   }
   function goHome() { while (stack.length) back(); }
 

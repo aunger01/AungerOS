@@ -33,28 +33,9 @@ input, textarea, [contenteditable="true"] {
   -webkit-user-select: text;
 }
 
-/* ---------- 状态栏 ---------- */
-.status {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: calc(46px + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 26px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  z-index: 900;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.status .sig { display: flex; align-items: center; gap: 7px; }
-.status.dark { color: #fff; }
-.status.ink { color: #1c1c1e; }
-.status.ink svg [stroke="#fff"] { stroke: #1c1c1e; }
-.status.ink svg [fill="#fff"] { fill: #1c1c1e; }
+/* ---------- 状态栏 ----------
+   已去掉页内仿 iOS 状态栏（时间/Wi-Fi/电池）：真机上与系统状态栏重复显示。
+   顶部不再预留 46px 条，各屏顶部间距直接按 env(safe-area-inset-top) + 小留白计算。 */
 
 /* ---------- 锁屏 ---------- */
 .lockscreen {
@@ -97,7 +78,7 @@ input, textarea, [contenteditable="true"] {
 .home {
   position: fixed;
   inset: 0;
-  padding: calc(64px + env(safe-area-inset-top)) 24px 130px;
+  padding: calc(20px + env(safe-area-inset-top)) 24px 130px;
   overflow: auto;
   z-index: 10;
 }
@@ -143,7 +124,7 @@ body.is-locked .ios-sticker {
 .ios-sticker.dragging { cursor: grabbing; z-index: 6000; }
 .ios-danmaku {
   position: absolute;
-  top: calc(44px + env(safe-area-inset-top));
+  top: calc(8px + env(safe-area-inset-top));
   left: 0;
   right: 0;
   height: 118px;
@@ -227,7 +208,7 @@ body.is-locked .ios-sticker {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: calc(50px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: color-mix(in srgb, var(--i-bg) 88%, #fff);
   border-bottom: 1px solid var(--i-line);
 }

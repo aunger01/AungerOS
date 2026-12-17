@@ -6,7 +6,7 @@
 /* ---------- 通用浮动控件 ---------- */
 .fl-float {
   position: absolute;
-  top: calc(54px + env(safe-area-inset-top));
+  top: calc(12px + env(safe-area-inset-top));
   width: 44px; height: 44px;
   border-radius: 50%;
   background: rgba(120, 120, 128, 0.13);
@@ -28,7 +28,7 @@
 .fl-float.rgt[data-fhome] {
   width: auto;
   height: 36px;
-  top: calc(58px + env(safe-area-inset-top));
+  top: calc(16px + env(safe-area-inset-top));
   padding: 0 14px;
   border-radius: 999px;
   font-size: 13.5px;
@@ -90,7 +90,7 @@
 
 /* ---------- 文件 App（文档） ---------- */
 .scr.files { background: #fbfbfd; }
-.scr.files .scr-body { padding: calc(118px + env(safe-area-inset-top)) 0 150px; }
+.scr.files .scr-body { padding: calc(76px + env(safe-area-inset-top)) 0 150px; }
 /* 访达页标题（收藏 / 教程视频 / 教程文档）：原 33px + 800 在玻璃浮层里过于厚重，
    收到 28px + 700，仍是 iOS 大标题的层级，但不再压过列表本身。 */
 .fl-title { font-size: 28px; font-weight: 700; padding: 0 22px 13px; letter-spacing: 0.005em; }
@@ -184,14 +184,14 @@
 .scr.cts { background: #fbfbfd; }
 .cts-title {
   position: absolute;
-  top: calc(64px + env(safe-area-inset-top));
+  top: calc(22px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   font-size: 17.5px;
   font-weight: 700;
   z-index: 49;
 }
-.scr.cts .scr-body { padding: calc(124px + env(safe-area-inset-top)) 0 150px; }
+.scr.cts .scr-body { padding: calc(82px + env(safe-area-inset-top)) 0 150px; }
 .me-row { display: flex; align-items: center; gap: 15px; padding: 6px 22px 20px; }
 .me-row img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; flex: none; }
 .me-row .nm { font-size: 18px; font-weight: 700; display: block; }
@@ -248,7 +248,7 @@
 .cg-body {
   flex: 1;
   overflow: auto;
-  padding: calc(118px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+  padding: calc(76px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -287,7 +287,7 @@
   padding: 0;
 }
 .cg-acts img { width: 22px; height: 22px; filter: invert(1); opacity: 0.95; }
-.cg-body.is-calling { justify-content: center; padding-top: calc(70px + env(safe-area-inset-top)); }
+.cg-body.is-calling { justify-content: center; padding-top: calc(24px + env(safe-area-inset-top)); }
 .cg-call {
   width: 100%;
   display: flex;
