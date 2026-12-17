@@ -5448,7 +5448,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-19';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261217-20';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5491,35 +5491,263 @@
     { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' }
   ];
   var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
-  function appsRead() {
+  var APP_BY = {};
+  APP_MANIFEST.forEach(function (a) { APP_BY[a.k] = a; });
+  var APPS_HOME_N = 17;   // 全序前 17 位在主屏、后 4 位在 Dock；跨区拖拽 = 交换位置，两边数量恒定不溢出
+
+  /* 存档 xz.settings.ios.v1.apps：
+     新格式 {v:2, order:[21 个 key 的全序], hidden:[隐藏 key]}；
+     兼容老格式（数组 = 可见 key 列表，按默认顺序）与 null/损坏（全显 + 默认序）。 */
+  function appsDefaultState() { return { order: APP_KEYS.slice(), hidden: [] }; }
+  function appsReadState() {
     var raw;
     try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
-    if (!Array.isArray(raw)) return APP_KEYS.slice();   // 未存/损坏 = 全显
-    return APP_KEYS.filter(function (k) { return raw.indexOf(k) > -1; });   // 按固定顺序、剔除无效 key
+    if (Array.isArray(raw)) {
+      return {
+        order: APP_KEYS.slice(),
+        hidden: APP_KEYS.filter(function (k) { return k !== 'settings' && raw.indexOf(k) < 0; })
+      };
+    }
+    if (raw && Array.isArray(raw.order)) {
+      var order = raw.order.filter(function (k) { return APP_KEYS.indexOf(k) > -1; });   // order 必须含全部 21 个 key（含 settings），只是 hidden 里永不出现 settings
+      order = order.filter(function (k, i) { return order.indexOf(k) === i; });
+      APP_KEYS.forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+      var hidden = Array.isArray(raw.hidden) ? raw.hidden.filter(function (k) { return k !== 'settings' && APP_KEYS.indexOf(k) > -1; }) : [];
+      return { order: order, hidden: hidden };
+    }
+    return appsDefaultState();
   }
-  function appsWrite(list) {
+  function appsWriteState(st) {
     try {
-      if (list === null) localStorage.removeItem(APPS_KEY);
-      else localStorage.setItem(APPS_KEY, JSON.stringify(list));
+      localStorage.setItem(APPS_KEY, JSON.stringify({
+        v: 2,
+        order: st.order.slice(),
+        hidden: st.hidden.filter(function (k) { return k !== 'settings'; })
+      }));
     } catch (e) {}
   }
-  function appsVisible(k) { return k === 'settings' || appsRead().indexOf(k) > -1; }
-  function appsApply() {
-    var visible = appsRead();
-    APP_MANIFEST.forEach(function (a) {
-      var sel = (a.g === 'dock' ? '.dockbar ' : '.home ') + '[data-' + a.attr + '="' + a.v + '"]';
-      var nodes = document.querySelectorAll(sel);
-      var show = a.lock || visible.indexOf(a.k) > -1;
-      for (var i = 0; i < nodes.length; i++) nodes[i].style.display = show ? '' : 'none';
+  function appsResetState() { try { localStorage.removeItem(APPS_KEY); } catch (e) {} }
+
+  // 图标节点工厂：首次 apply 前从 mobile.html 静态 DOM 抓一次完整资源路径（保住 `?v=` 版本戳）
+  function appsCaptureSources() {
+    [].slice.call(document.querySelectorAll('.home .app, .dockbar > button')).forEach(function (b) {
+      var k = appsKeyOf(b), a = APP_BY[k];
+      if (!a) return;
+      var im = b.querySelector('img');
+      if (im && !a.src) a.src = im.getAttribute('src') || a.i;
+      var lb = b.querySelector('.lb');
+      if (lb && lb.textContent) a.n = lb.textContent;
     });
-    // 关于页「主屏图标」计数跟随可见数（只数主屏，不含 Dock）
+  }
+  function appsHomeNode(a) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'app';
+    b.setAttribute('data-' + a.attr, a.v);
+    var im = document.createElement('img');
+    im.className = 'ic'; im.alt = ''; im.src = a.src || a.i;
+    var sp = document.createElement('span');
+    sp.className = 'lb'; sp.textContent = a.n;
+    b.appendChild(im); b.appendChild(sp);
+    return b;
+  }
+  function appsDockNode(a) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-' + a.attr, a.v);
+    var im = document.createElement('img');
+    im.alt = a.n; im.src = a.src || a.i;
+    b.appendChild(im);
+    return b;
+  }
+  // 按全序重建主屏与 Dock（前 17 主屏 / 后 4 Dock，hidden 不渲染），并同步设置页两组开关格与关于页计数。
+  // 点击仍走 document 级委托（按 data-* 属性），重建节点不影响分发。
+  function appsApply(st) {
+    st = st || appsReadState();
+    var grid = document.querySelector('.home .grid'), dock = document.querySelector('.dockbar');
+    if (!grid || !dock) return;
+    if (!grid.__rebuild) { appsCaptureSources(); grid.__rebuild = true; }
+    grid.textContent = '';
+    dock.textContent = '';
+    st.order.forEach(function (k, i) {
+      if (st.hidden.indexOf(k) > -1) return;
+      var a = APP_BY[k];
+      if (!a) return;
+      var node = i < APPS_HOME_N ? appsHomeNode(a) : appsDockNode(a);
+      if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
+      (i < APPS_HOME_N ? grid : dock).appendChild(node);
+    });
+    // 设置页两组开关格同步归组与顺序（跨区拖拽后「设置」会归到主屏组、被换下来的归到 Dock 组）
+    var gHome = document.querySelector('#scr-settings .se-apps-grid[data-appsgrp="home"]');
+    var gDock = document.querySelector('#scr-settings .se-apps-grid[data-appsgrp="dock"]');
+    if (gHome && gDock) {
+      st.order.forEach(function (k, i) {
+        var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
+        if (b) (i < APPS_HOME_N ? gHome : gDock).appendChild(b);
+      });
+    }
+    // 关于页「主屏图标」计数 = 主屏可见数（随隐藏与跨区拖拽变化）
     var iconsEl = document.querySelector('#scr-settings .se-about-icons');
     if (iconsEl) {
       var n = 0;
-      APP_MANIFEST.forEach(function (a) { if (a.g === 'grid' && (a.lock || visible.indexOf(a.k) > -1)) n++; });
+      for (var i = 0; i < APPS_HOME_N && i < st.order.length; i++) if (st.hidden.indexOf(st.order[i]) < 0) n++;
       iconsEl.textContent = n + ' 枚';
     }
   }
+  /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按进入编辑抖动，拖动换位；
+     同区（主屏内 / Dock 内）实时插入重排，跨区（主屏↔Dock）松手交换位置（数量保持 17+4）。
+     松手即写存档；点空白处退出编辑态。 ---------- */
+  var appsEditing = false, appsDrag = null, appsPress = null, appsSuppressClick = false;
+
+  function appsKeyOf(el) {
+    if (!el || !el.getAttribute) return '';
+    return el.getAttribute('data-act') || el.getAttribute('data-qr') || el.getAttribute('data-fxapp') || '';
+  }
+  function appsIconEl(t) {
+    return t && t.closest ? t.closest('.home .app, .dockbar > button') : null;
+  }
+  // 手指命中判定：按图标矩形包含判断（排除正在拖的源图标），比 elementFromPoint 更稳
+  function appsIconAt(x, y) {
+    var els = [].slice.call(document.querySelectorAll('.home .app, .dockbar > button'));
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].classList.contains('apps-src')) continue;
+      var r = els[i].getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return els[i];
+    }
+    return null;
+  }
+  function appsEditTip() {
+    var e = document.getElementById('appsEditTip');
+    if (!e) {
+      e = document.createElement('div');
+      e.id = 'appsEditTip'; e.className = 'apps-edit-tip';
+      e.textContent = '拖动图标调整位置 · 点空白处完成';
+      document.body.appendChild(e);
+    }
+    return e;
+  }
+  function appsEnterEdit() {
+    if (appsEditing) return;
+    appsEditing = true;
+    document.body.classList.add('apps-editing');
+    appsEditTip().classList.add('show');
+  }
+  function appsExitEdit() {
+    if (!appsEditing) return;
+    appsEditing = false;
+    document.body.classList.remove('apps-editing');
+    var tp = document.getElementById('appsEditTip');
+    if (tp) tp.classList.remove('show');
+  }
+  function appsClearDrop() {
+    [].slice.call(document.querySelectorAll('.apps-drop')).forEach(function (x) { x.classList.remove('apps-drop'); });
+  }
+  function appsStartDrag(el, x, y) {
+    if (appsDrag) return;
+    var k = appsKeyOf(el);
+    if (!k || !APP_BY[k]) return;
+    var r = el.getBoundingClientRect();
+    var ghost = el.cloneNode(true);
+    ghost.classList.add('apps-ghost');
+    ghost.classList.remove('apps-src', 'apps-drop');
+    ghost.removeAttribute('style');
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    ghost.style.left = r.left + 'px';
+    ghost.style.top = r.top + 'px';
+    document.body.appendChild(ghost);
+    appsDrag = { k: k, ghost: ghost, ox: x - r.left, oy: y - r.top, st: appsReadState(), changed: false, dropOver: null };
+    el.classList.add('apps-src');
+  }
+  function appsDragMove(x, y) {
+    var d = appsDrag;
+    if (!d) return;
+    d.ghost.style.transform = 'translate(' + (x - d.ox - parseFloat(d.ghost.style.left)) + 'px,' + (y - d.oy - parseFloat(d.ghost.style.top)) + 'px) scale(1.12)';
+    var over = appsIconAt(x, y);
+    var k2 = over && appsKeyOf(over);
+    if (!k2 || k2 === d.k) { appsClearDrop(); d.dropOver = null; return; }
+    var di = d.st.order.indexOf(d.k), ti = d.st.order.indexOf(k2);
+    if (di < 0 || ti < 0) return;
+    if ((di < APPS_HOME_N) === (ti < APPS_HOME_N)) {
+      // 同区：实时插入重排（把拖动的 key 挪到目标位置）
+      appsClearDrop(); d.dropOver = null;
+      d.st.order.splice(di, 1);
+      d.st.order.splice(ti, 0, d.k);
+      d.changed = true;
+      appsApply(d.st);
+    } else {
+      // 跨区：不高亮实时换，只标记目标格，松手时交换位置
+      if (d.dropOver !== over) { appsClearDrop(); over.classList.add('apps-drop'); d.dropOver = over; }
+    }
+  }
+  function appsEndDrag(x, y) {
+    var d = appsDrag;
+    if (!d) return;
+    appsDrag = null;
+    appsClearDrop();
+    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    if (x != null && y != null) {
+      var over = appsIconAt(x, y);
+      var k2 = over && appsKeyOf(over);
+      if (k2 && k2 !== d.k) {
+        var di = d.st.order.indexOf(d.k), ti = d.st.order.indexOf(k2);
+        if (di > -1 && ti > -1 && ((di < APPS_HOME_N) !== (ti < APPS_HOME_N))) {
+          var tmp = d.st.order[di]; d.st.order[di] = d.st.order[ti]; d.st.order[ti] = tmp;
+          d.changed = true;
+        }
+      }
+    }
+    if (d.changed) appsWriteState(d.st);
+    appsApply();
+  }
+  function appsBindDnD() {
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var el = appsIconEl(e.target);
+      if (!el) return;
+      if (appsEditing) { e.preventDefault(); appsStartDrag(el, e.clientX, e.clientY); return; }
+      if (appsPress) { clearTimeout(appsPress.timer); appsPress = null; }
+      appsPress = {
+        el: el, x: e.clientX, y: e.clientY,
+        timer: setTimeout(function () {
+          var p = appsPress; appsPress = null;
+          if (!p) return;
+          appsEnterEdit();
+          appsSuppressClick = true;   // 长按抬手后的 click 不再打开 App
+          appsStartDrag(p.el, p.x, p.y);
+        }, 450)
+      };
+    }, { passive: false });
+    document.addEventListener('pointermove', function (e) {
+      if (appsDrag) { e.preventDefault(); appsDragMove(e.clientX, e.clientY); return; }
+      if (appsPress) {
+        var dx = e.clientX - appsPress.x, dy = e.clientY - appsPress.y;
+        if (dx * dx + dy * dy > 100) { clearTimeout(appsPress.timer); appsPress = null; }
+      }
+    }, { passive: false });
+    document.addEventListener('pointerup', function (e) {
+      if (appsDrag) { appsEndDrag(e.clientX, e.clientY); appsSuppressClick = true; setTimeout(function () { appsSuppressClick = false; }, 400); return; }
+      if (appsPress) { clearTimeout(appsPress.timer); appsPress = null; }
+    }, true);
+    document.addEventListener('pointercancel', function () {
+      if (appsPress) { clearTimeout(appsPress.timer); appsPress = null; }
+      if (appsDrag) appsEndDrag(null, null);
+    }, true);
+    document.addEventListener('contextmenu', function (e) {
+      if (appsEditing || appsIconEl(e.target)) e.preventDefault();
+    });
+    document.addEventListener('dragstart', function (e) {
+      if (appsEditing || appsIconEl(e.target)) e.preventDefault();
+    });
+    // 编辑态：点图标不打开 App、点空白退出编辑；长按/拖拽抬手后的那次 click 也拦掉
+    document.addEventListener('click', function (e) {
+      if (appsSuppressClick) { appsSuppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+      if (!appsEditing) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!appsIconEl(e.target)) appsExitEdit();
+    }, true);
+  }
+
   // 供仿 Safari 读取：打开时是否只给一张空白新标签页
   function stFxBlank() { return !!stRead().fxBlank; }
   function stWallName(id) {
@@ -5699,7 +5927,7 @@
             '<span class="se-apps-num" data-appsnum>21 / 21</span>' +
           '</div>' +
           '<p class="se-wx-hint">主屏</p>' +
-          '<div class="se-apps-grid">' + APP_MANIFEST.filter(function (a) { return a.g === 'grid'; }).map(function (a) {
+          '<div class="se-apps-grid" data-appsgrp="home">' + APP_MANIFEST.filter(function (a) { return a.g === 'grid'; }).map(function (a) {
             return '<button type="button" class="se-app" data-seapp="' + a.k + '" aria-pressed="true">' +
               '<span class="se-app-ic"><img src="' + a.i + '" alt="" /></span>' +
               '<span class="se-app-n">' + a.n + '</span>' +
@@ -5707,7 +5935,7 @@
             '</button>';
           }).join('') + '</div>' +
           '<p class="se-wx-hint">Dock</p>' +
-          '<div class="se-apps-grid">' + APP_MANIFEST.filter(function (a) { return a.g === 'dock'; }).map(function (a) {
+          '<div class="se-apps-grid" data-appsgrp="dock">' + APP_MANIFEST.filter(function (a) { return a.g === 'dock'; }).map(function (a) {
             return '<button type="button" class="se-app" data-seapp="' + a.k + '" aria-pressed="true">' +
               '<span class="se-app-ic"><img src="' + a.i + '" alt="" /></span>' +
               '<span class="se-app-n">' + a.n + '</span>' +
@@ -5767,15 +5995,15 @@
     });
     var cur = el.querySelector('[data-wxcurrent]');
     if (cur) cur.textContent = '当前城市：' + wxCfg.city.name + (wxCfg.city.id === 'loc' ? '（定位）' : '');
-    var visApps = appsRead();
+    var appSt = appsReadState();
     [].slice.call(el.querySelectorAll('[data-seapp]')).forEach(function (b) {
       var k = b.getAttribute('data-seapp');
-      var on = k === 'settings' || visApps.indexOf(k) > -1;
+      var on = k === 'settings' || appSt.hidden.indexOf(k) < 0;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var an = el.querySelector('[data-appsnum]');
-    if (an) an.textContent = visApps.filter(function (k) { return APP_KEYS.indexOf(k) > -1; }).length + ' / ' + APP_KEYS.length;
+    if (an) an.textContent = (APP_KEYS.length - appSt.hidden.length) + ' / ' + APP_KEYS.length;
   }
 
   function initSettings() {
@@ -5876,29 +6104,24 @@
       if ((b = e.target.closest('[data-seapp]'))) {
         var ak = b.getAttribute('data-seapp');
         if (ak === 'settings') { toast('「设置」固定显示，不能隐藏'); return; }
-        var list = appsRead(), at = list.indexOf(ak), turningOn = at < 0;
-        if (turningOn) {
-          // 按固定顺序重建，保证主屏/Dock 图标顺序稳定
-          list = APP_KEYS.filter(function (k) { return k === ak || list.indexOf(k) > -1; });
-        } else {
-          list.splice(at, 1);
-        }
-        appsWrite(list.length === APP_KEYS.length ? null : list);
-        appsApply(); stUI();
+        var ast = appsReadState(), ah = ast.hidden.indexOf(ak);
+        var turningOn = ah > -1;
+        if (turningOn) ast.hidden.splice(ah, 1); else ast.hidden.push(ak);
+        appsWriteState(ast); appsApply(); stUI();
         var nm = '';
         APP_MANIFEST.forEach(function (a) { if (a.k === ak) nm = a.n; });
         toast((turningOn ? '已显示「' : '已隐藏「') + nm + '」');
         return;
       }
       if (e.target.closest('[data-appsall]')) {
-        appsWrite(null); appsApply(); stUI(); toast('已显示全部图标'); return;
+        var ast2 = appsReadState(); ast2.hidden = []; appsWriteState(ast2); appsApply(); stUI(); toast('已显示全部图标'); return;
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
         stWrite({ wall: 'aurora', fxBlank: false });
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
-        appsWrite(null);   // 主屏/Dock 图标全部恢复显示
+        appsResetState();   // 主屏/Dock 图标恢复默认顺序并全部显示
         appsApply();
         window.dispatchEvent(new CustomEvent('xzwxchange'));
         if (before.fxBlank) fxResetPending = true;
@@ -6146,7 +6369,8 @@
   initNotes();
   initClock();
   initSettings();
-  appsApply();   // 主屏图标显隐：按存档隐藏关掉的图标（同步脚本，早于解锁，首帧不闪）
+  appsBindDnD();
+  appsApply();   // 主屏图标显隐 + 顺序：按存档重建主屏/Dock 图标（同步脚本，早于解锁，首帧不闪）
   wxBoot();   // 锁屏天气：首屏即拉取，不依赖进入设置
 
   function startDanmaku() {

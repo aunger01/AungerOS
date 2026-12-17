@@ -2435,3 +2435,53 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
   .app img.ic { width: 56px; height: 56px; }
   .app .lb { font-size: 11px; }
 }
+
+/* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按抖动 → 拖动换位，点空白退出 ---------- */
+.home .app, .dockbar > button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+@keyframes appsJiggle {
+  0% { transform: rotate(-1.8deg); }
+  50% { transform: rotate(1.8deg); }
+  100% { transform: rotate(-1.8deg); }
+}
+body.apps-editing { touch-action: none; overscroll-behavior: none; }
+body.apps-editing .home .app,
+body.apps-editing .dockbar > button {
+  animation: appsJiggle 0.28s infinite ease-in-out;
+}
+body.apps-editing .home .app:nth-child(even),
+body.apps-editing .dockbar > button:nth-child(even) {
+  animation-delay: 0.14s;
+  animation-direction: reverse;
+}
+body.apps-editing .home .app.apps-src,
+body.apps-editing .dockbar > button.apps-src { opacity: 0.26; animation-play-state: paused; pointer-events: none; }
+body.apps-editing .home .app.apps-drop,
+body.apps-editing .dockbar > button.apps-drop {
+  transform: scale(1.16);
+  animation: none;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.85));
+}
+.apps-ghost {
+  position: fixed; z-index: 999; margin: 0;
+  pointer-events: none;
+  animation: none !important;
+  transition: none !important;
+  will-change: transform;
+  opacity: 0.95;
+  filter: drop-shadow(0 14px 22px rgba(10, 5, 40, 0.45));
+  transform-origin: 50% 50%;
+}
+.apps-ghost .lb { opacity: 0.95; }
+.apps-edit-tip {
+  position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top));
+  transform: translateX(-50%) translateY(-18px);
+  padding: 8px 16px; border-radius: 999px;
+  background: rgba(20, 20, 28, 0.78); color: #fff;
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; pointer-events: none; z-index: 40;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+.apps-edit-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
