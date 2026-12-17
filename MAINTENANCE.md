@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-09`、`ios/apps.js?v=20261217-09`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-10`、`ios/apps.js?v=20261217-10`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -508,7 +508,7 @@ var APPS = {
 对齐桌面 `os/notes.js` 的功能点（5 色、首行作标题、自动保存），形态按触控改为 **iOS 备忘录**：列表 + 全屏编辑（不照搬桌面的浮窗多开/拖拽缩放）。全部在 `ios/apps.js` 便签段 + `ios26.css` 的 `.scr.notes` 段，主屏入口 `data-act="notes"`（`os/icons/stickies.svg?v=20261217-1`）。
 
 - **数据**：`localStorage['xz.notes.ios.v1']` = 数组 `{ id, text, color, pinned, updated }`；`color` ∈ `yellow/pink/mint/sky/lilac`（非法值回落 `yellow`），坏数据/非数组按空处理（`load()` try/catch 自愈）。与桌面 `xz.stickies.v2` 完全隔离，互不同步。
-- **列表视图** `.nt-listview`：标题「便签」+ 右上「共 N 条」；空状态为图标 +「还没有便签 / 点右下角 ＋，写下第一条」。每行 `.nt-row` = 色点 + 首行非空文字作标题（全空显示「新便签」）+ 其余非空行拼成一行作预览（没有则「暂无其他文本」）+ 右侧时间（今天 `HH:MM`／`昨天`／同年 `M月D日`／跨年 `Y/M/D`）+ 置顶小钉。排序：**置顶在前，其余按 `updated` 倒序**。右下 `.nt-fab` 54px 蓝圆 ＋。
+- **列表视图** `.nt-listview`：右上角小字「共 N 条」；正文不放 28px 大标题（顶部导航栏已居中「便签」，2026-12-17 与设置页统一删去 `h1.nt-title`，`.nt-head` 改为 `justify-content: flex-end`、`padding: 8px 8px 6px`、`min-height: 22px`，无便签时条数为空也不塌）；空状态为图标 +「还没有便签 / 点右下角 ＋，写下第一条」。每行 `.nt-row` = 色点 + 首行非空文字作标题（全空显示「新便签」）+ 其余非空行拼成一行作预览（没有则「暂无其他文本」）+ 右侧时间（今天 `HH:MM`／`昨天`／同年 `M月D日`／跨年 `Y/M/D`）+ 置顶小钉。排序：**置顶在前，其余按 `updated` 倒序**。右下 `.nt-fab` 54px 蓝圆 ＋。
 - **编辑视图** `.nt-editview`：顶栏「‹ 便签」返回 + 置顶 / 颜色 / 删除三枚 42px 圆钮；点色钮展开 `.nt-palette` 五色圆点（打字或聚焦 textarea 自动收起）；`.nt-paper` 粉彩渐变纸上是 17px 的 `textarea.nt-ta`（≤350px 收 16px）；底部「编辑于 YYYY年M月D日 HH:MM」随输入实时刷新。
 - **保存**：输入 160ms 防抖 `save()`；返回列表、置顶、换色、删除、`pagehide`、页面切后台（`visibilitychange`）都会立即 `flush()`，不丢字。**空白新便签返回自动丢弃**（同 iOS 备忘录）；删除先弹 `.nt-confirm` 二次确认（取消 / 删除，点遮罩空白也取消）。
 - **与导航栈的关系**：列表 ↔ 编辑只是同一屏内两个 section 的 `hidden` 切换，进编辑不压栈；`initNotes()` 用 `MutationObserver` 盯 `#scr-notes` 的 `class`：`.open` 出现时 `renderList()` 刷新列表时间；`.open` 消失（左上返回 / 主屏手势 / `goHome()`）时若在编辑态自动 `closeEditor()`。用 `el.__ntInited` 防重入。事件不走 body 委托，整套绑在 `initNotes()` 内（列表 `.nt-list` 与确认卡 `.nt-confirm` 用委托）。
@@ -535,7 +535,7 @@ var APPS = {
 - **Safari 浏览器「关闭默认站点」** `.se-tg[data-setg]`：iOS 开关（51×31，`.on` 绿），读写 `xz.settings.ios.v1.fxBlank`，切换后 `fxResetPending = true`，**下次打开 Safari 生效**（见 §8 仿 Safari 的 `fxReset()`）；toast 明确写「已开启/已关闭，下次打开 Safari 生效」。
 - **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 9 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
 - **Safari 顶栏配色**：`.scr.safari` 旧样式（`ios.css` 的「Safari（上线效果）」段）曾把顶栏写死暖米色 `rgba(248,244,235,.94)`、屏底 `#efeae0`，和通用 `.nav` 的冷调玻璃 `color-mix(in srgb, var(--i-bg) 88%, #fff)`（设置、便签等所有屏都用它）明显不一致，实拍偏黄。2026-12-17 删掉这两条覆盖：`.scr.safari` 只保留 `background: var(--i-bg)`，顶栏回归通用 `.nav`；底部 `.fx-bar` 本来就是冷调 `rgba(250,248,252,.9)`＋毛玻璃，不动。以后给 Safari 加样式别再单写顶栏底色。
-- **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
+- **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；同日**便签**列表页照此删去 `h1.nt-title`（28px，窄屏 25px），只留右上角「共 N 条」，两屏规则一致；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
 - **验收**（CDP 真实触控）：393×852 点主屏「设置」进屏；点「晨曦」→ `html[data-ios-wall]=dawn`、`body` 与预览 `backgroundImage` 变径向渐变、toast、落盘；刷新后锁屏即晨曦；`DOM.setFileInputFiles` 给隐藏 `.se-file` 依次塞 46KB JPEG（原样保留 toast「已设为壁纸（45 KB）」）、4KB PNG（压缩 4→3 KB）与 5MB 噪点 PNG（压缩 5014→852 KB 并设为壁纸）；回主屏与刷新后锁屏都是自选照片（IndexedDB 续上）；移除后回落星夜、IndexedDB 键为 `null`、列表与高亮同步；开关开 → 进 Safari 计数 1、仅 `blank1` 起始页（4 个收藏可点，点 IP 检测变 2 个标签）；关 → 再进恢复 4 个固定标签并激活 `site`；恢复默认清空 `fxBlank` 并回星夜；375×667 与 320×568 主屏 17 枚全露出、设置页无横向溢出、预览文字与胶囊间距 ≥16px；全部 17 个入口冒烟无回归。截图 `_st_*.png`（未入库）。
 - **坑**：① **百分比 `padding`（含 `padding-top`）按容器宽度算**，不是高度——预览卡顶部内边距写成 `padding-top: 16%` 在 320 宽下只有 21px，会把日期顶到「锁屏」胶囊下面；已改成固定 `44px` / `46px`。② 套用样式时别用 `st-` 前缀（桌面便签已占），统一 `se-`；`data-*` 也用 `data-sewall/sew/secus/setg`。③ 相册选图后要**同时更新** `.se-wthumb[data-sew="custom"]` 的背景图、`.has` 类、`.se-cus` 的 `hidden` 与照片大小文案——全在 `stUI()` 里一处刷新，别分散写。④ 自选照片只在本机 IndexedDB，换设备/清站点数据即回默认，属预期。
 

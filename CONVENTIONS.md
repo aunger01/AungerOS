@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-09`、`ios/apps.js?v=20261217-09`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-10`、`ios/apps.js?v=20261217-10`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -129,7 +129,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 整个手机版是一个 IIFE，内部顺序固定：
 
-1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（6 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞）、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261217-10`）、`ST_GH_SVG` / `ST_PHOTO_SVG`。
+1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（6 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞）、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261217-11`）、`ST_GH_SVG` / `ST_PHOTO_SVG`。
 2. **模板函数**：每个屏一个 `xxxScr()`，返回一整段 HTML 字符串，根元素统一 `<div class="scr" id="scr-xxx">`，头部用 `nav('主屏', '标题')` 生成返回栏：
    - `videosScr()` → `#scr-videos`（教程视频，**懒渲染**：初装只留空壳，首次 `openScr` 时才拼 `videosScr()`，避免首屏预取 35 张封面）
    - `filesScr()` + `renderFiles()`/`renderResults()` → `#scr-doc`（文件 App，`fp` 数组是当前路径，`fSearch` 是搜索词；底部 tab `收藏/视频/文档`）

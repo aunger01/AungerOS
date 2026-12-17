@@ -1826,8 +1826,8 @@
 }
 /* ---------- 列表视图 ---------- */
 .scr.notes .nt-listview { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
-.scr.notes .nt-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; padding: 2px 6px 10px; }
-.scr.notes .nt-title { margin: 0; font-size: 28px; font-weight: 800; color: #1f2633; letter-spacing: 0.01em; line-height: 1.2; }
+/* 列表页不放正文大标题（导航栏已有「便签」）：头部只剩右上角小字「共 N 条」，右对齐、保留最小高度以免无便签时塌掉 */
+.scr.notes .nt-head { flex: none; display: flex; align-items: baseline; justify-content: flex-end; padding: 8px 8px 6px; min-height: 22px; }
 .scr.notes .nt-count { font-size: 12.5px; font-weight: 600; color: #8a93a5; letter-spacing: 0.2px; white-space: nowrap; }
 .scr.notes .nt-list {
   flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
@@ -1954,7 +1954,6 @@
 .scr.notes .nt-cdel:active { background: linear-gradient(180deg, #d66868, #b94242); }
 /* 窄屏（≤350px）收一档 */
 @media (max-width: 350px) {
-  .scr.notes .nt-title { font-size: 25px; }
   .scr.notes .nt-rtitle { font-size: 14.5px; }
   .scr.notes .nt-rprev { font-size: 12.5px; }
   .scr.notes .nt-eact { width: 40px; height: 40px; }
