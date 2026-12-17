@@ -155,7 +155,7 @@
               '<button type="button" class="s-tg" role="switch" aria-label="程序坞自动隐藏" data-k="dockAuto"></button>' +
             '</div>' +
             '<div class="s-sub s-sub-dock"><span>程序坞图标</span><span class="s-dk-num">' + dk.default.length + ' / ' + dk.max + '</span></div>' +
-            '<p class="s-dk-tip">点选要在程序坞里显示的图标。默认显示现有的 10 个，可关掉换成小工具等；启动台是固定入口不能关闭；图标越多会自动缩小（每多 1 个缩 4px，最小 40px），最多 ' + dk.max + ' 个。</p>' +
+            '<p class="s-dk-tip">点选要在程序坞里显示的图标。默认显示现有的 ' + dk.default.length + ' 个，可关掉换成小工具等；启动台是固定入口不能关闭；图标越多会自动缩小（每多 1 个缩 4px，最小 40px），最多 ' + dk.max + ' 个。</p>' +
             dockHtml() +
           '</section>' +
           '<section class="s-pane" data-pane="widgets">' +

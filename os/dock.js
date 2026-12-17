@@ -1,11 +1,11 @@
 // Aunger OS · 程序坞（Dock）：按系统设置动态渲染图标 + 随数量自动缩放
-// 设置存 localStorage['xz.settings.v1'].dock（显示的图标 id 数组）；没存过则用默认 10 个（与老版静态 Dock 一致）。
+// 设置存 localStorage['xz.settings.v1'].dock（显示的图标 id 数组）；没存过则用默认 9 个（原 10 个，2026-12-17 下架 MonkeyCode）。
 // 由 desktop.html 同步引入（锁屏遮罩之下，无闪烁）；系统设置保存后派发 xz-settings 事件，这里重绘。
 (function () {
   if (window.XZDock) return;
 
   var KEY = 'xz.settings.v1';
-  var V = '20261216-13';
+  var V = '20261217-01';
   var MAX = 16;    // 程序坞最多放几个图标（含固定的启动台）
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
@@ -36,12 +36,11 @@
     // kind:'safari' —— 不在系统新标签打开，而是交给内嵌 Safari（XZApps.openUrl）在窗口里开标签，可无感对话
     { id: 'doubao', name: '豆包', tip: '豆包', group: 'link', icon: 'os/icons/doubao.png?v=' + V, kind: 'safari', url: 'https://www.doubao.com/' },
     { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索', group: 'link', icon: 'os/icons/yuanbao.png?v=' + V, kind: 'safari', url: 'https://so.qq.com/' },
-    { id: 'monkeycode', name: 'MonkeyCode', tip: 'MonkeyCode', group: 'link', icon: 'os/icons/monkeycode.png?v=' + V, kind: 'safari', url: 'https://monkeycode-ai.com/console/tasks' },
     { id: 'qrsph', name: '视频号', tip: '视频号 · 扫码', group: 'link', icon: 'os/icons/shipinhao.png?v=' + V, kind: 'app' },
     { id: 'qrwx', name: '公众号', tip: '公众号 · 扫码关注', group: 'link', icon: 'os/icons/wechat.png?v=' + V, kind: 'app' }
   ];
 
-  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao', 'monkeycode', 'qrsph', 'qrwx'];
+  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao', 'qrsph', 'qrwx'];
 
   var byId = {};
   ITEMS.forEach(function (it) { byId[it.id] = it; });
@@ -66,7 +65,7 @@
     var it = byId[id];
     if (!it) return;
     if (it.kind === 'href') { window.open(it.href, '_blank', 'noopener'); return; }
-    // 豆包 / 元宝搜索：在 Safari 内嵌窗口里开标签（可无感对话），而不是系统新标签
+    // 豆包 / 元宝搜索：在 Safari 内嵌窗口里开标签（可无感对话），而不是系统新标签（MonkeyCode 因免费版不再支持新任务已下架）
     if (it.kind === 'safari') {
       if (window.XZApps && typeof window.XZApps.openUrl === 'function') window.XZApps.openUrl(it.url, it.name);
       return;

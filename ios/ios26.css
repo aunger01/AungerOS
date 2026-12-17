@@ -2183,9 +2183,3 @@
   .scr.clock .ck-ti-presets { gap: 6px; }
 }
 
-/* ---------- 主屏：17 枚图标五排，矮窄屏（如 320×568）收小一档，保证末排「时钟」不被 Dock 遮 ---------- */
-@media (max-width: 350px) and (max-height: 640px) {
-  .home .grid { gap: 14px 8px; }
-  .app img.ic { width: 56px; height: 56px; }
-  .app .lb { font-size: 11px; }
-}

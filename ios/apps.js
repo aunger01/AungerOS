@@ -467,8 +467,7 @@
   // 主屏 AI 外链（同桌面启动台三项）：点主屏图标 → 在内嵌 Safari 开预览标签（同址复用已有标签）
   var FX_HOME_APPS = {
     doubao:     { url: 'https://www.doubao.com/', title: '豆包', icon: 'os/icons/doubao.png' },
-    yuanbao:    { url: 'https://so.qq.com/', title: '元宝搜索', icon: 'os/icons/yuanbao.png' },
-    monkeycode: { url: 'https://monkeycode-ai.com/console/tasks', title: 'MonkeyCode', icon: 'os/icons/monkeycode.png' }
+    yuanbao:    { url: 'https://so.qq.com/', title: '元宝搜索', icon: 'os/icons/yuanbao.png' }
   };
   var fxTabs = [];        // 标签对象数组，顺序即面板顺序
   var fxActive = '';      // 当前标签 key
