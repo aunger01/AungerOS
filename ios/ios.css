@@ -12,6 +12,10 @@
   --i-card: #ffffff;
   --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, system-ui, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  /* 主屏 / 锁屏壁纸：默认「星夜」渐变；实际值由设置（apps.js）切 html[data-ios-wall] 与内联 --ios-wall 覆盖，
+     6 款渐变与蒙层规则在 ios26.css 顶部。--ios-scrim 是铺在壁纸上的可读性蒙层。 */
+  --ios-wall: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
+  --ios-scrim: linear-gradient(180deg, rgba(8, 10, 24, 0.1) 0%, rgba(8, 10, 24, 0) 30%, rgba(8, 10, 24, 0) 70%, rgba(8, 10, 24, 0.14) 100%);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -20,7 +24,7 @@ body {
   font-family: var(--font);
   color: var(--i-ink);
   overflow: hidden;
-  background: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
+  background: var(--ios-wall);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -45,9 +49,18 @@ input, textarea, [contenteditable="true"] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
+  background: var(--ios-wall);
   color: #fff;
   transition: opacity 0.5s ease, transform 0.5s ease;
+}
+/* 壁纸蒙层：内置渐变几乎看不出，换成自选照片时压暗上下两端，白字仍清楚 */
+.lockscreen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ios-scrim);
+  pointer-events: none;
 }
 .lockscreen.out { opacity: 0; transform: scale(1.05); pointer-events: none; }
 .lock-date { margin-top: 13vh; font-size: 17px; font-weight: 600; letter-spacing: 0.05em; opacity: 0.85; }
@@ -81,6 +94,15 @@ input, textarea, [contenteditable="true"] {
   padding: calc(20px + env(safe-area-inset-top)) 24px 130px;
   overflow: auto;
   z-index: 10;
+}
+/* 主屏壁纸蒙层：垫在图标下方（.grid 是 z-index 2）、跟随壁纸；自选照片时文字更清楚 */
+.home::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ios-scrim);
+  pointer-events: none;
 }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 10px; }
 .home .grid { position: relative; z-index: 2; }
@@ -376,9 +398,8 @@ body.is-locked .ios-sticker {
 .kv .k { font-size: 12.5px; color: var(--i-ink-2); margin-bottom: 3px; }
 .kv .v { font-size: 15px; line-height: 1.65; }
 
-/* Safari（上线效果） */
-.scr.safari { background: #efeae0; }
-.scr.safari .nav { background: rgba(248, 244, 235, 0.94); }
+/* Safari（仿多标签浏览器）：顶栏不再单独上暖米色，沿用通用 .nav 的冷调玻璃，与设置等屏一致（2026-12-17） */
+.scr.safari { background: var(--i-bg); }
 .scr.safari .scr-body,
 .scr.safari .scr-body * {
   user-select: text;

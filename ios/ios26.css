@@ -2183,3 +2183,180 @@
   .scr.clock .ck-ti-presets { gap: 6px; }
 }
 
+
+/* ============================================================
+   壁纸变量（手机端设置 · 壁纸）
+   内置 6 款竖屏渐变（--wall-ios-*）+ 自选相册照片（内联 --ios-wall 写 blob 地址，存 IndexedDB）
+   ios.css 里 body / 锁屏背景读 var(--ios-wall)，主屏与锁屏各有一层 var(--ios-scrim) 蒙层：
+   内置款只在上下边缘轻微压暗；自选照片（html[data-ios-wall="custom"]）压得重一些，保证白字可读
+   ============================================================ */
+:root {
+  --wall-ios-night: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
+  --wall-ios-dawn: radial-gradient(120% 60% at 80% 8%, rgba(255, 214, 150, 0.95) 0%, rgba(255, 170, 120, 0) 60%), radial-gradient(120% 70% at 10% 92%, rgba(122, 92, 172, 0.9) 0%, rgba(122, 92, 172, 0) 62%), linear-gradient(165deg, #2b1f4a 0%, #6d3e72 42%, #d97a6c 78%, #f3b27a 100%);
+  --wall-ios-aurora: radial-gradient(90% 55% at 18% 12%, rgba(80, 220, 200, 0.6), transparent 62%), radial-gradient(100% 60% at 88% 22%, rgba(140, 110, 255, 0.55), transparent 64%), radial-gradient(95% 60% at 55% 100%, rgba(60, 190, 150, 0.5), transparent 62%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
+  --wall-ios-ocean: radial-gradient(110% 55% at 78% 8%, rgba(90, 180, 235, 0.55), transparent 62%), radial-gradient(100% 65% at 12% 95%, rgba(40, 100, 190, 0.6), transparent 64%), linear-gradient(165deg, #071a33 0%, #0e355c 48%, #16628a 100%);
+  --wall-ios-mint: radial-gradient(100% 55% at 82% 8%, rgba(255, 255, 255, 0.4), transparent 60%), radial-gradient(100% 65% at 10% 95%, rgba(20, 120, 120, 0.55), transparent 64%), linear-gradient(160deg, #0b5e63 0%, #128b8b 50%, #3fb7a8 100%);
+  --wall-ios-dusk: radial-gradient(110% 55% at 80% 12%, rgba(255, 190, 140, 0.65), transparent 60%), radial-gradient(110% 70% at 10% 92%, rgba(120, 60, 150, 0.75), transparent 64%), linear-gradient(165deg, #3a1b5e 0%, #8a3a7c 45%, #d95f78 80%, #f59a6b 100%);
+}
+html[data-ios-wall="dawn"] { --ios-wall: var(--wall-ios-dawn); }
+html[data-ios-wall="aurora"] { --ios-wall: var(--wall-ios-aurora); }
+html[data-ios-wall="ocean"] { --ios-wall: var(--wall-ios-ocean); }
+html[data-ios-wall="mint"] { --ios-wall: var(--wall-ios-mint); }
+html[data-ios-wall="dusk"] { --ios-wall: var(--wall-ios-dusk); }
+html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 24, 0.34) 0%, rgba(8, 10, 24, 0.12) 38%, rgba(8, 10, 24, 0.42) 100%); }
+
+/* ============================================================
+   设置（iOS 浅色 · 壁纸 / Safari 浏览器 / 关于）
+   类名前缀 se-（与访达 fl-、便签 nt-、时钟 ck- 同级隔离）
+   ============================================================ */
+.scr.se {
+  --se-ink: #1b2230; --se-ink-2: #5c6578; --se-ink-3: #8a93a5;
+  background: linear-gradient(180deg, #f5f8fd 0%, #eef1f8 100%);
+}
+.scr.se [hidden] { display: none !important; }
+.scr.se button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.scr.se .se-body { padding: 6px 16px calc(30px + env(safe-area-inset-bottom)); }
+.scr.se .se-sec { margin: 16px 6px 8px; font-size: 13px; font-weight: 700; color: var(--se-ink-2); letter-spacing: 0.04em; }
+.scr.se .se-card {
+  background: rgba(255, 255, 255, 0.92); border-radius: 20px; padding: 14px;
+  box-shadow: 0 1px 2px rgba(40, 55, 90, 0.06), 0 8px 24px rgba(40, 55, 90, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ---------- 壁纸预览（锁屏 / 主屏 两张小卡，背景实时跟随 --ios-wall 与蒙层） ---------- */
+.scr.se .se-prevs { display: flex; justify-content: center; gap: 12px; margin: 2px 0 12px; }
+.scr.se .se-prev {
+  position: relative; width: calc(50% - 6px); max-width: 164px; aspect-ratio: 9 / 15.2;
+  border-radius: 22px; overflow: hidden; background: var(--ios-wall); color: #fff;
+  box-shadow: 0 10px 22px rgba(20, 30, 60, 0.2), 0 0 0 0.5px rgba(20, 30, 60, 0.12);
+  user-select: none; -webkit-user-select: none;
+}
+.scr.se .se-prev::before { content: ""; position: absolute; inset: 0; background: var(--ios-scrim); pointer-events: none; }
+.scr.se .se-prev > * { position: relative; z-index: 1; }
+.scr.se .se-pvl { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 44px; }
+.scr.se .se-pv-date { font-size: 11px; font-weight: 700; opacity: 0.9; letter-spacing: 0.03em; white-space: nowrap; }
+.scr.se .se-pv-time {
+  font-size: clamp(30px, 9.6vw, 40px); font-weight: 800; line-height: 1.12; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; text-shadow: 0 3px 14px rgba(10, 5, 40, 0.35);
+}
+.scr.se .se-pvh { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px 8px; padding: 46px 10% 0; }
+.scr.se .se-pvh i { display: block; aspect-ratio: 1 / 1; border-radius: 27%; background: rgba(255, 255, 255, 0.84); box-shadow: 0 2px 6px rgba(10, 5, 40, 0.22); }
+.scr.se .se-pvh i:nth-child(5n + 2) { background: rgba(255, 255, 255, 0.42); }
+.scr.se .se-pvh i:nth-child(5n + 4) { background: rgba(255, 255, 255, 0.62); }
+.scr.se .se-pvd {
+  position: absolute; left: 9%; right: 9%; bottom: 8%; height: 14%; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24); border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: space-evenly;
+}
+.scr.se .se-pvd i { width: 17%; aspect-ratio: 1 / 1; border-radius: 27%; background: rgba(255, 255, 255, 0.88); }
+.scr.se .se-pvc {
+  position: absolute; z-index: 2; left: 50%; top: 8px; transform: translateX(-50%);
+  font-size: 10.5px; font-weight: 700; line-height: 1; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: rgba(12, 14, 28, 0.42); border: 1px solid rgba(255, 255, 255, 0.24); color: #fff;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.scr.se .se-wtip { margin: 0 2px 10px; font-size: 12px; line-height: 1.5; color: var(--se-ink-3); text-align: center; }
+
+/* ---------- 壁纸选择格（4 列：6 款渐变 + 相册） ---------- */
+.scr.se .se-walls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; }
+.scr.se .se-wall { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
+.scr.se .se-wthumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 3 / 4.1; border-radius: 13px;
+  background-size: cover; background-position: center;
+  box-shadow: 0 0 0 1px rgba(30, 45, 75, 0.1), 0 3px 8px rgba(20, 30, 60, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.scr.se .se-wall:active .se-wthumb { transform: scale(0.96); }
+.scr.se .se-wall.on .se-wthumb { box-shadow: 0 0 0 2.5px #0a84ff, 0 5px 12px rgba(10, 132, 255, 0.28); }
+.scr.se .se-wthumb::after {
+  content: ""; position: absolute; right: 4px; top: 4px; width: 17px; height: 17px; border-radius: 50%;
+  background: #0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.4l2.9 2.9 5.9-6.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat;
+  opacity: 0; transform: scale(0.5); transition: opacity 0.14s ease, transform 0.14s ease;
+  box-shadow: 0 1px 3px rgba(10, 20, 50, 0.35);
+}
+.scr.se .se-wall.on .se-wthumb::after { opacity: 1; transform: scale(1); }
+.scr.se .se-wname { font-size: 12px; font-weight: 600; color: var(--se-ink-2); line-height: 1.2; white-space: nowrap; }
+.scr.se .se-wall.on .se-wname { color: var(--se-ink); font-weight: 700; }
+.scr.se .se-wthumb[data-sew="night"] { background: var(--wall-ios-night); }
+.scr.se .se-wthumb[data-sew="dawn"] { background: var(--wall-ios-dawn); }
+.scr.se .se-wthumb[data-sew="aurora"] { background: var(--wall-ios-aurora); }
+.scr.se .se-wthumb[data-sew="ocean"] { background: var(--wall-ios-ocean); }
+.scr.se .se-wthumb[data-sew="mint"] { background: var(--wall-ios-mint); }
+.scr.se .se-wthumb[data-sew="dusk"] { background: var(--wall-ios-dusk); }
+.scr.se .se-wthumb[data-sew="custom"] {
+  display: grid; place-items: center; color: #7d8799;
+  background-color: rgba(118, 118, 128, 0.1); border: 1.5px dashed rgba(118, 118, 128, 0.42); box-shadow: none;
+}
+.scr.se .se-wthumb[data-sew="custom"].has { border-style: solid; border-color: transparent; color: transparent; }
+.scr.se .se-wthumb[data-sew="custom"].has svg { display: none; }
+.scr.se .se-wall.on .se-wthumb[data-sew="custom"] { box-shadow: 0 0 0 2.5px #0a84ff, 0 5px 12px rgba(10, 132, 255, 0.28); }
+.scr.se .se-cus { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(60, 60, 67, 0.12); }
+.scr.se .se-cus-info { margin: 0 2px 10px; font-size: 12.5px; line-height: 1.55; color: var(--se-ink-2); }
+.scr.se .se-cus-acts { display: flex; gap: 10px; }
+.scr.se .se-btn {
+  flex: 1; min-height: 44px; border-radius: 13px; background: rgba(10, 132, 255, 0.11);
+  color: #0071e3; font-size: 14.5px; font-weight: 700; transition: transform 0.12s ease;
+}
+.scr.se .se-btn:active { transform: scale(0.98); }
+.scr.se .se-btn-danger { background: rgba(255, 59, 48, 0.1); color: #ff3b30; }
+
+/* ---------- Safari「关闭默认站点」开关行 ---------- */
+.scr.se .se-row { display: flex; align-items: center; gap: 14px; }
+.scr.se .se-row-txt { flex: 1; min-width: 0; }
+.scr.se .se-row-txt b { display: block; font-size: 15.5px; font-weight: 700; color: var(--se-ink); line-height: 1.3; }
+.scr.se .se-row-txt small { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.55; color: var(--se-ink-2); }
+.scr.se .se-tg {
+  flex: none; position: relative; width: 51px; height: 31px; border-radius: 999px;
+  background: rgba(120, 120, 128, 0.26); transition: background 0.2s ease;
+}
+.scr.se .se-tg::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0.25, 1);
+}
+.scr.se .se-tg.on { background: #34c759; }
+.scr.se .se-tg.on::after { transform: translateX(20px); }
+
+/* ---------- 关于 + 恢复默认 + GitHub ---------- */
+.scr.se .se-about { padding: 2px 16px; }
+.scr.se .se-arow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; font-size: 14.5px; border-bottom: 1px solid rgba(60, 60, 67, 0.12);
+}
+.scr.se .se-arow:last-child { border-bottom: 0; }
+.scr.se .se-arow span { color: var(--se-ink-2); }
+.scr.se .se-arow b { color: var(--se-ink); font-weight: 600; text-align: right; }
+.scr.se .se-note { margin: 10px 6px 14px; font-size: 12.5px; line-height: 1.6; color: var(--se-ink-3); }
+.scr.se .se-reset {
+  display: block; width: 100%; min-height: 50px; border-radius: 16px; background: rgba(255, 255, 255, 0.92);
+  color: #ff3b30; font-size: 16px; font-weight: 700; transition: transform 0.12s ease, background 0.12s ease;
+  box-shadow: 0 1px 2px rgba(40, 55, 90, 0.06), 0 8px 24px rgba(40, 55, 90, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.se .se-reset:active { transform: scale(0.985); background: #fff; }
+.scr.se .se-gh { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 22px 0 4px; color: #8a93a5; font-size: 12px; }
+.scr.se .se-gh-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #5c6578; background: rgba(118, 118, 128, 0.1); }
+.scr.se .se-gh-ico svg { display: block; }
+.scr.se .se-toast {
+  position: absolute; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); z-index: 6;
+  transform: translate(-50%, 10px); max-width: calc(100% - 40px); padding: 10px 18px; border-radius: 18px;
+  background: rgba(30, 34, 46, 0.9); color: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.45; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.scr.se .se-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 窄屏（≤350px）收一档 ---------- */
+@media (max-width: 350px) {
+  .scr.se .se-body { padding-left: 12px; padding-right: 12px; }
+  .scr.se .se-card { padding: 12px; border-radius: 18px; }
+  .scr.se .se-walls { gap: 10px 7px; }
+  .scr.se .se-wname { font-size: 11.5px; }
+  .scr.se .se-pv-date { font-size: 10px; }
+}
+
+/* ---------- 主屏：17 枚图标五排，矮窄屏（如 320×568）收小一档，保证末排「设置」不被 Dock 遮 ---------- */
+@media (max-width: 350px) and (max-height: 640px) {
+  .home .grid { gap: 14px 8px; }
+  .app img.ic { width: 56px; height: 56px; }
+  .app .lb { font-size: 11px; }
+}

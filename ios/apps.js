@@ -474,6 +474,7 @@
   var fxSeq = 0;
   var fxEditing = false;  // 地址栏编辑态
   var fxInited = false;
+  var fxResetPending = false;  // 设置里改了「关闭默认站点」：下次打开 Safari 时按新设置重建标签
   var fxToastTm = 0;
 
   // 常见禁止 iframe 嵌套的站点：命中直接用系统新标签，省一次白屏（名单同桌面版）
@@ -834,9 +835,10 @@
     fxOpenTool(d.url, d.title);
   }
 
-  function fxBoot() {
+  // 重建默认固定标签（安杰主页 / Claude Fable / Claude Design / IP检测）
+  function fxBuildFixed() {
     var scr = fxScrEl(); if (!scr) return;
-    fxTabs = [];
+    fxTabs = []; fxActive = '';
     FX_FAVS.forEach(function (k) {
       var def = FX_FIXED[k];
       var pane = scr.querySelector('.fx-body > .fx-page[data-tk="' + k + '"]');
@@ -846,6 +848,28 @@
         title: def.name, url: def.src || '', hist: [], hi: -1, pane: pane
       });
     });
+  }
+
+  // 设置里改了「关闭默认站点」后，下次打开 Safari 按新设置重建标签：
+  // 开着 = 只留一张空白新标签页（起始页收藏仍可点开）；关着 = 默认 4 个固定标签
+  function fxReset() {
+    var scr = fxScrEl(); if (!scr) return;
+    if (fxEditing) fxEdit(false);
+    fxSheet(false);
+    fxTabs.forEach(function (t) {
+      if (!t.pane) return;
+      if (t.fixed) t.pane.classList.remove('on');
+      else if (t.pane.parentNode) t.pane.parentNode.removeChild(t.pane);
+    });
+    fxTabs = []; fxActive = '';
+    if (stFxBlank()) { fxNewBlank(true); return; }
+    fxBuildFixed();
+    fxActivate('site');
+  }
+
+  function fxBoot() {
+    var scr = fxScrEl(); if (!scr) return;
+    fxTabs = [];
     var inp = scr.querySelector('.fx-url');
     if (inp) {
       inp.addEventListener('keydown', function (e) {
@@ -853,6 +877,8 @@
         else if (e.key === 'Escape') { e.preventDefault(); fxEdit(false); }
       });
     }
+    if (stFxBlank()) { fxNewBlank(true); return; }   // 设置里开了「关闭默认站点」
+    fxBuildFixed();
     fxActivate('site');
   }
 
@@ -5270,6 +5296,309 @@
     selectTab('world');
   }
 
+  /* ---------- 设置（对齐桌面 os/settings.js 里适合手机的部分：壁纸 / 浏览器「关闭默认站点」/ 关于；
+     不做深色模式与 Dock、小组件、菜单栏配置。
+     设置存 localStorage['xz.settings.ios.v1']（与桌面 xz.settings.v1 隔离）；
+     自选照片走 IndexedDB['xz-wall-ios']，只存本机；壁纸通过 html[data-ios-wall] 与内联 --ios-wall 生效，
+     主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
+  var ST_KEY = 'xz.settings.ios.v1';
+  var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
+  var ST_VER = '20261217-10';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+  var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
+  var stBlob = null, stUrl = '', stBooted = false;
+
+  function stRead() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(ST_KEY) || '{}') || {}; } catch (e) { o = {}; }
+    var wall = 'night', known = false;
+    for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === o.wall) known = true;
+    if (known) wall = o.wall; else if (o.wall === 'custom') wall = 'custom';
+    return { wall: wall, fxBlank: !!o.fxBlank };
+  }
+  function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
+  // 供仿 Safari 读取：打开时是否只给一张空白新标签页
+  function stFxBlank() { return !!stRead().fxBlank; }
+  function stWallName(id) {
+    for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === id) return ST_WALLS[i][1];
+    return id === 'custom' ? '相册照片' : '星夜';
+  }
+  // 把当前选择的壁纸挂到 <html>：内置款只切 data-ios-wall（渐变在 CSS 里）；自选照片额外写内联 --ios-wall
+  function stPaintWall() {
+    var s = stRead(), d = document.documentElement;
+    if (s.wall === 'custom' && stUrl) {
+      d.setAttribute('data-ios-wall', 'custom');
+      d.style.setProperty('--ios-wall', 'url("' + stUrl + '") center / cover no-repeat');
+    } else if (s.wall === 'custom') {
+      d.setAttribute('data-ios-wall', 'night');   // 照片还没读出来：先显示默认款，读完再挂上
+      d.style.removeProperty('--ios-wall');
+    } else {
+      d.setAttribute('data-ios-wall', s.wall);
+      d.style.removeProperty('--ios-wall');
+    }
+  }
+  function stSetBlob(blob) {
+    if (stUrl) { try { URL.revokeObjectURL(stUrl); } catch (e) {} stUrl = ''; }
+    stBlob = blob || null;
+    if (stBlob) stUrl = URL.createObjectURL(stBlob);
+    stPaintWall();
+  }
+  function stIdb(mode, fn) {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+      var r = indexedDB.open('xz-wall-ios', 1);
+      r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains('wall')) r.result.createObjectStore('wall'); };
+      r.onsuccess = function () {
+        var db = r.result, t;
+        try { t = db.transaction('wall', mode); } catch (e) { reject(e); return; }
+        var req = fn(t.objectStore('wall'));
+        t.oncomplete = function () { try { db.close(); } catch (e) {} resolve(req ? req.result : undefined); };
+        t.onerror = function () { try { db.close(); } catch (e) {} reject(t.error || new Error('tx')); };
+        t.onabort = function () { try { db.close(); } catch (e) {} reject(t.error || new Error('abort')); };
+      };
+      r.onerror = function () { reject(r.error || new Error('idb')); };
+    });
+  }
+  // 选图 → 压缩成可存的小 Blob（同桌面 os/wallpaper.js：长边 ≤ 2560、WebP q=0.85，小图 GIF 原样保留动画）
+  function stPrepare(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('notimage')); return; }
+      if (file.size > 40 * 1024 * 1024) { reject(new Error('toobig')); return; }
+      var MAX = 2560, KEEP = 700 * 1024;
+      var srcUrl = URL.createObjectURL(file), done = false;
+      function finish(img, w, h) {
+        if (done) return; done = true;
+        if (!w || !h) { URL.revokeObjectURL(srcUrl); reject(new Error('decode')); return; }
+        if (file.size <= KEEP && Math.max(w, h) <= MAX && /^image\/(jpeg|webp|gif)$/.test(file.type)) {
+          URL.revokeObjectURL(srcUrl);
+          resolve({ blob: file, origSize: file.size, size: file.size, compressed: false });
+          return;
+        }
+        var scale = Math.min(1, MAX / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        var cx = c.getContext('2d');
+        if (cx.imageSmoothingQuality) cx.imageSmoothingQuality = 'high';
+        try { cx.drawImage(img, 0, 0, cw, ch); } catch (e) { URL.revokeObjectURL(srcUrl); reject(new Error('draw')); return; }
+        c.toBlob(function (blob) {
+          URL.revokeObjectURL(srcUrl);
+          if (!blob) { reject(new Error('encode')); return; }
+          resolve({ blob: blob, origSize: file.size, size: blob.size, compressed: true });
+        }, 'image/webp', 0.85);
+      }
+      function viaImg() {
+        var img = new Image();
+        img.onload = function () { finish(img, img.naturalWidth, img.naturalHeight); };
+        img.onerror = function () { if (!done) { done = true; URL.revokeObjectURL(srcUrl); reject(new Error('decode')); } };
+        img.src = srcUrl;
+      }
+      if (window.createImageBitmap) {
+        createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+          finish(bmp, bmp.width, bmp.height);
+          if (bmp.close) setTimeout(function () { try { bmp.close(); } catch (e) {} }, 1200);
+        }).catch(viaImg);
+      } else viaImg();
+    });
+  }
+  function stPut(blob) {
+    return stIdb('readwrite', function (s) { return s.put(blob, 'custom'); }).then(function () { stSetBlob(blob); });
+  }
+  function stRemove() {
+    stSetBlob(null);
+    return stIdb('readwrite', function (s) { return s.delete('custom'); }).catch(function () {});
+  }
+  function stBootImg() {
+    var s = stRead();
+    if (s.wall !== 'custom') { stBooted = true; stPaintWall(); return; }
+    stIdb('readonly', function (o) { return o.get('custom'); }).then(function (b) {
+      stBooted = true;
+      if (b && b.size) { stSetBlob(b); stUI(); return; }
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'night'; stWrite(c); }
+      stPaintWall(); stUI();
+    }).catch(function () {
+      stBooted = true;
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'night'; stWrite(c); }
+      stPaintWall(); stUI();
+    });
+  }
+
+  function settingsScr() {
+    var walls = ST_WALLS.map(function (w) {
+      return '<button type="button" class="se-wall" data-sewall="' + w[0] + '" aria-pressed="false">' +
+        '<span class="se-wthumb" data-sew="' + w[0] + '"></span><span class="se-wname">' + w[1] + '</span></button>';
+    }).join('');
+    var sq = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+    return '<div class="scr se" id="scr-settings">' + nav('主屏', '设置') +
+      '<div class="scr-body se-body">' +
+        // 顶部导航栏已有居中标题「设置」，正文不再重复大标题（圣上 2026-12-17 反馈）
+        '<p class="se-sec">壁纸</p>' +
+        '<section class="se-card">' +
+          '<div class="se-prevs" aria-hidden="true">' +
+            '<div class="se-prev se-prev-lock"><div class="se-pvl"><span class="se-pv-date"></span><b class="se-pv-time">--:--</b></div><span class="se-pvc">锁屏</span></div>' +
+            '<div class="se-prev se-prev-home"><div class="se-pvh">' + sq + '</div><div class="se-pvd"><i></i><i></i><i></i><i></i></div><span class="se-pvc">主屏</span></div>' +
+          '</div>' +
+          '<p class="se-wtip">点选即可同时用于锁屏与主屏，自动保存在本机</p>' +
+          '<div class="se-walls">' + walls +
+            '<button type="button" class="se-wall se-wall-cus" data-sewall="custom" aria-pressed="false">' +
+              '<span class="se-wthumb" data-sew="custom">' + ST_PHOTO_SVG + '</span><span class="se-wname">相册</span></button>' +
+          '</div>' +
+          '<div class="se-cus" hidden>' +
+            '<p class="se-cus-info"></p>' +
+            '<div class="se-cus-acts">' +
+              '<button type="button" class="se-btn" data-secus="chg">更换照片</button>' +
+              '<button type="button" class="se-btn se-btn-danger" data-secus="rm">移除照片</button>' +
+            '</div>' +
+          '</div>' +
+          '<input type="file" class="se-file" accept="image/*" tabindex="-1" aria-hidden="true" hidden />' +
+        '</section>' +
+
+        '<p class="se-sec">Safari 浏览器</p>' +
+        '<section class="se-card">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只显示一张空白新标签页，不再自动加载安杰主页、Claude Fable、Claude Design 和 IP 检测四个固定标签；起始页的收藏仍可点开。只影响之后重新打开的 Safari。</small></div>' +
+            '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="关闭默认站点" data-setg="fxBlank"></button>' +
+          '</div>' +
+        '</section>' +
+
+        '<p class="se-sec">关于</p>' +
+        '<section class="se-card se-about">' +
+          '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">17 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>9 个</b></div>' +
+          '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
+        '</section>' +
+        '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
+        '<button type="button" class="se-reset">恢复默认设置</button>' +
+        '<div class="se-gh">' +
+          '<a class="se-gh-ico" href="https://github.com/aunger01/new-os" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看源码" title="在 GitHub 查看源码">' + ST_GH_SVG + '</a>' +
+          '<span>© 2026 Aunger OS. All Rights Reserved.</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="se-toast" role="status" aria-live="polite"></div>' +
+    '</div>';
+  }
+
+  // 把存档状态刷到设置界面上（切壁纸、加/删照片、切开关后都调它）
+  function stUI() {
+    var el = document.getElementById('scr-settings');
+    if (!el || !el.__seInited) return;
+    var s = stRead();
+    [].slice.call(el.querySelectorAll('[data-sewall]')).forEach(function (b) {
+      var id = b.getAttribute('data-sewall');
+      var on = s.wall === id && (id !== 'custom' || !!stBlob);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var cusTh = el.querySelector('.se-wthumb[data-sew="custom"]');
+    if (cusTh) {
+      cusTh.classList.toggle('has', !!stUrl);
+      cusTh.style.backgroundImage = stUrl ? 'url("' + stUrl + '")' : '';
+    }
+    var box = el.querySelector('.se-cus');
+    if (box) box.hidden = !(!!stBlob && s.wall === 'custom');
+    var info = el.querySelector('.se-cus-info');
+    if (info && stBlob) info.textContent = '当前自选照片约 ' + Math.max(1, Math.round(stBlob.size / 1024)) + ' KB，仅保存在本机浏览器，不上传、不占站点流量。';
+    [].slice.call(el.querySelectorAll('.se-tg')).forEach(function (b) {
+      var on = !!s[b.getAttribute('data-setg')];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  function initSettings() {
+    var el = document.getElementById('scr-settings');
+    if (!el || el.__seInited) return;
+    el.__seInited = true;
+
+    var toastEl = el.querySelector('.se-toast'), toastTm = 0;
+    function toast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTm);
+      toastTm = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+    }
+    var iconsEl = el.querySelector('.se-about-icons');
+    if (iconsEl) iconsEl.textContent = document.querySelectorAll('.home .app').length + ' 枚';
+
+    // 预览里的时间与锁屏一致（24 小时制 + 日期星期）
+    function tickPrev() {
+      var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+      var wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+      var t = el.querySelector('.se-pv-time'), dt = el.querySelector('.se-pv-date');
+      if (t) t.textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+      if (dt) dt.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + wd;
+    }
+    tickPrev();
+    setInterval(tickPrev, 15000);
+
+    var fileInput = el.querySelector('.se-file');
+    function pick() {
+      if (!fileInput) return;
+      try { fileInput.value = ''; fileInput.click(); } catch (e) {}
+    }
+    function sel(id) {
+      if (id === 'custom' && !stBlob) { pick(); return; }   // 还没选过照片：直接开相册
+      var s = stRead();
+      s.wall = id;
+      stWrite(s);
+      stPaintWall();
+      stUI();
+      toast('已设为「' + stWallName(id) + '」');
+    }
+    el.addEventListener('click', function (e) {
+      var b;
+      if ((b = e.target.closest('[data-sewall]'))) { sel(b.getAttribute('data-sewall')); return; }
+      if (e.target.closest('[data-secus="chg"]')) { pick(); return; }
+      if (e.target.closest('[data-secus="rm"]')) {
+        stRemove().then(function () {
+          var s = stRead();
+          if (s.wall === 'custom') { s.wall = 'night'; stWrite(s); }
+          stPaintWall(); stUI(); toast('已移除自选照片');
+        });
+        return;
+      }
+      if ((b = e.target.closest('[data-setg]'))) {
+        var key = b.getAttribute('data-setg');
+        var cur = stRead();
+        var nv = !cur[key];
+        cur[key] = nv;
+        stWrite(cur);
+        fxResetPending = true;   // 下次打开 Safari 时按新设置重建标签
+        stUI();
+        toast(nv ? '已开启，下次打开 Safari 生效' : '已关闭，下次打开 Safari 恢复默认站点');
+        return;
+      }
+      if (e.target.closest('.se-reset')) {
+        var before = stRead();
+        stWrite({ wall: 'night', fxBlank: false });
+        if (before.fxBlank) fxResetPending = true;
+        stPaintWall(); stUI();
+        toast(before.wall === 'custom' && stBlob ? '已恢复默认设置（自选照片仍保留，可随时切回）' : '已恢复默认设置');
+      }
+    });
+    if (fileInput) fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var kb = function (n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; };
+      toast('正在处理照片…');
+      stPrepare(f).then(function (r) {
+        return stPut(r.blob).then(function () {
+          var s = stRead(); s.wall = 'custom'; stWrite(s);
+          stPaintWall(); stUI();
+          toast(r.compressed ? ('已压缩 ' + kb(r.origSize) + ' → ' + kb(r.size) + ' 并设为壁纸') : ('已设为壁纸（' + kb(r.size) + '）'));
+        });
+      }).catch(function (err) {
+        var m = err && err.message;
+        toast(m === 'toobig' ? '照片超过 40MB，请换一张小一点的' : '无法保存这张照片（可能格式不支持或存储空间不足）');
+      });
+    });
+
+    stBootImg();
+    stUI();
+  }
+
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function tData() { return window.XZCollections || {}; }
@@ -5442,7 +5771,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr() + clockScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -5454,6 +5783,7 @@
   initSudoku();
   initNotes();
   initClock();
+  initSettings();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
@@ -5564,7 +5894,10 @@
     el.style.setProperty('--launch-radius', Math.min(28, Math.max(18, r.width * 0.24)) + 'px');
   }
   function openScr(id, origin) {
-    if (id === 'scr-fx' && !fxInited) { fxInited = true; fxBoot(); }
+    if (id === 'scr-fx') {
+      if (!fxInited) { fxInited = true; fxBoot(); }
+      else if (fxResetPending && stack.indexOf(document.getElementById('scr-fx')) < 0) { fxResetPending = false; fxReset(); }
+    }
     if (id === 'scr-videos') {
       var vs = document.getElementById(id);
       if (vs && !vs.querySelector('.glist')) {

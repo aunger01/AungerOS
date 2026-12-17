@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-1`、`ios26.css?v=20261217-07`、`ios/apps.js?v=20261217-06`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-09`、`ios/apps.js?v=20261217-09`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -454,8 +454,8 @@ var APPS = {
 
 ## 8. 手机版（`ios/apps.js`）
 
-- **页内状态栏已去掉（2026-12-17，b60a7a3）**：真机截图里设备自己的状态栏（时间/5G/电量）已在顶部，页内仿 iOS 状态栏（`.status`、`#ios-clock`、`syncStatus()`）纯属重复还白占 46px。现 `mobile.html` 无 `.status`、内联时钟只写锁屏大时钟 `#lock-time`、`apps.js` 导航栈不再切状态栏配色。**新增手机屏/浮动控件时顶部间距写 `calc(<小留白> + env(safe-area-inset-top))`**，不要写死 `padding-top`（留给刘海屏/独立模式的安全区）；基准值见 CONVENTIONS §3.3。去掉后 393×852 主屏四排底 426 / Dock 顶 752，320×568 主屏四排也全露出（此前要上滑约 108px）。
-- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标四种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-qr` 二维码 / `data-scheme` 外链唤起，后者当前无图标在用）见 CONVENTIONS §3.2；现主屏 16 枚四排（12 站内屏含便签、时钟 + 2 扫码 + 2 内嵌 AI），矮屏 `@media (max-height:700px)` 收行距；393/375/320 实测全部露出、无需上滑（17 枚时临时加的 ≤350×640 紧凑档已随 MonkeyCode 下架撤掉）。
+- **页内状态栏已去掉（2026-12-17，b60a7a3）**：真机截图里设备自己的状态栏（时间/5G/电量）已在顶部，页内仿 iOS 状态栏（`.status`、`#ios-clock`、`syncStatus()`）纯属重复还白占 46px。现 `mobile.html` 无 `.status`、内联时钟只写锁屏大时钟 `#lock-time`、`apps.js` 导航栈不再切状态栏配色。**新增手机屏/浮动控件时顶部间距写 `calc(<小留白> + env(safe-area-inset-top))`**，不要写死 `padding-top`（留给刘海屏/独立模式的安全区）；基准值见 CONVENTIONS §3.3。去掉后当时 16 枚四排：393×852 底 426 / Dock 顶 752，320×568 也全露出（此前要上滑约 108px）；2026-12-17 加上「设置」回到 17 枚五排，实测数据见 §8.4 与 §8。
+- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标四种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-qr` 二维码 / `data-scheme` 外链唤起，后者当前无图标在用）见 CONVENTIONS §3.2；现主屏 17 枚五排（13 站内屏含便签、时钟、设置 + 2 扫码 + 2 内嵌 AI），矮屏 `@media (max-height:700px)` 收行距，`@media (max-width:350px) and (max-height:640px)` 另收紧凑档（图标 56px、行距 14px）；393/375/320 实测全部露出、无需上滑（末排「设置」底 534/502/426，Dock 顶 752/567/468）。
 - **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
 - **文件 App 搜索**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。
   - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
@@ -473,7 +473,8 @@ var APPS = {
   - **关闭 `fxClose(key)`**：`pinned` 直接忽略；固定页只摘 `.on`、**保留 DOM/iframe 缓存**（可从起始页收藏重开），预览页/空白页连 pane 一起移除；关的是激活标签则右邻优先、否则左邻；关光自动 `fxNewBlank(true)` 补一张空白标签，面板开着就重绘。
   - **起始页**：`FX_FAVS` 四宫格收藏（`[data-fxblank]` → `fxOpenFixed(key)`：已存在则激活，被关过则重新入列复用原 pane），短名取 `FX_SHORT`（安杰主页 / Fable / Design / IP检测；320 小屏四列要放得下，全称仍显示在胶囊与面板），下方提示「点下方地址栏，输入网址或搜索词」。
   - **分享 `fxShare()`**：空白页 toast「先输入网址，再分享」；其余取 `fxTabUrl()`（空白空串、固定页取真实路径 `fxAbs(src||url)`、预览页取 `tab.url`）→ 新标签打开并 toast「已在新标签页打开」。
-  - **`fxOpenTool(url, title)`**：统一走 `fxFrameTab(fxAbs(url), title)`，按 URL 去重（同址预览标签直接激活复用）；`fxBoot()` 初始把 `FX_FAVS` 四个固定页登记进 `fxTabs` 并激活 `site`，**只在首次进 `scr-fx` 时调一次**（`openScr` 里 `fxInited` 守卫）。
+  - **`fxOpenTool(url, title)`**：统一走 `fxFrameTab(fxAbs(url), title)`，按 URL 去重（同址预览标签直接激活复用）。**初始化 `fxBoot()`** 只在首次进 `scr-fx` 时调一次（`openScr` 里 `fxInited` 守卫）：绑地址栏 keydown 后，`stFxBlank()` 为真（设置里开了「关闭默认站点」）就只 `fxNewBlank(true)` 留一张空白新标签页，否则 `fxBuildFixed()`（把 `FX_FAVS` 四个固定页登记进 `fxTabs`）再激活 `site`。
+  - **关闭默认站点（2026-12-17 手机端随设置页补齐）**：设置开关写 `xz.settings.ios.v1.fxBlank` 并置 `fxResetPending = true`；下次 `openScr('scr-fx')` 且栈里没有 `scr-fx` 时先 `fxReset()`——固定页只摘 `.on` 保留 DOM/iframe，预览页与空白页连 pane 删除，清空 `fxTabs` 后按新设置重建（开 → 一张空白页；关 → 四个固定页 + site）。`pinned` 的 IP 标签在空白模式下不创建，起始页四宫格收藏仍可点开（点开会按普通固定页入列）。
   - **主屏 AI 图标**：`FX_HOME_APPS`（`doubao` / `yuanbao`，`{url,title,icon}` 取同桌面启动台两项；原 `monkeycode` 2026-12-17 下架，未知 key 调 `fxOpenApp` 直接 return）→ `fxOpenApp(key, origin)` = `openScr('scr-fx', origin)` + `fxOpenTool()`；预览标签的胶囊与面板图标由 `fxFrameIcon(url)` 按 url 匹配 `FX_HOME_APPS.icon`，未知站用地球图标。主屏已去掉抖音/B站/小红书外链图标（`openWithScheme()` 函数保留作兜底，无图标调用）。
   - **主页工具卡 `postMessage`**：仍走 `fxOpenTool()` 开预览标签并同址复用；IP 检测走 `fxOpenFixed('ip')` 复用固定标签。
   - **验收备忘**：无头环境访问外网受限时，豆包/元宝的 iframe 可能白屏，但标签、图标、计数、历史逻辑仍可断言；tap-out 在跨域 iframe 上收不到是浏览器限制，在标题/原生页面上验证。
@@ -524,6 +525,19 @@ var APPS = {
 - **计时器**：`.ck-ti-ring[data-state="idle|running|paused|done"]` 的 SVG 圆环 `ck-ti-arc` 随剩余时间收缩；暂停变橙、到点整圈变红闪烁 +「时间到」+ `beep()` 三声（Web Audio 振荡器）+ `navigator.vibrate([120,80,120,80,180])`；「重新计时」保留本次时长再计，「取消」回设定态。剩余按目标时间戳算，离开时钟页/切到别的 App 仍照常走，回来即见结果。
 - **音频解锁（坑）**：移动端 `AudioContext` 必须在用户手势里创建/恢复，否则到点不响。`initClock()` 在屏根 `el` 上以捕获阶段 `pointerdown` 调 `unlockAudio()`，点过一次后 `beep()` 复用同一个 `actx`。无头验收只能断言「`actx` 已建 + 到点排程了 3 个振荡器 + 调了 `vibrate`」，真机音量与锁屏后的响铃时机需人工确认（部分手机浏览器锁屏/切后台会节流定时器，响铃可能略晚）。
 - **验收**：CDP 真实触控在 430/393/375/320 四档跑——世界时钟默认四城时间/时差/指针、搜「巴」出巴黎并添加落盘、`syd`+Enter 加悉尼、删城落盘、无结果提示、删空后刷新仍空；秒表开始/计次×2/暂停/继续/切页回来仍在走/复位；计时器预设、输入过滤、运行/暂停/继续/到点/重新计时/取消；全部入口冒烟无回归。截图 `_ck_*.png`（未入库）。
+
+### 8.4 手机设置（`settingsScr()` / `initSettings()`）
+
+对齐桌面 `os/settings.js` 里**适合手机的部分**：壁纸、Safari「关闭默认站点」、关于；不做深色模式（全站浅色液态玻璃）、不做 Dock / 启动台 / 桌面小组件 / 菜单栏配置。主屏入口 `data-act="settings"`（`os/icons/settings.png?v=20261217-1`，与桌面启动台同图），屏 id `#scr-settings`，类名前缀 `se-` / `.scr.se`（`st-` 已是桌面便签的，故意避开），样式在 `ios26.css` 末尾；设置存 `localStorage['xz.settings.ios.v1']`，**首帧恢复**：`mobile.html` 的 `<head>` 内联脚本先读 `wall` 写 `html[data-ios-wall]`，避免刷新闪默认渐变（自选照片仍需 `apps.js` 从 IndexedDB 读图后补内联 `--ios-wall`）。
+
+- **壁纸**（`ios.css` 的 `:root` 默认 `--ios-wall` 星夜 + `--ios-scrim` 蒙层；`ios26.css` 顶部 6 款 `--wall-ios-*` 渐变与 `html[data-ios-wall=…]` 覆盖）：内置 6 款竖屏渐变 `ST_WALLS`：星夜 night（默认，即原紫色渐变）、晨曦 dawn、极光 aurora、深海 ocean、薄荷 mint、暮霞 dusk；点选即写入 `wall` 并同时用于锁屏与主屏。**自选相册照片**：`wall = 'custom'`，图片经 `stPrepare()` 压缩（同桌面：长边 ≤ 2560、WebP q=0.85；≤700KB 且已是 jpeg/webp/gif 原样存保留 GIF 动画；>40MB 拒收）→ `stPut()` 写 `IndexedDB['xz-wall-ios']` 表 `wall` 键 `custom` → `stSetBlob()` 生成 objectURL 写内联 `--ios-wall: url("blob:…") center / cover no-repeat`。`stBootImg()` 刷新时若 `wall=custom` 从 IndexedDB 读回，读不到则回落 `night` 并改写存档。`html[data-ios-wall="custom"]` 把 `--ios-scrim` 加重（上 0.34 / 中 0.12 / 下 0.42），白字在亮照片上也清楚；内置款上下边缘仅轻微压暗。移除照片（`stRemove()`）删 IndexedDB 键；若当前正用 custom 则回落 `night`；「恢复默认设置」只把 `wall` 改回 `night`，**自选照片保留**（提示里说明，可随时切回）。
+- **锁屏 / 主屏两张预览** `.se-prev-lock` / `.se-prev-home`：直接 `background: var(--ios-wall)` 实时反映所选壁纸（含照片与蒙层）；锁屏预览显示当前日期与 `HH:MM`（`tickPrev()` 每 15s 刷新），主屏预览是 12 个占位图标 + 底部 Dock 胶囊。
+- **Safari 浏览器「关闭默认站点」** `.se-tg[data-setg]`：iOS 开关（51×31，`.on` 绿），读写 `xz.settings.ios.v1.fxBlank`，切换后 `fxResetPending = true`，**下次打开 Safari 生效**（见 §8 仿 Safari 的 `fxReset()`）；toast 明确写「已开启/已关闭，下次打开 Safari 生效」。
+- **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 9 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
+- **Safari 顶栏配色**：`.scr.safari` 旧样式（`ios.css` 的「Safari（上线效果）」段）曾把顶栏写死暖米色 `rgba(248,244,235,.94)`、屏底 `#efeae0`，和通用 `.nav` 的冷调玻璃 `color-mix(in srgb, var(--i-bg) 88%, #fff)`（设置、便签等所有屏都用它）明显不一致，实拍偏黄。2026-12-17 删掉这两条覆盖：`.scr.safari` 只保留 `background: var(--i-bg)`，顶栏回归通用 `.nav`；底部 `.fx-bar` 本来就是冷调 `rgba(250,248,252,.9)`＋毛玻璃，不动。以后给 Safari 加样式别再单写顶栏底色。
+- **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
+- **验收**（CDP 真实触控）：393×852 点主屏「设置」进屏；点「晨曦」→ `html[data-ios-wall]=dawn`、`body` 与预览 `backgroundImage` 变径向渐变、toast、落盘；刷新后锁屏即晨曦；`DOM.setFileInputFiles` 给隐藏 `.se-file` 依次塞 46KB JPEG（原样保留 toast「已设为壁纸（45 KB）」）、4KB PNG（压缩 4→3 KB）与 5MB 噪点 PNG（压缩 5014→852 KB 并设为壁纸）；回主屏与刷新后锁屏都是自选照片（IndexedDB 续上）；移除后回落星夜、IndexedDB 键为 `null`、列表与高亮同步；开关开 → 进 Safari 计数 1、仅 `blank1` 起始页（4 个收藏可点，点 IP 检测变 2 个标签）；关 → 再进恢复 4 个固定标签并激活 `site`；恢复默认清空 `fxBlank` 并回星夜；375×667 与 320×568 主屏 17 枚全露出、设置页无横向溢出、预览文字与胶囊间距 ≥16px；全部 17 个入口冒烟无回归。截图 `_st_*.png`（未入库）。
+- **坑**：① **百分比 `padding`（含 `padding-top`）按容器宽度算**，不是高度——预览卡顶部内边距写成 `padding-top: 16%` 在 320 宽下只有 21px，会把日期顶到「锁屏」胶囊下面；已改成固定 `44px` / `46px`。② 套用样式时别用 `st-` 前缀（桌面便签已占），统一 `se-`；`data-*` 也用 `data-sewall/sew/secus/setg`。③ 相册选图后要**同时更新** `.se-wthumb[data-sew="custom"]` 的背景图、`.has` 类、`.se-cus` 的 `hidden` 与照片大小文案——全在 `stUI()` 里一处刷新，别分散写。④ 自选照片只在本机 IndexedDB，换设备/清站点数据即回默认，属预期。
 
 ---
 
@@ -678,7 +692,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 ## 13. 验收清单（每次发布照做）
 
 - [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关；Dock 默认 9 枚、启动台 20 个应用（MonkeyCode 已下架）
-- [ ] 手机 `/mobile.html`：解锁进入（页内无仿状态栏，锁屏只剩日期+大时钟）、主屏 16 枚图标全部加载且不溢出（393×852 与 375×667 不被 Dock 遮挡）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；时钟三页（世界时钟增删城市与搜索、秒表计次、计时器到点与后台继续）正常；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器、便签或时钟时用真实触控在 430/393/375/320 多档回归）
+- [ ] 手机 `/mobile.html`：解锁进入（页内无仿状态栏，锁屏只剩日期+大时钟）、主屏 17 枚图标全部加载且不溢出（393×852 与 375×667 五排全露出，320×568 靠紧凑档不被 Dock 遮挡）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；时钟三页（世界时钟增删城市与搜索、秒表计次、计时器到点与后台继续）正常；设置（壁纸 6 款渐变与相册选图/更换/移除、刷新后锁屏与主屏保持、「关闭默认站点」开→Safari 只留空白页、关→恢复 4 标签、恢复默认）正常；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器、便签、时钟或设置时用真实触控在 430/393/375/320 多档回归）
 - [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
 - [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号
