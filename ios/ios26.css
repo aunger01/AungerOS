@@ -2316,6 +2316,46 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
 .scr.se .se-tg.on { background: #34c759; }
 .scr.se .se-tg.on::after { transform: translateX(20px); }
 
+/* ---------- 锁屏天气设置 ---------- */
+.scr.se .se-wx-hint { margin: 14px 2px 8px; font-size: 12.5px; font-weight: 700; color: var(--se-ink-2); }
+.scr.se .se-wx-cities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scr.se .se-wx-city {
+  min-height: 40px; padding: 8px 4px; border-radius: 11px;
+  border: 1px solid rgba(118, 118, 128, 0.2);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--se-ink); font-size: 14px; font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+.scr.se .se-wx-city.on { background: #007aff; border-color: #007aff; color: #fff; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28); }
+.scr.se .se-wx-city:active { transform: scale(0.97); }
+/* 定位 + 城市搜索 */
+.scr.se .se-wx-tools { display: flex; flex-direction: column; gap: 10px; }
+.scr.se .se-wx-loc { flex: none; min-height: 42px; }
+.scr.se .se-wx-search { position: relative; }
+.scr.se .se-wx-input {
+  width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 13px;
+  border: 1px solid rgba(118, 118, 128, 0.24); border-radius: 11px;
+  background: rgba(255, 255, 255, 0.8); color: var(--se-ink); font-size: 14.5px;
+  font-family: inherit; outline: none; -webkit-appearance: none; appearance: none;
+}
+.scr.se .se-wx-input::placeholder { color: rgba(60, 60, 67, 0.42); }
+.scr.se .se-wx-input:focus { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.16); }
+.scr.se .se-wx-res {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 9;
+  max-height: 232px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(255, 255, 255, 0.98); border-radius: 12px; padding: 4px;
+  box-shadow: 0 8px 24px rgba(30, 45, 80, 0.18), 0 0 0 0.5px rgba(60, 60, 67, 0.12);
+}
+.scr.se .se-wx-res-i {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%;
+  padding: 9px 11px; border: 0; border-radius: 9px; background: none; text-align: left; font: inherit;
+}
+.scr.se .se-wx-res-i b { font-size: 14.5px; font-weight: 700; color: var(--se-ink); }
+.scr.se .se-wx-res-i small { font-size: 12px; color: var(--se-ink-2); }
+.scr.se .se-wx-res-i:active, .scr.se .se-wx-res-i:hover { background: rgba(10, 132, 255, 0.1); }
+.scr.se .se-wx-empty { padding: 12px 11px; font-size: 12.5px; line-height: 1.5; color: var(--se-ink-2); }
+.scr.se .se-wx-current { margin: 12px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--se-ink-2); }
+
 /* ---------- 关于 + 恢复默认 + GitHub ---------- */
 .scr.se .se-about { padding: 2px 16px; }
 .scr.se .se-arow {

@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-11`、`ios/apps.js?v=20261217-12`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-02`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-4`、`ios26.css?v=20261217-12`、`ios/apps.js?v=20261217-14`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-03`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -526,6 +526,8 @@ var APPS = {
 - **验收**：CDP 真实触控在 430/393/375/320 四档跑——世界时钟默认四城时间/时差/指针、搜「巴」出巴黎并添加落盘、`syd`+Enter 加悉尼、删城落盘、无结果提示、删空后刷新仍空；秒表开始/计次×2/暂停/继续/切页回来仍在走/复位；计时器预设、输入过滤、运行/暂停/继续/到点/重新计时/取消；全部入口冒烟无回归。截图 `_ck_*.png`（未入库）。
 
 ### 8.4 手机设置（`settingsScr()` / `initSettings()`）
+
+- **锁屏天气**（2026-12-17）：锁屏大时钟下方 `.lock-wx` **一行文字**（图标＋天气＋`当前° · 最低°/最高°`＋城市，点按刷新），样式在 `ios.css`。**不做胶囊卡片**：初版是半透明玻璃胶囊，和底部「进入 Aunger OS」按钮同为居中胶囊形、视觉重复（圣上反馈），2026-12-17 改成纯文字行——去掉背景/边框/圆角/阴影/backdrop-filter，只留文字 + 轻微 text-shadow，`:active` 降透明度；缓存标也从带背景小胶囊改成淡文字。三档实测一行放下、零横向溢出。数据 open-meteo 免密钥（`api.open-meteo.com/v1/forecast`，当前温度/天气码＋当日高低温，WMO 码映射见 `WX_DESC`），超时 8s；失败回退 `xz.wx.ios.cache` 并显示「缓存」小标，无缓存显示「天气暂不可用，点按重试」，绝不空白。**默认关闭、手动开启**：`wxRead()` 只有 `on === true` 才算开（不再沿用旧 `on!==false` 默认开的语义），默认关时首屏零天气请求、胶囊隐藏；开启后才拉取。存档 `xz.wx.ios.v1` = `{on, city}`，`city` 统一为对象 `{id,name,lat,lon,tz}`（`wxRead()` 兼容旧 `city` 为 id 字符串）：**三种城市来源并存**——① 6 个常用城市按钮 `data-sewx`（深圳/北京/上海/广州/成都/香港，写入预设经纬度）；② `data-wxloc`「获取当前位置」走 `navigator.geolocation`，拿经纬度后 `tz:'auto'` 由 open-meteo 自动判时区，拒绝/失败给 toast 提示可手动搜；③ `data-wxinput` 输入城市名防抖 320ms 调 open-meteo geocoding（`geocoding-api.open-meteo.com/v1/search?...&language=zh`），下拉 `.se-wx-res` 列候选（省/国家副标题，`esc()` 转义），点 `data-wxgeo` 选中写入经纬度并清空输入与下拉。切换任一来源都清旧缓存、`stUI()` 刷新（常用按钮高亮 + `.se-wx-current` 当前城市文案），派发 `xzwxchange` 让锁屏立即重拉；关闭后胶囊隐藏、零网络请求。定位/搜索经纬度只存本机，不上传。`wxBoot()` 在 IIFE 初始化区启动（不等进设置），每 30 分钟刷新；恢复默认一并重置天气（**关**/深圳、清缓存）。**验收脚本坑**：CDP `Fetch.fulfillRequest` mock open-meteo 时必须带 `Access-Control-Allow-Origin: *` 响应头，否则浏览器 CORS 拦截（天气请求是跨域）；故意 mock 500 测回退时那条 console error 属预期。
 
 对齐桌面 `os/settings.js` 里**适合手机的部分**：壁纸、Safari「关闭默认站点」、关于；不做深色模式（全站浅色液态玻璃）、不做 Dock / 启动台 / 桌面小组件 / 菜单栏配置。主屏入口 `data-act="settings"`（`os/icons/settings.png?v=20261217-1`，与桌面启动台同图），屏 id `#scr-settings`，类名前缀 `se-` / `.scr.se`（`st-` 已是桌面便签的，故意避开），样式在 `ios26.css` 末尾；设置存 `localStorage['xz.settings.ios.v1']`，**首帧恢复**：`mobile.html` 的 `<head>` 内联脚本先读 `wall` 写 `html[data-ios-wall]`，避免刷新闪默认渐变（自选照片仍需 `apps.js` 从 IndexedDB 读图后补内联 `--ios-wall`）。
 

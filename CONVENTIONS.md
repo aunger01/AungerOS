@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-11`、`ios/apps.js?v=20261217-12`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-02`；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-4`、`ios26.css?v=20261217-12`、`ios/apps.js?v=20261217-14`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-03`；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -260,7 +260,9 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | 另有 `xz.widgets.weather.loc` / `xz.widgets.weather.cache`、`xz.2048.v1`、`xz.snake.v1`、`xz.mines.v1`、`xz.doodle.v1`、`xz.doc.view` | 各小工具/访达视图偏好，均为 `xz.` 开头 |
 | `localStorage['xz.notes.ios.v1']` | **手机便签**数组 `{id,text,color,pinned,updated}`（`color` ∈ `yellow/pink/mint/sky/lilac`；与桌面 `xz.stickies.v2` 分开存） |
 | `localStorage['xz.clock.ios.cities']` | **手机时钟**城市数组 `[{tz,name}]`（`loadCities` 兼容旧纯 tz 字符串数组迁移；空数组 = 用户删光城市，合法存档、不回落默认；与桌面 `xz.clock.cities` 分开存） |
-| `localStorage['xz.settings.ios.v1']` | **手机设置** `{wall, fxBlank}`（`wall` ∈ `night/dawn/aurora/ocean/mint/dusk/custom`，坏值回落 `night`；`fxBlank` 关闭默认站点；与桌面 `xz.settings.v1` 隔离） |
+| `localStorage['xz.settings.ios.v1']` | **手机设置** `{wall, fxBlank}`（`wall` ∈ `night/dawn/aurora/ocean/mint/dusk/custom`，坏值回落 `night`；`fxBlank` 关闭默认站点；与桌面 `xz.settings.v1` 隔离）
+`localStorage['xz.wx.ios.v1']` | **锁屏天气** `{on, city}`，`city` 为 `{id,name,lat,lon,tz}`（默认关；`on:true` 才显示胶囊，兼容旧 `city` 为 id 字符串；`id` 为常用城市 id / `loc` 定位 / `geo-<geocoding id>` 搜索；与桌面天气小组件隔离）
+`localStorage['xz.wx.ios.cache']` | **锁屏天气缓存** `{code, temp, max, min, city, ts}`，断网时回退并标「缓存」；换城市/定位/搜索时清空 |
 | `IndexedDB 'xz-wall-ios'` / 表 `wall` / 键 `custom` | **手机自选壁纸** Blob（与桌面 `xz-wall` 分开；不进 localStorage） |
 | **手机小游戏键** | `xz.2048.ios.v1`、`xz.snake.ios.v1`、`xz.doodle.ios.v1`、`xz.mines.ios.v1`、`xz.tetris.ios.v1`、`xz.gomoku.ios.v1`、`xz.catchcat.ios.v2`、`xz.sudoku.ios.v1`、`xz.sudoku.ios.best`（与桌面 `xz.<名>.v1` 分开存，互不串档；围住小猫 11×11→9×9 时 v1 升到 v2） |
 | `IndexedDB 'xz-wall'` / 表 `wall` / 键 `custom` | 桌面自定义壁纸 Blob（不进 localStorage） |
@@ -297,7 +299,8 @@ python -m http.server 8777
 - 手机版：视口设成手机尺寸（约 390×844）访问 `http://localhost:8777/mobile.html?ios=1`，或桌面视口加 `?ios=1` 强制进手机版；点解锁按钮 `.lock-enter` 进入主屏。
 - 手机小游戏要用**真实触控事件**验收（无头 Chrome 走 CDP `Input.dispatchTouchEvent`，或 Playwright touchscreen），并在 430 / 393 / 375 / 320 多档宽度各跑一遍：只看 mouse click 发现不了热区过小、行缝点不到、圆点溢出被裁这类问题。断言项：单点命中/忽略（占用格、暗牌）、几何不溢出且落在容器内、存档键隔离、刷新续玩、结算后按钮仍可点、`PAGEERROR`/`console.error` 为空。
 - 手机浏览器与便签同样按真实触控逐档验收：浏览器查地址提交（网址/搜索词/禁止内嵌站点外开提示）、标签面板计数与列表一致、关标签后的激活切换；便签中文输入用 CDP `Input.insertText`，断言 `localStorage['xz.notes.ios.v1']` 内容、刷新续存、空白新便签被丢弃。**造种子数据要先导航到同源其它页（如 `/site/`）写 localStorage 再打开 `mobile.html`**，否则会被页面自己的初始存储覆盖。
-- 手机设置（壁纸 / 浏览器 / 关于）验收：CDP 真实触控点主屏「设置」进屏；选渐变断言 `html[data-ios-wall]`、`localStorage['xz.settings.ios.v1']`、预览与 `body` 的 `backgroundImage`、刷新后锁屏仍生效；自选照片用 `DOM.setFileInputFiles` 给隐藏 `.se-file` 塞图（`Runtime.evaluate` 取 objectId），断言压缩提示、内联 `--ios-wall` 是 blob 地址、刷新后从 IndexedDB 续上、移除后回落星夜且 IndexedDB 键为 null；「关闭默认站点」开 → 进 Safari 计数 1 且只有空白页、起始页收藏可点开，关 → 再进恢复 4 个固定标签。
+- 锁屏天气验收：CDP 开页面等实拉，断言 `.lock-wx` 文案含温度与城市、`xz.wx.ios.cache` 有值且 `code/temp` 合理；设置里切城市断言 `xz.wx.ios.v1.city` 变、toast、缓存清空后立即重拉；关开关断言胶囊 `hidden=true`（`disp:none`）、刷新后仍关；失败降级用 `Fetch.enable` 只拦 `*open-meteo.com*`（不能全局断网，否则本地页也开不了），断言胶囊回退缓存且 `.lock-wx-tag` 显示「缓存」；三档 393/375/320 无横向溢出、零报错。
+- 手机设置（壁纸 / 天气 / 浏览器 / 关于）验收：CDP 真实触控点主屏「设置」进屏；选渐变断言 `html[data-ios-wall]`、`localStorage['xz.settings.ios.v1']`、预览与 `body` 的 `backgroundImage`、刷新后锁屏仍生效；自选照片用 `DOM.setFileInputFiles` 给隐藏 `.se-file` 塞图（`Runtime.evaluate` 取 objectId），断言压缩提示、内联 `--ios-wall` 是 blob 地址、刷新后从 IndexedDB 续上、移除后回落星夜且 IndexedDB 键为 null；「关闭默认站点」开 → 进 Safari 计数 1 且只有空白页、起始页收藏可点开，关 → 再进恢复 4 个固定标签。
 - 线上复验：push 后先轮询动态页（`/desktop` 或 `/mobile`）看版本号是否换新，再对静态文件做哈希比对，最后跑一遍线上冒烟；注意 CF 软 404 与边缘缓存坑（MAINTENANCE §12）。
 
 ---

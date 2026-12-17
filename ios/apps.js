@@ -5297,6 +5297,150 @@
     selectTab('world');
   }
 
+  /* ---------- 锁屏天气胶囊：open-meteo 免密钥；存档 xz.wx.ios.v1({on,city:{id,name,lat,lon,tz}})，缓存 xz.wx.ios.cache；
+     默认关闭、手动开启；失败回退缓存并标注，无缓存提示点按重试；
+     城市三种来源：常用快捷 / 获取当前位置 / 输入城市名搜索（geocoding）；定位与搜索得到的经纬度只存本机。 ---------- */
+  var WX_KEY = 'xz.wx.ios.v1', WX_CACHE = 'xz.wx.ios.cache';
+  var WX_CITIES = [
+    { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' },
+    { id: 'bj', name: '北京', lat: 39.9042, lon: 116.4074, tz: 'Asia/Shanghai' },
+    { id: 'sh', name: '上海', lat: 31.2304, lon: 121.4737, tz: 'Asia/Shanghai' },
+    { id: 'gz', name: '广州', lat: 23.1291, lon: 113.2644, tz: 'Asia/Shanghai' },
+    { id: 'cd', name: '成都', lat: 30.5728, lon: 104.0668, tz: 'Asia/Shanghai' },
+    { id: 'hk', name: '香港', lat: 22.3193, lon: 114.1694, tz: 'Asia/Hong_Kong' }
+  ];
+  var WX_DESC = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾凇', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 61: '小雨', 63: '中雨', 65: '大雨', 71: '小雪', 73: '中雪', 75: '大雪', 80: '阵雨', 81: '阵雨', 82: '强阵雨', 95: '雷雨', 96: '雷雨伴冰雹', 99: '强雷雨伴冰雹' };
+  // 默认关闭：只有显式 o.on === true 才算开启（老存档 on!==false 默认开的语义不再沿用）
+  function wxRead() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(WX_KEY) || '{}') || {}; } catch (e) { o = {}; }
+    var city = wxCity('sz');
+    // 新存档 city 为对象；兼容旧的 id 字符串
+    if (o.city && typeof o.city === 'object' && typeof o.city.lat === 'number' && typeof o.city.lon === 'number') {
+      city = { id: String(o.city.id || 'loc'), name: String(o.city.name || '当前位置'), lat: o.city.lat, lon: o.city.lon, tz: o.city.tz || 'Asia/Shanghai' };
+    } else if (typeof o.city === 'string') {
+      city = wxCity(o.city);
+    }
+    return { on: o.on === true, city: city };
+  }
+  function wxWrite(o) { try { localStorage.setItem(WX_KEY, JSON.stringify(o)); } catch (e) {} }
+  function wxCity(id) {
+    for (var i = 0; i < WX_CITIES.length; i++) if (WX_CITIES[i].id === id) return WX_CITIES[i];
+    return WX_CITIES[0];
+  }
+  // 把选中的城市（常用/定位/搜索）统一写成对象存档
+  function wxSetCity(c) {
+    var wc = wxRead();
+    wc.city = { id: c.id, name: c.name, lat: c.lat, lon: c.lon, tz: c.tz || 'Asia/Shanghai' };
+    wxWrite(wc);
+  }
+  var wxGeoResults = [];   // 最近一次搜索的候选，供点击选中时用
+  // 定位：拿经纬度后由 open-meteo 用 timezone=auto 自动判时区；失败给 toast
+  function wxLocate(toast) {
+    if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
+      toast('当前浏览器不支持定位，请手动搜索城市'); return;
+    }
+    toast('正在获取位置…');
+    try {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var lat = pos.coords.latitude, lon = pos.coords.longitude;
+        wxSetCity({ id: 'loc', name: '当前位置', lat: lat, lon: lon, tz: 'auto' });
+        wxCacheSet({});
+        var el = document.getElementById('scr-settings');
+        if (el && el.__seInited) {
+          var inp = el.querySelector('[data-wxinput]'); if (inp) inp.value = '';
+          var res = el.querySelector('[data-wxres]'); if (res) { res.hidden = true; res.innerHTML = ''; }
+        }
+        stUI();
+        window.dispatchEvent(new CustomEvent('xzwxchange'));
+        toast('已定位到当前位置');
+      }, function (err) {
+        var msg = (err && err.code === 1) ? '定位权限被拒绝，可手动搜索城市' :
+          (err && err.code === 2) ? '暂时无法获取位置，请手动搜索城市' : '定位失败，请手动搜索城市';
+        toast(msg);
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 });
+    } catch (e) { toast('定位失败，请手动搜索城市'); }
+  }
+  function wxCacheGet() {
+    try { var o = JSON.parse(localStorage.getItem(WX_CACHE) || 'null'); return o && typeof o.temp === 'number' ? o : null; } catch (e) { return null; }
+  }
+  function wxCacheSet(o) { try { localStorage.setItem(WX_CACHE, JSON.stringify(o)); } catch (e) {} }
+  function wxIcon(code) {
+    if (code === 0 || code === 1) return '☀';
+    if (code === 2 || code === 3) return '☁';
+    if (code === 45 || code === 48) return '≋';
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return '☂';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '❄';
+    if (code >= 95) return '⚡';
+    return '☁';
+  }
+  var wxState = 'loading';   // loading | ok | stale | err
+  function wxRender() {
+    var cap = document.getElementById('lock-wx');
+    if (!cap) return;
+    var cfg = wxRead();
+    if (!cfg.on) { cap.hidden = true; return; }
+    cap.hidden = false;
+    var ico = cap.querySelector('.lock-wx-ico'), main = cap.querySelector('.lock-wx-main'),
+        cityEl = cap.querySelector('.lock-wx-city'), tag = cap.querySelector('.lock-wx-tag');
+    var c = cfg.city, cc = wxCacheGet();
+    if (cityEl) cityEl.textContent = c.name;
+    if (wxState === 'ok' && cc) {
+      if (ico) ico.textContent = wxIcon(cc.code);
+      if (main) main.textContent = (WX_DESC[cc.code] || '天气') + ' ' + Math.round(cc.temp) + '° · ' + Math.round(cc.min) + '°/' + Math.round(cc.max) + '°';
+      if (tag) { tag.hidden = true; tag.textContent = ''; }
+    } else if ((wxState === 'stale' || wxState === 'loading') && cc) {
+      if (ico) ico.textContent = wxIcon(cc.code);
+      if (main) main.textContent = (WX_DESC[cc.code] || '天气') + ' ' + Math.round(cc.temp) + '° · ' + Math.round(cc.min) + '°/' + Math.round(cc.max) + '°';
+      if (tag) { tag.hidden = wxState !== 'stale'; tag.textContent = wxState === 'stale' ? '缓存' : ''; }
+    } else if (wxState === 'loading' && !cc) {
+      if (ico) ico.textContent = '◌';
+      if (main) main.textContent = '正在获取天气…';
+      if (tag) tag.hidden = true;
+    } else {
+      if (ico) ico.textContent = '⚠';
+      if (main) main.textContent = '天气暂不可用，点按重试';
+      if (tag) tag.hidden = true;
+    }
+  }
+  function wxFetch() {
+    var cfg = wxRead();
+    if (!cfg.on) { wxRender(); return; }
+    var c = cfg.city;
+    wxState = 'loading'; wxRender();
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+      '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min' +
+      '&timezone=' + encodeURIComponent(c.tz) + '&forecast_days=1';
+    var done = false;
+    function fail() { if (done) return; done = true; wxState = wxCacheGet() ? 'stale' : 'err'; wxRender(); }
+    try {
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      var tm = setTimeout(function () { if (ctl) ctl.abort(); fail(); }, 8000);
+      fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).then(function (j) {
+        clearTimeout(tm);
+        if (done) return; done = true;
+        var cur = j && j.current, daily = j && j.daily;
+        if (!cur || typeof cur.temperature_2m !== 'number' || !daily || !daily.temperature_2m_max || !daily.temperature_2m_min) throw new Error('bad data');
+        wxCacheSet({ code: cur.weather_code, temp: cur.temperature_2m, max: daily.temperature_2m_max[0], min: daily.temperature_2m_min[0], city: c.id, ts: Date.now() });
+        wxState = 'ok'; wxRender();
+      }).catch(fail);
+    } catch (e) { fail(); }
+  }
+  function wxBoot() {
+    if (!document.getElementById('lock-wx')) return;   // 锁屏已滑走则无需启动
+    var cap = document.getElementById('lock-wx');
+    if (!cap.__wxClick) { cap.__wxClick = true; cap.addEventListener('click', wxFetch); }
+    wxFetch();
+    if (!window.__wxBooted) {
+      window.__wxBooted = true;
+      window.addEventListener('xzwxchange', function () { wxFetch(); });
+      setInterval(function () { wxFetch(); }, 30 * 60 * 1000);
+    }
+  }
+
   /* ---------- 设置（对齐桌面 os/settings.js 里适合手机的部分：壁纸 / 浏览器「关闭默认站点」/ 关于；
      不做深色模式与 Dock、小组件、菜单栏配置。
      设置存 localStorage['xz.settings.ios.v1']（与桌面 xz.settings.v1 隔离）；
@@ -5304,7 +5448,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-13';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261217-14';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5469,6 +5613,27 @@
           '</div>' +
         '</section>' +
 
+        '<p class="se-sec">锁屏天气</p>' +
+        '<section class="se-card se-wx">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>显示天气</b><small>默认关闭，打开后锁屏时钟下方显示天气胶囊，点按可刷新。数据来自 open-meteo，失败时用上次缓存。</small></div>' +
+            '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="显示锁屏天气" data-setg="wxOn"></button>' +
+          '</div>' +
+          '<p class="se-wx-hint">定位或搜索城市</p>' +
+          '<div class="se-wx-tools">' +
+            '<button type="button" class="se-btn se-wx-loc" data-wxloc>⌖ 获取当前位置</button>' +
+            '<div class="se-wx-search">' +
+              '<input type="search" class="se-wx-input" data-wxinput placeholder="输入城市名，如 杭州" autocomplete="off" />' +
+              '<div class="se-wx-res" data-wxres hidden></div>' +
+            '</div>' +
+          '</div>' +
+          '<p class="se-wx-hint">常用城市</p>' +
+          '<div class="se-wx-cities">' + WX_CITIES.map(function (c) {
+            return '<button type="button" class="se-wx-city" data-sewx="' + c.id + '">' + c.name + '</button>';
+          }).join('') + '</div>' +
+          '<div class="se-wx-current" data-wxcurrent></div>' +
+        '</section>' +
+
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
@@ -5508,10 +5673,17 @@
     var info = el.querySelector('.se-cus-info');
     if (info && stBlob) info.textContent = '当前自选照片约 ' + Math.max(1, Math.round(stBlob.size / 1024)) + ' KB，仅保存在本机浏览器，不上传、不占站点流量。';
     [].slice.call(el.querySelectorAll('.se-tg')).forEach(function (b) {
-      var on = !!s[b.getAttribute('data-setg')];
+      var key = b.getAttribute('data-setg');
+      var on = key === 'wxOn' ? wxRead().on : !!s[key];
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    var wxCfg = wxRead();
+    [].slice.call(el.querySelectorAll('[data-sewx]')).forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-sewx') === wxCfg.city.id);
+    });
+    var cur = el.querySelector('[data-wxcurrent]');
+    if (cur) cur.textContent = '当前城市：' + wxCfg.city.name + (wxCfg.city.id === 'loc' ? '（定位）' : '');
   }
 
   function initSettings() {
@@ -5569,6 +5741,13 @@
       }
       if ((b = e.target.closest('[data-setg]'))) {
         var key = b.getAttribute('data-setg');
+        if (key === 'wxOn') {
+          var wc = wxRead(); wc.on = !wc.on; wxWrite(wc);
+          stUI();
+          window.dispatchEvent(new CustomEvent('xzwxchange'));
+          toast(wc.on ? '已开启锁屏天气' : '已关闭锁屏天气');
+          return;
+        }
         var cur = stRead();
         var nv = !cur[key];
         cur[key] = nv;
@@ -5578,14 +5757,75 @@
         toast(nv ? '已开启，下次打开 Safari 生效' : '已关闭，下次打开 Safari 恢复默认站点');
         return;
       }
+      if ((b = e.target.closest('[data-sewx]'))) {
+        var wid = b.getAttribute('data-sewx');
+        wxSetCity(wxCity(wid));
+        wxCacheSet({});   // 换城市清掉旧缓存，避免显示错城市
+        stUI();
+        window.dispatchEvent(new CustomEvent('xzwxchange'));
+        toast('已切换到「' + wxCity(wid).name + '」');
+        return;
+      }
+      if (e.target.closest('[data-wxloc]')) { wxLocate(toast); return; }
+      if ((b = e.target.closest('[data-wxgeo]'))) {
+        var gi = parseInt(b.getAttribute('data-wxgeo'), 10);
+        var g = wxGeoResults[gi];
+        if (g) {
+          wxSetCity({ id: 'geo-' + g.id, name: g.name, lat: g.latitude, lon: g.longitude, tz: g.timezone || 'Asia/Shanghai' });
+          wxCacheSet({});
+          var resBox = el.querySelector('[data-wxres]'); if (resBox) { resBox.hidden = true; resBox.innerHTML = ''; }
+          var inp = el.querySelector('[data-wxinput]'); if (inp) inp.value = '';
+          stUI();
+          window.dispatchEvent(new CustomEvent('xzwxchange'));
+          toast('已切换到「' + g.name + '」');
+        }
+        return;
+      }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
         stWrite({ wall: 'night', fxBlank: false });
+        wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
+        wxCacheSet({});
+        window.dispatchEvent(new CustomEvent('xzwxchange'));
         if (before.fxBlank) fxResetPending = true;
         stPaintWall(); stUI();
         toast(before.wall === 'custom' && stBlob ? '已恢复默认设置（自选照片仍保留，可随时切回）' : '已恢复默认设置');
       }
     });
+
+    // 城市名搜索：输入防抖 -> geocoding -> 下拉候选
+    var wxInp = el.querySelector('[data-wxinput]'), wxRes = el.querySelector('[data-wxres]'), wxTm = 0, wxSeq = 0;
+    if (wxInp && wxRes) {
+      wxInp.addEventListener('input', function () {
+        var q = wxInp.value.replace(/^\s+|\s+$/g, '');
+        clearTimeout(wxTm);
+        if (!q) { wxRes.hidden = true; wxRes.innerHTML = ''; wxGeoResults = []; return; }
+        var seq = ++wxSeq;
+        wxTm = setTimeout(function () {
+          var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=8&language=zh&format=json';
+          var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+          var tmo = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+          fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+            if (!r.ok) throw new Error('http ' + r.status); return r.json();
+          }).then(function (j) {
+            clearTimeout(tmo);
+            if (seq !== wxSeq) return;
+            wxGeoResults = (j && j.results) || [];
+            if (!wxGeoResults.length) { wxRes.innerHTML = '<div class="se-wx-empty">没找到相关城市，换个关键词试试</div>'; wxRes.hidden = false; return; }
+            wxRes.innerHTML = wxGeoResults.map(function (g, i) {
+              var sub = [g.admin1, g.country].filter(Boolean).join(' · ');
+              return '<button type="button" class="se-wx-res-i" data-wxgeo="' + i + '"><b>' + esc(g.name) + '</b><small>' + esc(sub) + '</small></button>';
+            }).join('');
+            wxRes.hidden = false;
+          }).catch(function () {
+            clearTimeout(tmo);
+            if (seq !== wxSeq) return;
+            wxRes.innerHTML = '<div class="se-wx-empty">搜索失败，请检查网络后重试</div>'; wxRes.hidden = false;
+          });
+        }, 320);
+      });
+      wxInp.addEventListener('focus', function () { if (wxRes.innerHTML) wxRes.hidden = false; });
+    }
     if (fileInput) fileInput.addEventListener('change', function () {
       var f = fileInput.files && fileInput.files[0];
       if (!f) return;
@@ -5792,6 +6032,7 @@
   initNotes();
   initClock();
   initSettings();
+  wxBoot();   // 锁屏天气：首屏即拉取，不依赖进入设置
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
