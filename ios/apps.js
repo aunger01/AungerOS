@@ -5304,7 +5304,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-12';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261217-13';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5337,6 +5337,13 @@
       d.setAttribute('data-ios-wall', s.wall);
       d.style.removeProperty('--ios-wall');
     }
+    // 主题色跟随壁纸：映射表由 mobile.html 首帧脚本注入；custom 图未读出时先按星夜上色
+    try {
+      var m = document.querySelector('meta[name="theme-color"]');
+      var th = window.XZWallTheme || {};
+      var wid = (s.wall === 'custom' && !stUrl) ? 'night' : s.wall;
+      if (m && th[wid]) m.setAttribute('content', th[wid]);
+    } catch (e) {}
   }
   function stSetBlob(blob) {
     if (stUrl) { try { URL.revokeObjectURL(stUrl); } catch (e) {} stUrl = ''; }

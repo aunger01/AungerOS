@@ -17,19 +17,27 @@
 <link rel="icon" type="image/png" href="os/icons/aunger-64.png?v=20261210-1" />
 <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />
 <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#1c1c1e" />
+<meta name="theme-color" content="#1e2a6e" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="stylesheet" href="ios/ios.css?v=20261217-3" />
 <link rel="stylesheet" href="ios/ios26.css?v=20261217-11" />
 <script>
-  // 壁纸：首帧前先把上次选的壁纸挂到 <html>（内置款只切属性，渐变换色；自选照片随后由 ios/apps.js 从 IndexedDB 读图补上）
+  // 壁纸 / 主题色：首帧前先把上次选的壁纸挂到 <html>，并同步 theme-color（内置款只切属性，渐变换色；自选照片随后由 ios/apps.js 从 IndexedDB 读图补上）
+  // 映射取各壁纸渐变深色端，保证黑/白状态栏文字都清楚；桌面端 desktop.html 有自己的深色 meta，不受这里影响
+  window.XZWallTheme = {
+    night: '#1e2a6e', dawn: '#2b1f4a', aurora: '#0c1430',
+    ocean: '#071a33', mint: '#0b5e63', dusk: '#3a1b5e', custom: '#2c2c34'
+  };
   (function () {
     try {
       var s = JSON.parse(localStorage.getItem('xz.settings.ios.v1') || '{}') || {};
       if (s.wall && /^(night|dawn|aurora|ocean|mint|dusk|custom)$/.test(s.wall)) {
         document.documentElement.setAttribute('data-ios-wall', s.wall);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m && window.XZWallTheme[s.wall]) m.setAttribute('content', window.XZWallTheme[s.wall]);
       }
     } catch (e) {}
   })();
@@ -150,7 +158,7 @@
 <script src="os/content.js?v=20261210-3"></script>
 <script src="os/collections.js?v=20261211-4"></script>
 <script src="os/cases.js?v=20261210-3"></script>
-<script src="ios/apps.js?v=20261217-11"></script>
+<script src="ios/apps.js?v=20261217-12"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
 <script>

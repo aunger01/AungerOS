@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-11`、`ios/apps.js?v=20261217-11`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-02`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-11`、`ios/apps.js?v=20261217-12`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-02`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -55,7 +55,7 @@ CONVENTIONS.md          双端开发规范与源码导读（电脑端/手机端�
 index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
 desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
 mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
-manifest.json           PWA manifest（icons 用 *-v2.png；description 文案也要与新标签一致）
+manifest.json           PWA manifest（icons 用 *-v2.png；description 文案也要与新标签一致；theme_color/background_color 为三端共用兜底色 `#1e2a6e`，start_url 保持 `/` 靠 index.html 按 UA 分流）
 apple-touch-icon-v2.png **当前生效**的主屏图标（无 alpha，见 §11）
 apple-touch-icon.png / apple-touch-icon-precomposed.png  历史遗留，勿当现行图标改；head 与 manifest 均不引用
 favicon.ico             站点根 favicon（与 site/favicon.ico 是两个文件）
@@ -536,6 +536,7 @@ var APPS = {
 - **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 9 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
 - **Safari 顶栏配色**：`.scr.safari` 旧样式（`ios.css` 的「Safari（上线效果）」段）曾把顶栏写死暖米色 `rgba(248,244,235,.94)`、屏底 `#efeae0`，和通用 `.nav` 的冷调玻璃 `color-mix(in srgb, var(--i-bg) 88%, #fff)`（设置、便签等所有屏都用它）明显不一致，实拍偏黄。2026-12-17 删掉这两条覆盖：`.scr.safari` 只保留 `background: var(--i-bg)`，顶栏回归通用 `.nav`；底部 `.fx-bar` 本来就是冷调 `rgba(250,248,252,.9)`＋毛玻璃，不动。以后给 Safari 加样式别再单写顶栏底色。
 - **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；同日**便签**列表页照此删去 `h1.nt-title`（28px，窄屏 25px），只留右上角「共 N 条」，两屏规则一致；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
+- **主题色 / PWA**（2026-12-17）：手机 `mobile.html` 的 `<meta name="theme-color">` 由首帧脚本与 `stPaintWall()` 按壁纸同步（映射 `window.XZWallTheme`：星夜 `#1e2a6e` / 晨曦 `#2b1f4a` / 极光 `#0c1430` / 深海 `#071a33` / 薄荷 `#0b5e63` / 暮霞 `#3a1b5e` / 相册 `#2c2c34`，取渐变深色端保证状态栏文字清楚）；并加 `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">` 让状态栏透明、壁纸延伸到顶（真机观感需圣上确认，若 App 内浅色屏白字不清可改回 `default`）。`manifest.json` 三端共用，`theme_color` / `background_color` 从旧 `#1c1c1e` 改为默认星夜色 `#1e2a6e` 作兜底；**`start_url` 必须保持 `/`**——`index.html` 是按 UA 把手机送 `mobile.html`、桌面送 `desktop.html` 的分流页，改成 `/mobile` 会把桌面 PWA 也带进手机版；桌面端 `desktop.html` 的深色 `#1c1c1e` meta 不动（深色主题本就配套）。
 - **验收**（CDP 真实触控）：393×852 点主屏「设置」进屏；点「晨曦」→ `html[data-ios-wall]=dawn`、`body` 与预览 `backgroundImage` 变径向渐变、toast、落盘；刷新后锁屏即晨曦；`DOM.setFileInputFiles` 给隐藏 `.se-file` 依次塞 46KB JPEG（原样保留 toast「已设为壁纸（45 KB）」）、4KB PNG（压缩 4→3 KB）与 5MB 噪点 PNG（压缩 5014→852 KB 并设为壁纸）；回主屏与刷新后锁屏都是自选照片（IndexedDB 续上）；移除后回落星夜、IndexedDB 键为 `null`、列表与高亮同步；开关开 → 进 Safari 计数 1、仅 `blank1` 起始页（4 个收藏可点，点 IP 检测变 2 个标签）；关 → 再进恢复 4 个固定标签并激活 `site`；恢复默认清空 `fxBlank` 并回星夜；375×667 与 320×568 主屏 17 枚全露出、设置页无横向溢出、预览文字与胶囊间距 ≥16px；全部 17 个入口冒烟无回归。截图 `_st_*.png`（未入库）。
 - **坑**：① **百分比 `padding`（含 `padding-top`）按容器宽度算**，不是高度——预览卡顶部内边距写成 `padding-top: 16%` 在 320 宽下只有 21px，会把日期顶到「锁屏」胶囊下面；已改成固定 `44px` / `46px`。② 套用样式时别用 `st-` 前缀（桌面便签已占），统一 `se-`；`data-*` 也用 `data-sewall/sew/secus/setg`。③ 相册选图后要**同时更新** `.se-wthumb[data-sew="custom"]` 的背景图、`.has` 类、`.se-cus` 的 `hidden` 与照片大小文案——全在 `stUI()` 里一处刷新，别分散写。④ 自选照片只在本机 IndexedDB，换设备/清站点数据即回默认，属预期。
 
