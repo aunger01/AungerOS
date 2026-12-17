@@ -495,7 +495,7 @@
   overflow: hidden;
 }
 
-/* ===== 仿 Safari：内嵌主页 / IP 检测 · 底部工具条 + 标签面板 ===== */
+/* ===== 仿 Safari：多标签 + 地址栏 + 标签面板（对齐桌面浏览器行为，按触控重排） ===== */
 .scr.safari .fx-body { position: relative; overflow: hidden; padding-bottom: 0; }
 
 .fx-page { position: absolute; inset: 0; overflow: auto; display: none; -webkit-overflow-scrolling: touch; }
@@ -503,37 +503,108 @@
 .fx-page.cs-wrap { padding: 16px 16px 20px; }
 .fx-page.frame { overflow: hidden; padding: 0; }
 .fx-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.fx-page.fx-blank { background: linear-gradient(180deg, #f5f7fb 0%, #e9eef6 100%); }
 
+/* 轻提示（不支持内嵌 / 分享结果） */
+.fx-toast {
+  position: absolute; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 6;
+  transform: translate(-50%, 6px); max-width: 86%;
+  padding: 9px 15px; border-radius: 13px;
+  background: rgba(38, 42, 52, 0.92); color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fx-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 底部工具条：[后退] [地址胶囊] [前进] [分享] [标签数] */
 .fx-bar {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  gap: 6px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   background: rgba(250, 248, 252, 0.9);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--i-line);
 }
-.fx-arrow { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--i-ink); flex: none; }
-.fx-arrow:disabled { opacity: 0.28; }
-.fx-pill {
-  flex: 1; min-width: 0; height: 34px;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 0 12px;
-  background: rgba(60, 60, 67, 0.09);
-  border-radius: 10px;
-  font-size: 13.5px; font-weight: 600; color: var(--i-ink);
+.fx-arrow, .fx-share {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--i-ink); flex: none; border: 0; background: transparent; padding: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
 }
-.fx-pill .fx-fav { width: 15px; height: 15px; border-radius: 3px; flex: none; }
+.fx-arrow:disabled { opacity: 0.28; }
+.fx-arrow:active:not(:disabled), .fx-share:active { background: rgba(60, 60, 67, 0.1); }
+.fx-pillwrap { flex: 1; min-width: 0; display: flex; }
+.fx-pill {
+  flex: 1; min-width: 0; height: 36px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 12px; border: 0;
+  background: rgba(60, 60, 67, 0.09);
+  border-radius: 11px;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--i-ink);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-pill:active { background: rgba(60, 60, 67, 0.16); }
+.fx-pill .fx-ico, .fx-sico { width: 20px; height: 20px; display: grid; place-items: center; flex: none; }
+.fx-mini { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; display: block; flex: none; }
+.fx-mini.fx-ico-svg { display: grid; place-items: center; color: #5c6578; border-radius: 0; }
+.fx-mini.fx-ico-svg svg { width: 18px; height: 18px; display: block; }
 .fx-pill .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-pill .fx-name.ph { color: #8a93a5; font-weight: 500; }
+/* 编辑态：胶囊换成输入框 + 取消 */
+.fx-url {
+  display: none; flex: 1; min-width: 0; height: 36px; box-sizing: border-box;
+  padding: 0 12px; border: 0; border-radius: 11px;
+  background: #fff; color: #1c1f27; font: inherit; font-size: 16px; font-weight: 500; outline: none;
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.55), 0 2px 8px rgba(40, 55, 90, 0.12);
+  -webkit-appearance: none; appearance: none; user-select: text; -webkit-user-select: text;
+}
+.fx-url::placeholder { color: #9aa2b1; font-weight: 400; }
+.fx-cancel {
+  display: none; flex: none; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--i-blue, #0a84ff);
+  padding: 8px 4px 8px 6px; line-height: 1; -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.safari.fx-editing .fx-pill,
+.scr.safari.fx-editing .fx-arrow,
+.scr.safari.fx-editing .fx-share,
+.scr.safari.fx-editing .fx-count { display: none; }
+.scr.safari.fx-editing .fx-url,
+.scr.safari.fx-editing .fx-cancel { display: block; }
+
 .fx-count {
   flex: none; min-width: 34px; height: 34px; padding: 0 6px;
   border-radius: 9px;
   border: 1.6px solid rgba(60, 60, 67, 0.42);
+  background: transparent; cursor: pointer;
   font-size: 13px; font-weight: 700; color: var(--i-ink);
   display: grid; place-items: center;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
 }
+.fx-count:active { background: rgba(60, 60, 67, 0.1); }
+
+/* 新标签页（iOS 起始页）：常用收藏四宫格 + 提示 */
+.fx-start { padding: 22px 18px 24px; }
+.fx-start-hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+.fx-start-hd b { font-size: 21px; font-weight: 800; color: #1c1f27; letter-spacing: 0.01em; }
+.fx-start-hd span { font-size: 12.5px; font-weight: 600; color: #8a93a5; }
+.fx-favs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 4px; margin-top: 20px; }
+.fx-fav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0;
+  border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-fav-btn .tile {
+  width: 58px; height: 58px; border-radius: 15px; display: grid; place-items: center;
+  background: #fff; box-shadow: 0 4px 14px rgba(40, 55, 90, 0.12), 0 0 0 0.5px rgba(40, 55, 90, 0.06);
+  transition: transform 0.12s ease;
+}
+.fx-fav-btn:active .tile { transform: scale(0.93); }
+.fx-fav-btn .tile img { width: 36px; height: 36px; border-radius: 8px; object-fit: contain; display: block; }
+.fx-fav-btn .tile svg { width: 30px; height: 30px; color: #31477e; display: block; }
+.fx-fav-btn .lb { font-size: 11px; font-weight: 600; color: #262b36; letter-spacing: -0.1px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.fx-start-tip { margin: 26px 0 0; text-align: center; font-size: 12.5px; color: #8a93a5; }
 
 .fx-mask {
   position: absolute; inset: 0; z-index: 4;
@@ -555,19 +626,55 @@
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0.25, 1);
 }
 .fx-sheet.open { transform: translateY(0); }
-.fx-sheet h4 { font-size: 12.5px; font-weight: 600; color: var(--i-ink-3); padding: 8px 8px; }
-.fx-sheet-item {
-  display: flex; align-items: center; gap: 10px;
-  width: 100%; padding: 11px 10px;
-  border-radius: 12px;
-  font-size: 14.5px; color: var(--i-ink); text-align: left;
+.fx-sheet h4 {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px 8px; margin: 0;
+  font-size: 12.5px; font-weight: 600; color: var(--i-ink-3);
 }
-.fx-sheet-item.on { background: rgba(60, 60, 67, 0.1); font-weight: 600; }
-.fx-sheet-item img { width: 21px; height: 21px; border-radius: 5px; flex: none; }
-.fx-sheet-item .fx-shield { width: 21px; height: 21px; display: grid; place-items: center; color: var(--i-ink-2); flex: none; }
-.fx-sheet-item .fx-shield svg { width: 19px; height: 19px; }
-.fx-sheet-item .ck { margin-left: auto; color: #0a84ff; font-weight: 700; display: none; }
-.fx-sheet-item.on .ck { display: block; }
+.fx-sheet-done {
+  border: 0; background: transparent; font: inherit; font-size: 14.5px; font-weight: 700;
+  color: var(--i-blue, #0a84ff); padding: 6px 8px; border-radius: 9px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-sheet-done:active { background: rgba(60, 60, 67, 0.08); }
+.fx-slist { max-height: 46vh; overflow: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+.fx-srow { display: flex; align-items: center; gap: 2px; border-radius: 12px; }
+.fx-srow.on { background: rgba(60, 60, 67, 0.1); }
+.fx-srow-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 11px 8px 11px 10px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 15px; color: var(--i-ink); text-align: left;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-srow.on .fx-srow-main { font-weight: 600; }
+.fx-srow-main .fx-stitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fx-srow-x {
+  flex: none; width: 36px; height: 36px; margin-right: 3px; border: 0; border-radius: 50%;
+  background: transparent; color: #7a8291; font: inherit; font-size: 20px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-srow-x:active { background: rgba(60, 60, 67, 0.12); color: #262b36; }
+.fx-sheet-add {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 46px; margin-top: 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.1); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.fx-sheet-add .plus { font-size: 19px; font-weight: 500; line-height: 1; margin-top: -2px; }
+.fx-sheet-add:active { background: rgba(58, 74, 108, 0.2); }
+
+/* 窄屏（≤350px）：工具条与起始页各收一档 */
+@media (max-width: 350px) {
+  .fx-bar { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .fx-arrow, .fx-share { width: 32px; height: 32px; }
+  .fx-pill { font-size: 13px; padding: 0 8px; }
+  .fx-fav-btn .tile { width: 52px; height: 52px; border-radius: 14px; }
+  .fx-fav-btn .tile img { width: 32px; height: 32px; }
+  .fx-fav-btn .lb { font-size: 10.5px; }
+}
+
 
 /* ---------- 通讯录详情 · 可读性优化（仿 iOS 通讯录：浅底深字 + 实心白按钮） ---------- */
 .scr.ct-glass .fl-float {

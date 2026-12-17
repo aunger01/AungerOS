@@ -442,122 +442,423 @@
         '<span class="cov"><img src="' + attr(c.cover) + '" alt="" loading="lazy" decoding="async" /></span>' +
         '<span class="row"><span class="idx">CASE ' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(c.title) + '</span><span class="go">→</span></span></a>';
     }).join('');
-    return '<div class="cs-wrap fx-page pane-' + key + '" data-page="' + key + '">' +
+    return '<div class="cs-wrap fx-page pane-' + key + '" data-page="' + key + '" data-tk="' + key + '">' +
       '<div class="cs-brand"><img src="os/icons/claude.svg" alt="" /><b>' + f.wm + '</b><span class="x">×</span><span class="by">Aunger OS</span></div>' +
       '<h1 class="cs-h-m">' + f.h + '</h1>' + cases + '</div>';
   }
-  /* ---------- 仿 Safari：四页标签 + 底部工具条 + 标签面板 ---------- */
+  /* ---------- 仿 Safari：多标签页 + 地址栏 + 标签面板 ----------
+     对齐桌面 os/apps.js 的浏览器行为，按触控重排（不做多窗口）：
+     · 底部工具条：[‹ 后退] [地址胶囊：点一下变输入框] [› 前进] [↗ 分享] [N 标签]
+     · 输入网址/搜索词回车：预览标签内跳转记历史；固定页上回车开新预览标签；
+       禁止内嵌的站点直接系统新标签打开并提示（同桌面 NO_FRAME）
+     · 标签可关（IP检测固定不可关），全关自动补一张空白新标签；新标签页 = iOS 起始页收藏
+     · 主页工具卡 postMessage 仍开预览标签并按地址复用 */
   var IP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.3-2.9 7.9-7 9.4-4.1-1.5-7-5.1-7-9.4V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/></svg>';
-  var FX_ORDER = ['site', 'fable', 'design', 'ip'];
-  var FX_PAGES = {
-    site:   { name: '安杰主页', icon: 'os/icons/aunger-48.png', src: '/site/' },
-    fable:  { name: 'Claude Fable', icon: 'os/icons/claude.svg' },
-    design: { name: 'Claude Design', icon: 'os/icons/claude.svg' },
-    ip:     { name: 'IP检测', icon: '', src: '/safeip/' }
+  var GLOBE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 4 5.3 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.3-4-8.5s1.4-6.1 4-8.5Z"/></svg>';
+  var GRID_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>';
+  var SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 11.5h-1A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5h-1"/><path d="M12 15V3.5"/><path d="m8 7.5 4-4 4 4"/></svg>';
+  var FX_FIXED = {
+    site:   { key: 'site',   name: '安杰主页',      icon: 'os/icons/aunger-48.png', src: '/site/' },
+    fable:  { key: 'fable',  name: 'Claude Fable',  icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-fable.html' },
+    design: { key: 'design', name: 'Claude Design', icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-design.html' },
+    ip:     { key: 'ip',     name: 'IP检测',        icon: '', src: '/safeip/', pinned: true }
   };
-  var fxCur = 'site';
+  var FX_FAVS = ['site', 'fable', 'design', 'ip'];
+  var fxTabs = [];        // 标签对象数组，顺序即面板顺序
+  var fxActive = '';      // 当前标签 key
+  var fxSeq = 0;
+  var fxEditing = false;  // 地址栏编辑态
   var fxInited = false;
-  function fxSheetHtml() {
-    return '<h4>标签页 · ' + FX_ORDER.length + '</h4>' + FX_ORDER.map(function (k) {
-      var p = FX_PAGES[k];
-      var ico = p.icon
-        ? '<img src="' + attr(p.icon) + '" alt="" />'
-        : '<span class="fx-shield">' + IP_SVG + '</span>';
-      return '<button class="fx-sheet-item" type="button" data-fxpage="' + k + '">' + ico +
-        '<span>' + esc(p.name) + '</span><span class="ck">✓</span></button>';
-    }).join('');
+  var fxToastTm = 0;
+
+  // 常见禁止 iframe 嵌套的站点：命中直接用系统新标签，省一次白屏（名单同桌面版）
+  var FX_NO_FRAME = ['google.com', 'googleusercontent.com', 'github.com', 'x.com', 'twitter.com',
+    'youtube.com', 'facebook.com', 'instagram.com', 'linkedin.com', 'reddit.com', 'amazon.com',
+    'taobao.com', 'tmall.com', 'jd.com', 'weibo.com', 'zhihu.com', 'xiaohongshu.com',
+    'bilibili.com', 'douyin.com', 'iqiyi.com', 'youku.com', 'weixin.qq.com', 'baidu.com',
+    'apple.com', 'microsoft.com', 'openai.com', 'chatgpt.com', 'claude.ai', 'notion.so', 'figma.com'];
+  function fxHostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+  function fxInNoFrame(host) {
+    return FX_NO_FRAME.some(function (d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; });
   }
-  function fxGo(key) {
-    var scr = document.getElementById('scr-fx');
-    if (!scr || FX_ORDER.indexOf(key) < 0) return;
-    fxCur = key;
-    scr.querySelectorAll('.fx-page').forEach(function (p) {
-      p.classList.toggle('on', p.getAttribute('data-page') === key);
-    });
-    var cfg = FX_PAGES[key];
-    var pane = scr.querySelector('.fx-page[data-page="' + key + '"]');
-    if (cfg.src && pane && !pane.querySelector('iframe')) {
+  function fxAbs(u) {
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u)) return u;
+    try { return new URL(u, location.href).href; } catch (e) { return ''; }
+  }
+  // 像网址：带协议 / IPv4 / 域名.字母后缀（可带端口与路径）；其余一律当搜索词（同桌面）
+  function fxLooksUrl(v) {
+    if (/^https?:\/\//i.test(v)) return true;
+    if (/\s/.test(v)) return false;
+    if (/^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?(\/.*)?$/.test(v)) return true;
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}(:\d{2,5})?(\/.*)?$/i.test(v);
+  }
+  function fxSearchUrl(q) { return 'https://so.qq.com/isearch?query=' + encodeURIComponent(q); }
+
+  function fxScrEl() { return document.getElementById('scr-fx'); }
+  function fxTabByKey(k) {
+    for (var i = 0; i < fxTabs.length; i++) if (fxTabs[i].key === k) return fxTabs[i];
+    return null;
+  }
+  function fxActiveTab() { return fxTabByKey(fxActive) || fxTabs[0] || null; }
+  function fxIframe(tab) { return tab && tab.pane ? tab.pane.querySelector('iframe.fx-frame') : null; }
+  function fxSheetOpen() {
+    var scr = fxScrEl(), sh = scr && scr.querySelector('.fx-sheet');
+    return !!(sh && sh.classList.contains('open'));
+  }
+  // 地址栏里可编辑/可分享的真实网址：空白页为空；固定页取各自真实路径；预览页取当前条目
+  function fxTabUrl(tab) {
+    if (!tab || tab.kind === 'blank') return '';
+    var def = tab.fixed ? FX_FIXED[tab.key] : null;
+    if (def) return fxAbs(def.src || def.url || '');
+    return tab.url || '';
+  }
+  function fxIcoHtml(tab) {
+    if (tab && tab.fixed) {
+      var def = FX_FIXED[tab.key];
+      if (def && def.icon) return '<img class="fx-mini" src="' + attr(def.icon) + '" alt="" />';
+      return '<span class="fx-mini fx-ico-svg">' + IP_SVG + '</span>';
+    }
+    if (tab && tab.kind === 'frame') return '<span class="fx-mini fx-ico-svg">' + GLOBE_SVG + '</span>';
+    return '<span class="fx-mini fx-ico-svg">' + GRID_SVG + '</span>';
+  }
+
+  // 懒挂 iframe：首次激活该页才真正请求
+  function fxFrame(tab, url, title) {
+    if (!tab || !tab.pane) return;
+    if (!tab.pane.querySelector('iframe.fx-frame')) {
       var f = document.createElement('iframe');
       f.className = 'fx-frame';
-      f.setAttribute('src', cfg.src);
-      f.setAttribute('title', cfg.name);
-      pane.classList.add('frame');
-      pane.appendChild(f);
+      f.setAttribute('referrerpolicy', 'no-referrer');
+      f.setAttribute('title', title || '网页');
+      f.setAttribute('src', url);
+      tab.pane.classList.add('frame');
+      tab.pane.appendChild(f);
     }
-    var nameEl = scr.querySelector('.fx-name');
-    if (nameEl) nameEl.textContent = cfg.name;
-    var fav = scr.querySelector('.fx-pill .fx-fav');
-    if (fav) {
-      fav.src = cfg.icon || 'os/icons/aunger-48.png';
-      fav.style.visibility = cfg.icon ? '' : 'hidden';
-    }
-    var i = FX_ORDER.indexOf(key);
-    var prev = scr.querySelector('[data-fxnav="prev"]');
-    var next = scr.querySelector('[data-fxnav="next"]');
-    if (prev) prev.disabled = i <= 0;
-    if (next) next.disabled = i >= FX_ORDER.length - 1;
-    scr.querySelectorAll('[data-fxpage]').forEach(function (x) {
-      x.classList.toggle('on', x.getAttribute('data-fxpage') === key);
-    });
-    fxSheet(false);
   }
-  /* 主页 iframe 内点工具卡片 → 在仿 Safari 里动态开一个标签页（同案例体验） */
-  var fxToolSeq = 0;
-  function fxOpenTool(url, title) {
-    var scr = document.getElementById('scr-fx');
-    if (!scr) return;
-    var key = null;
-    FX_ORDER.forEach(function (k) {
-      if (!key && FX_PAGES[k] && FX_PAGES[k].src === url) key = k; // 同一地址复用标签
-    });
-    if (!key) {
-      key = 'tool' + (++fxToolSeq);
-      FX_PAGES[key] = { name: title || '工具', icon: '', src: url };
-      FX_ORDER.push(key);
-      var body = scr.querySelector('.fx-body');
-      var pane = document.createElement('div');
-      pane.className = 'fx-page';
-      pane.setAttribute('data-page', key);
-      if (body) body.appendChild(pane);
-      var sh = scr.querySelector('.fx-sheet');
-      if (sh) sh.innerHTML = fxSheetHtml(); // 标签面板同步补一项
-      var cnt = scr.querySelector('.fx-count');
-      if (cnt) cnt.textContent = FX_ORDER.length; // 右下角计数同步
+
+  function fxPaintBar() {
+    var scr = fxScrEl(); if (!scr) return;
+    var tab = fxActiveTab();
+    var ic = scr.querySelector('.fx-pill .fx-ico');
+    if (ic) ic.innerHTML = tab ? fxIcoHtml(tab) : '';
+    var nm = scr.querySelector('.fx-pill .fx-name');
+    if (nm) {
+      var blank = !tab || tab.kind === 'blank';
+      nm.textContent = !tab ? '' : (blank ? '搜索或输入网址' : (tab.title || ''));
+      nm.classList.toggle('ph', blank);
     }
-    fxGo(key);
+    var back = scr.querySelector('[data-fxnav="back"]');
+    var fwd = scr.querySelector('[data-fxnav="forward"]');
+    var hist = tab && tab.hist ? tab.hist : [];
+    var hi = tab && typeof tab.hi === 'number' ? tab.hi : 0;
+    if (back) back.disabled = !(hist.length && hi > 0);
+    if (fwd) fwd.disabled = !(hist.length && hi < hist.length - 1);
+    var cnt = scr.querySelector('.fx-count');
+    if (cnt) cnt.textContent = fxTabs.length;
   }
+
+  function fxActivate(key) {
+    var scr = fxScrEl(); if (!scr) return;
+    var tab = fxTabByKey(key); if (!tab) return;
+    if (fxEditing) fxEdit(false);   // 切页/开新页时收起地址栏编辑态
+    fxActive = key;
+    scr.querySelectorAll('.fx-body > .fx-page').forEach(function (p) {
+      p.classList.toggle('on', p.getAttribute('data-tk') === key);
+    });
+    if (tab.kind === 'fixed') fxFrame(tab, FX_FIXED[key].src, tab.title);
+    fxPaintBar();
+  }
+
+  function fxRefreshSheet() {
+    var scr = fxScrEl(), sh = scr && scr.querySelector('.fx-sheet');
+    if (sh) sh.innerHTML = fxSheetHtml();
+  }
+
+  function fxSheetHtml() {
+    var rows = fxTabs.map(function (t) {
+      return '<div class="fx-srow' + (t.key === fxActive ? ' on' : '') + '">' +
+        '<button class="fx-srow-main" type="button" data-fxswitch="' + attr(t.key) + '">' +
+          '<span class="fx-sico">' + fxIcoHtml(t) + '</span>' +
+          '<span class="fx-stitle">' + esc(t.title || '新标签页') + '</span>' +
+        '</button>' +
+        (t.pinned ? '' : '<button class="fx-srow-x" type="button" data-fxclose="' + attr(t.key) + '" aria-label="关闭标签页">×</button>') +
+      '</div>';
+    }).join('');
+    return '<h4><span>标签页 · ' + fxTabs.length + '</span><button class="fx-sheet-done" type="button" data-fxsheet>完成</button></h4>' +
+      '<div class="fx-slist">' + rows + '</div>' +
+      '<button class="fx-sheet-add" type="button" data-fxnew><span class="plus">＋</span>新建标签页</button>';
+  }
+
   function fxSheet(open) {
-    var scr = document.getElementById('scr-fx');
-    if (!scr) return;
+    var scr = fxScrEl(); if (!scr) return;
     var sh = scr.querySelector('.fx-sheet');
     var mask = scr.querySelector('.fx-mask');
     if (!sh) return;
     if (typeof open !== 'boolean') open = !sh.classList.contains('open');
-    if (open) sh.removeAttribute('hidden');
+    if (open) {
+      if (fxEditing) fxEdit(false);
+      fxRefreshSheet();
+      sh.removeAttribute('hidden');
+    }
     sh.classList.toggle('open', open);
     if (mask) mask.classList.toggle('open', open);
     if (!open) setTimeout(function () {
       if (!sh.classList.contains('open')) sh.setAttribute('hidden', '');
     }, 300);
   }
+
+  function fxToast(msg) {
+    var scr = fxScrEl(); if (!scr) return;
+    var t = scr.querySelector('.fx-toast'); if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(fxToastTm);
+    fxToastTm = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function fxOpenExternal(url) {
+    var a = fxAbs(url); if (!a) return;
+    var w = null;
+    try { w = window.open(a, '_blank', 'noopener'); } catch (e) {}
+    if (!w) {
+      try {
+        var link = document.createElement('a');
+        link.href = a; link.target = '_blank'; link.rel = 'noopener';
+        document.body.appendChild(link); link.click();
+        if (link.parentNode) link.parentNode.removeChild(link);
+      } catch (e2) {}
+    }
+  }
+
+  function fxShare() {
+    var tab = fxActiveTab();
+    if (!tab) return;
+    if (tab.kind === 'blank') { fxToast('先输入网址，再分享'); return; }
+    var u = fxTabUrl(tab);
+    if (!u) { fxToast('当前页面没有可分享的网址'); return; }
+    fxOpenExternal(u);
+    fxToast('已在新标签页打开');
+  }
+
+  // 固定页：安杰主页 / Claude Fable / Claude Design / IP检测（关掉后可从新标签页收藏找回）
+  function fxOpenFixed(key) {
+    var scr = fxScrEl(); if (!scr) return;
+    var def = FX_FIXED[key]; if (!def) return;
+    if (fxEditing) fxEdit(false);
+    if (fxTabByKey(key)) { fxActivate(key); return; }
+    var pane = scr.querySelector('.fx-body > .fx-page[data-tk="' + key + '"]');
+    if (!pane) return;
+    fxTabs.push({
+      key: key, kind: def.render ? 'render' : 'fixed', fixed: true, pinned: !!def.pinned,
+      title: def.name, url: def.src || '', hist: [], hi: -1, pane: pane
+    });
+    fxActivate(key);
+  }
+
+  // 新开预览标签（同地址复用已有预览标签，同桌面 openPreview）
+  function fxFrameTab(url, title) {
+    var scr = fxScrEl(); if (!scr) return null;
+    for (var i = 0; i < fxTabs.length; i++) {
+      var t = fxTabs[i];
+      if (t.kind === 'frame' && t.url === url) { fxActivate(t.key); return t; }
+    }
+    var key = 'tab' + (++fxSeq);
+    var pane = document.createElement('div');
+    pane.className = 'fx-page';
+    pane.setAttribute('data-tk', key);
+    var body = scr.querySelector('.fx-body');
+    if (body) body.appendChild(pane);
+    var tab = { key: key, kind: 'frame', title: title || '网页', url: url, hist: [{ u: url, t: title || '网页' }], hi: 0, pane: pane };
+    fxTabs.push(tab);
+    fxFrame(tab, url, tab.title);
+    fxActivate(key);
+    return tab;
+  }
+
+  function fxLoadTab(tab) {
+    var e = tab.hist[tab.hi]; if (!e) return;
+    tab.url = e.u; tab.title = e.t;
+    var f = fxIframe(tab);
+    if (!f) fxFrame(tab, e.u, e.t);
+    else { try { f.setAttribute('src', e.u); } catch (err) {} }
+    fxPaintBar();
+    if (fxSheetOpen()) fxRefreshSheet();
+  }
+  // 预览标签内继续输入地址：当前标签内跳转并记历史（像真浏览器）
+  function fxHistPush(tab, url, title) {
+    tab.hist = tab.hist.slice(0, tab.hi + 1);
+    tab.hist.push({ u: url, t: title });
+    tab.hi = tab.hist.length - 1;
+    fxLoadTab(tab);
+  }
+  function fxHistGo(dir) {
+    var tab = fxActiveTab();
+    if (!tab || !tab.hist || !tab.hist.length) return;
+    var ni = tab.hi + dir;
+    if (ni < 0 || ni >= tab.hist.length) return;
+    tab.hi = ni;
+    fxLoadTab(tab);
+  }
+
+  function fxEdit(on) {
+    var scr = fxScrEl(); if (!scr) return;
+    if (!!on === fxEditing) return;
+    var inp = scr.querySelector('.fx-url');
+    if (on) {
+      if (fxSheetOpen()) fxSheet(false);
+      fxEditing = true;
+      scr.classList.add('fx-editing');
+      if (inp) {
+        inp.value = fxTabUrl(fxActiveTab());
+        setTimeout(function () {
+          if (!fxEditing) return;
+          try { inp.focus(); inp.select(); } catch (e) {}
+        }, 40);
+      }
+    } else {
+      fxEditing = false;
+      scr.classList.remove('fx-editing');
+      if (inp) { inp.value = ''; try { inp.blur(); } catch (e) {} }
+    }
+  }
+
+  function fxSubmit(raw) {
+    var v = String(raw || '').trim();
+    if (!v) { fxEdit(false); return; }
+    var isUrl = fxLooksUrl(v);
+    var url = isUrl ? (/^https?:\/\//i.test(v) ? v : 'https://' + v) : fxSearchUrl(v);
+    var host = isUrl ? fxHostOf(url) : '';
+    var title = isUrl ? (host || v) : ('搜索：' + v);
+    if (isUrl && host && fxInNoFrame(host)) {
+      fxToast('该站点不支持内嵌，已在新标签打开');
+      fxOpenExternal(url);
+      fxEdit(false);
+      return;
+    }
+    var tab = fxActiveTab();
+    if (tab && tab.kind === 'blank') {
+      // 空白新标签直接变成该页
+      tab.kind = 'frame';
+      tab.pane.innerHTML = '';
+      tab.pane.classList.remove('fx-blank');
+      tab.hist = [{ u: url, t: title }]; tab.hi = 0; tab.url = url; tab.title = title;
+      fxFrame(tab, url, title);
+      fxEdit(false);
+      fxPaintBar();
+      return;
+    }
+    if (tab && tab.kind === 'frame') {
+      fxHistPush(tab, url, title);
+      fxEdit(false);
+      fxPaintBar();
+      return;
+    }
+    // 固定页/案例页上输入：开新预览标签（不覆盖固定页，同桌面）
+    fxEdit(false);
+    fxFrameTab(url, title);
+  }
+
+  // 起始页收藏用短名（小屏 4 列放得下全名；全称在标签胶囊与面板里仍显示）
+  var FX_SHORT = { site: '安杰主页', fable: 'Fable', design: 'Design', ip: 'IP检测' };
+  function fxFavBtn(key) {
+    var d = FX_FIXED[key];
+    var ico = d.icon ? '<img src="' + attr(d.icon) + '" alt="" />' : IP_SVG;
+    return '<button class="fx-fav-btn" type="button" data-fxblank="' + key + '" aria-label="' + attr(d.name) + '"><span class="tile">' + ico + '</span><span class="lb">' + esc(FX_SHORT[key] || d.name) + '</span></button>';
+  }
+  function fxNewBlank(silent) {
+    var scr = fxScrEl(); if (!scr) return;
+    if (fxEditing) fxEdit(false);
+    var key = 'blank' + (++fxSeq);
+    var pane = document.createElement('div');
+    pane.className = 'fx-page fx-blank';
+    pane.setAttribute('data-tk', key);
+    pane.innerHTML = '<div class="fx-start">' +
+      '<div class="fx-start-hd"><b>新标签页</b><span>收藏</span></div>' +
+      '<div class="fx-favs">' + FX_FAVS.map(fxFavBtn).join('') + '</div>' +
+      '<p class="fx-start-tip">点下方地址栏，输入网址或搜索词</p>' +
+      '</div>';
+    var body = scr.querySelector('.fx-body');
+    if (body) body.appendChild(pane);
+    fxTabs.push({ key: key, kind: 'blank', title: '新标签页', url: '', hist: [], hi: -1, pane: pane });
+    fxActivate(key);
+    if (!silent) fxSheet(false);
+  }
+
+  function fxClose(key) {
+    var scr = fxScrEl(); if (!scr) return;
+    var tab = fxTabByKey(key); if (!tab || tab.pinned) return;
+    var idx = fxTabs.indexOf(tab);
+    var wasActive = key === fxActive;
+    fxTabs.splice(idx, 1);
+    if (tab.pane) {
+      if (tab.fixed) tab.pane.classList.remove('on');   // 固定页缓存 DOM，便于从收藏重开
+      else if (tab.pane.parentNode) tab.pane.parentNode.removeChild(tab.pane);
+    }
+    if (!fxTabs.length) {
+      fxNewBlank(true);
+      if (fxSheetOpen()) fxRefreshSheet();
+      return;
+    }
+    if (wasActive) {
+      var next = fxTabs[idx] || fxTabs[idx - 1] || fxTabs[0];
+      fxActivate(next.key);
+    } else fxPaintBar();
+    if (fxSheetOpen()) fxRefreshSheet();
+  }
+
+  function fxOpenTool(url, title) {
+    var scr = fxScrEl(); if (!scr) return;
+    fxFrameTab(fxAbs(url), title || '网页');
+  }
+
+  function fxBoot() {
+    var scr = fxScrEl(); if (!scr) return;
+    fxTabs = [];
+    FX_FAVS.forEach(function (k) {
+      var def = FX_FIXED[k];
+      var pane = scr.querySelector('.fx-body > .fx-page[data-tk="' + k + '"]');
+      if (!pane) return;
+      fxTabs.push({
+        key: k, kind: def.render ? 'render' : 'fixed', fixed: true, pinned: !!def.pinned,
+        title: def.name, url: def.src || '', hist: [], hi: -1, pane: pane
+      });
+    });
+    var inp = scr.querySelector('.fx-url');
+    if (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); fxSubmit(inp.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); fxEdit(false); }
+      });
+    }
+    fxActivate('site');
+  }
+
   function fxScr() {
     return '<div class="scr safari" id="scr-fx">' +
       '<header class="nav fx-nav"><button class="back" data-back><span class="chev">‹</span> 主屏</button></header>' +
       '<div class="scr-body fx-body">' +
-      '<div class="fx-page" data-page="site"></div>' +
-      '<div class="fx-page" data-page="ip"></div>' +
+      '<div class="fx-page" data-page="site" data-tk="site"></div>' +
+      '<div class="fx-page" data-page="ip" data-tk="ip"></div>' +
       fxPane('fable') + fxPane('design') +
       '</div>' +
+      '<div class="fx-toast" role="status" aria-live="polite"></div>' +
       '<div class="fx-bar">' +
-      '<button class="fx-arrow" data-fxnav="prev" type="button" aria-label="上一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
-      '<button class="fx-pill" data-fxsheet type="button"><img class="fx-fav" src="os/icons/aunger-48.png" alt="" /><span class="fx-name">安杰主页</span></button>' +
-      '<button class="fx-arrow" data-fxnav="next" type="button" aria-label="下一页"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
-      '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">' + FX_ORDER.length + '</button>' +
+      '<button class="fx-arrow" data-fxnav="back" type="button" aria-label="后退" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
+      '<div class="fx-pillwrap">' +
+      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="os/icons/aunger-48.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
+      '<input class="fx-url" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索或输入网址" aria-label="地址栏：输入网址或搜索词" />' +
+      '</div>' +
+      '<button class="fx-arrow" data-fxnav="forward" type="button" aria-label="前进" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
+      '<button class="fx-share" data-fxshare type="button" aria-label="在新标签页打开当前网址">' + SHARE_SVG + '</button>' +
+      '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">4</button>' +
+      '<button class="fx-cancel" data-fxcancel type="button">取消</button>' +
       '</div>' +
       '<div class="fx-mask" data-fxsheet></div>' +
       '<div class="fx-sheet" hidden>' + fxSheetHtml() + '</div>' +
       '</div>';
   }
+
   function termScr() {
     return '<div class="scr term" id="scr-term">' + nav('主屏', 'aunger —— -zsh') +
       '<div class="scr-body term-out-m" id="term-out">' +
@@ -4384,7 +4685,7 @@
     el.style.setProperty('--launch-radius', Math.min(28, Math.max(18, r.width * 0.24)) + 'px');
   }
   function openScr(id, origin) {
-    if (id === 'scr-fx' && !fxInited) { fxInited = true; fxGo(fxCur); }
+    if (id === 'scr-fx' && !fxInited) { fxInited = true; fxBoot(); }
     if (id === 'scr-videos') {
       var vs = document.getElementById(id);
       if (vs && !vs.querySelector('.glist')) {
@@ -4464,6 +4765,8 @@
 
   document.body.addEventListener('click', function (e) {
     var b;
+    // 地址栏编辑态：点工具条以外的任意处（页面/空白）都自动收起编辑，不拦本次点击
+    if (fxEditing && !e.target.closest('#scr-fx .fx-bar') && !e.target.closest('#scr-fx .fx-sheet')) fxEdit(false);
     if ((b = e.target.closest('.fl-search-clear'))) {
       fSearch = '';
       var inp = document.querySelector('#scr-doc .fl-search-in');
@@ -4507,18 +4810,26 @@
       if (m) { stopIOSCall(); fillDetail(m); openScr('scr-team-d'); }
       return;
     }
-    if ((b = e.target.closest('#scr-fx [data-fxpage]'))) {
-      fxGo(b.getAttribute('data-fxpage'));
+    if ((b = e.target.closest('#scr-fx [data-fxswitch]'))) {
+      fxActivate(b.getAttribute('data-fxswitch'));
+      fxSheet(false);
       return;
     }
+    if ((b = e.target.closest('#scr-fx [data-fxclose]'))) {
+      fxClose(b.getAttribute('data-fxclose'));
+      return;
+    }
+    if (e.target.closest('#scr-fx [data-fxnew]')) { fxNewBlank(); return; }
+    if (e.target.closest('#scr-fx [data-fxsheet]')) { fxSheet(); return; }
+    if (e.target.closest('#scr-fx [data-fxedit]')) { fxEdit(true); return; }
+    if (e.target.closest('#scr-fx [data-fxcancel]')) { fxEdit(false); return; }
     if ((b = e.target.closest('#scr-fx [data-fxnav]'))) {
-      var step = b.getAttribute('data-fxnav') === 'next' ? 1 : -1;
-      var ni = FX_ORDER.indexOf(fxCur) + step;
-      if (ni >= 0 && ni < FX_ORDER.length) fxGo(FX_ORDER[ni]);
+      fxHistGo(b.getAttribute('data-fxnav') === 'back' ? -1 : 1);
       return;
     }
-    if (e.target.closest('#scr-fx [data-fxsheet]')) {
-      fxSheet();
+    if (e.target.closest('#scr-fx [data-fxshare]')) { fxShare(); return; }
+    if ((b = e.target.closest('#scr-fx [data-fxblank]'))) {
+      fxOpenFixed(b.getAttribute('data-fxblank'));
       return;
     }
   });
@@ -4531,7 +4842,7 @@
     if (!/^\/tools\/|^\/safeip\//.test(d.url)) return;
     openScr('scr-fx');
     // IP 检测复用既有「IP检测」标签，不重复开同名页
-    if (/^\/safeip\//.test(d.url)) { fxGo('ip'); return; }
+    if (/^\/safeip\//.test(d.url)) { fxOpenFixed('ip'); return; }
     fxOpenTool(d.url, d.title || '工具');
   });
 
