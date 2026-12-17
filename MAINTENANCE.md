@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-16（版本 `20261215-36`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/apps.js?v=20261217-03`、`ios26.css?v=20261217-04`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -85,9 +85,9 @@ os/                     电脑版脚本、样式、素材
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
-ios/apps.js             手机版全部逻辑（单文件：文件 App、仿 Safari、通讯录、终端、9 个小游戏；见 §8）
+ios/apps.js             手机版全部逻辑（单文件：文件 App、多标签浏览器、便签、通讯录、终端、9 个小游戏；见 §8）
 ios/ios.css             手机端基础样式（锁屏/主屏/App）
-ios/ios26.css           iOS 26 风格追加样式 + 各手机小游戏样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
+ios/ios26.css           iOS 26 风格追加样式 + 多标签浏览器 `.fx-*` 与便签 `.scr.notes` 全套 + 各手机小游戏样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
 site/                   安杰主页（单页版，供 Safari 内嵌；也可独立访问）
   index.html            自带 css/assets/favicon，独立访问时走真外链
   css/ assets/         样式与素材（含公众号二维码 logo）；当前 HTML 引用**无 `?v=`**，改动须手动加 query 破缓存（见 §12.11）
@@ -454,21 +454,28 @@ var APPS = {
 
 ## 8. 手机版（`ios/apps.js`）
 
-- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team` 等）切换 `.scr`。
+- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标四种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-qr` 二维码 / `data-scheme` 外链唤起，后者当前无图标在用）见 CONVENTIONS §3.2；现主屏 16 枚四排，矮屏 `@media (max-height:700px)` 收行距防第五排被 Dock 遮挡（320×568 仍可上滑露出末排）。
 - **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
 - **文件 App 搜索**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。
   - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
   - **坑二（致命，勿回退）**：输入时**只能重绘 `.fl-results`**（调 `renderResults()`），绝不能 `renderFiles()` 整块重建。否则 input 每敲一个字就被销毁重建，**中文输入法（IME）拼音组合被打断，字母直接上屏成英文，中文永远打不出来**（电脑浏览器模拟手机时尤其明显）。清除键/麦克风改由 CSS `:placeholder-shown` 切换，不靠重建 DOM；输入框也不再需要重新 focus / 恢复光标。
   - 点导航项/进 doc 清 `fSearch`；全量重绘后 `renderFiles()` 会把 `fSearch` 回填到输入框。
 - **右上「收藏」回根键**（`[data-fhome]`，仅在 `fp.length` 时显示）：`.fl-float` 基类是 44px 圆 + 21px 字，装不下「收藏」两个汉字（约 42px 宽，直接顶出圆外成一坨）。已在 `ios26.css` 单独收成 55×36 小胶囊（13.5px / `border-radius:999px` / `top:58px` 与左侧 44px 的「‹」居中对齐）。**别再套回基类的 21px**。
-- **仿 Safari**：`FX_PAGES` 存放页定义，`FX_ORDER` 存放顺序，`fxGo(key)` 切页**并懒建 iframe**：
-
-```js
-if (cfg.src && pane && !pane.querySelector('iframe')) { /* 首次进入才创建 iframe */ }
-```
-
-- `fxSheetHtml()` 渲染标签面板（`标签页 · N`），`fx-count` 是右下角计数——**动态加标签时必须同时更新面板与计数**，否则数字不涨。
-- `fxOpenTool(url, title)`：按 URL 去重，重复则复用；新标签 key 形如 `tool1`、`tool2`。
+- **仿 Safari = 多标签浏览器（2026-12-17 重写，圣上：「和桌面 OS 浏览器一样的效果，不用多开」）**：手机端只做**单窗口多标签**，不做多窗口。数据层是 `fxTabs` 数组（唯一真相）+ `fxActive` 当前 key：
+  - **三类标签**：固定页（`FX_FIXED` 四个：安杰主页 `site` / Claude Fable `fable` / Claude Design `design` / IP 检测 `ip`，其中 `ip` 带 `pinned` 不可关；`render:true` 的 fable/design 是案例渲染页，带 `src` 的 site/ip 走 iframe）；预览页（`kind:'frame'`，key `tab1/tab2…`）；空白新标签页（`kind:'blank'`，key `blank1…`，内容是 iOS 起始页）。
+  - **一标签一页**：每个标签对应 `.fx-body > .fx-page[data-tk]`；固定页 DOM 写在 `fxScr()` 里常驻，预览页/空白页由 `fxFrameTab()`/`fxNewBlank()` 现场创建；`fxActivate(key)` 只切 `.on`。**iframe 懒挂**：`fxFrame(tab, url, title)` 发现 pane 里没有 `iframe.fx-frame` 才创建，首屏不预取任何外部页面。
+  - **底部工具条 `.fx-bar`**：`[data-fxnav="back"]` ‹ 后退 ｜ `.fx-pill` 地址胶囊（图标+标题）／`.fx-url` 输入框 ｜ `[data-fxnav="forward"]` › 前进 ｜ `[data-fxshare]` 分享 ｜ `.fx-count` 标签数（同时是 `[data-fxsheet]` 面板开关）。`fxPaintBar()` 统一刷新胶囊图标/标题、前进后退 `disabled` 与计数——**任何增删/切换标签后都要调它或 `fxActivate()`**，否则数字不涨。
+  - **地址栏编辑态**：点 `.fx-pill`（`[data-fxedit]`）→ `fxEdit(true)` 给 `#scr-fx` 加 `.fx-editing`，CSS 把胶囊/箭头/分享/计数隐藏、显示 `.fx-url`（16px 防 iOS 自动缩放）与「取消」；`fxBoot()` 里给输入框绑 `keydown`（Enter → `fxSubmit(inp.value)`，Esc → `fxEdit(false)`）。切标签、开面板、点 `.fx-bar` 以外的任意处都自动收起编辑态（click 委托第一行，不拦本次点击）。跨域 iframe 内的点击收不到属正常。
+  - **提交 `fxSubmit(raw)`**：`fxLooksUrl()` 判网址（带协议 / IPv4 / 域名后缀），否则当搜索词走 `fxSearchUrl()` = `https://so.qq.com/isearch?query=…`（元宝搜索，同桌面）。网址命中 `FX_NO_FRAME`（30 个常见禁止内嵌域名，`fxInNoFrame()` 含子域匹配）→ `fxOpenExternal()` 系统新标签打开（`window.open` 失败兜底动态 `<a>`）+ toast「该站点不支持内嵌，已在新标签打开」。其余：空白标签**原地**变预览页（`tab.kind='frame'`、重写 pane/hist）；预览页内 `fxHistPush()` 截断前进历史后压栈并 `fxLoadTab()` 原地跳转；固定页上回车**不覆盖固定页**，开新预览标签 `fxFrameTab()`（同 URL 预览标签直接激活复用）。
+  - **历史**：每标签自带 `hist: [{u,t}]` 与 `hi`；`fxHistGo(±1)` 改 `hi` 后 `fxLoadTab()` 改 iframe `src` 并刷新胶囊（面板开着也重绘）。固定页/空白页 `hist` 为空，前进后退恒禁用。
+  - **标签面板**：`.fx-sheet` + `.fx-mask`（`fxSheet(true/false)` 加 `.open`，关时延时 300ms 补 `hidden` 等动画走完）；`fxSheetHtml()` 每次打开/变更整块重绘：标题「标签页 · N」+「完成」、逐行 `[data-fxswitch]`（切标签并收起面板）+ `[data-fxclose]` ×（`pinned` 不渲染 ×）、底部 `[data-fxnew]` ＋新建标签页（`fxNewBlank()` → 起始页并收起面板）。
+  - **关闭 `fxClose(key)`**：`pinned` 直接忽略；固定页只摘 `.on`、**保留 DOM/iframe 缓存**（可从起始页收藏重开），预览页/空白页连 pane 一起移除；关的是激活标签则右邻优先、否则左邻；关光自动 `fxNewBlank(true)` 补一张空白标签，面板开着就重绘。
+  - **起始页**：`FX_FAVS` 四宫格收藏（`[data-fxblank]` → `fxOpenFixed(key)`：已存在则激活，被关过则重新入列复用原 pane），短名取 `FX_SHORT`（安杰主页 / Fable / Design / IP检测；320 小屏四列要放得下，全称仍显示在胶囊与面板），下方提示「点下方地址栏，输入网址或搜索词」。
+  - **分享 `fxShare()`**：空白页 toast「先输入网址，再分享」；其余取 `fxTabUrl()`（空白空串、固定页取真实路径 `fxAbs(src||url)`、预览页取 `tab.url`）→ 新标签打开并 toast「已在新标签页打开」。
+  - **`fxOpenTool(url, title)`**：统一走 `fxFrameTab(fxAbs(url), title)`，按 URL 去重（同址预览标签直接激活复用）；`fxBoot()` 初始把 `FX_FAVS` 四个固定页登记进 `fxTabs` 并激活 `site`，**只在首次进 `scr-fx` 时调一次**（`openScr` 里 `fxInited` 守卫）。
+  - **主屏 AI 图标**：`FX_HOME_APPS`（`doubao` / `yuanbao` / `monkeycode`，`{url,title,icon}` 取同桌面启动台三项）→ `fxOpenApp(key, origin)` = `openScr('scr-fx', origin)` + `fxOpenTool()`；预览标签的胶囊与面板图标由 `fxFrameIcon(url)` 按 url 匹配 `FX_HOME_APPS.icon`，未知站用地球图标。主屏已去掉抖音/B站/小红书外链图标（`openWithScheme()` 函数保留作兜底，无图标调用）。
+  - **主页工具卡 `postMessage`**：仍走 `fxOpenTool()` 开预览标签并同址复用；IP 检测走 `fxOpenFixed('ip')` 复用固定标签。
+  - **验收备忘**：无头环境访问外网受限时，豆包/元宝/MonkeyCode 的 iframe 可能白屏，但标签、图标、计数、历史逻辑仍可断言；tap-out 在跨域 iframe 上收不到是浏览器限制，在标题/原生页面上验证。
 
 ### 8.1 手机小游戏（9 个，全屏触控版）
 
@@ -493,6 +500,17 @@ if (cfg.src && pane && !pane.querySelector('iframe')) { /* 首次进入才创建
 - **五子棋层级坑**：网格线层 `z-index:1` 曾压在未设层级的棋子上，已给 `.gm-pieces` 补 `z-index:3`（桌面 `os/miniapps.css` 同源一并修）。
 - **临时态复位**：难度切换、新局、返回、结算都要清掉放大态/选中态/定时器；结算后棋盘点击应无效。
 - **纸牌 solitaire 暂不移植**（2026-12-16 评估后圣上定「先不做」）：竖屏 7 列在 393/375/320 宽下牌面只有 47/44/38px，叠牌露边仅 17/16/13px，中段选牌达不到 44pt 触控标准；玩法虽是点选式无拖拽，但牌面素材约 300KB 还得另做懒加载。桌面版不受影响。
+
+### 8.2 手机便签（`notesScr()` / `initNotes()`）
+
+对齐桌面 `os/notes.js` 的功能点（5 色、首行作标题、自动保存），形态按触控改为 **iOS 备忘录**：列表 + 全屏编辑（不照搬桌面的浮窗多开/拖拽缩放）。全部在 `ios/apps.js` 便签段 + `ios26.css` 的 `.scr.notes` 段，主屏入口 `data-act="notes"`（`os/icons/stickies.svg?v=20261217-1`）。
+
+- **数据**：`localStorage['xz.notes.ios.v1']` = 数组 `{ id, text, color, pinned, updated }`；`color` ∈ `yellow/pink/mint/sky/lilac`（非法值回落 `yellow`），坏数据/非数组按空处理（`load()` try/catch 自愈）。与桌面 `xz.stickies.v2` 完全隔离，互不同步。
+- **列表视图** `.nt-listview`：标题「便签」+ 右上「共 N 条」；空状态为图标 +「还没有便签 / 点右下角 ＋，写下第一条」。每行 `.nt-row` = 色点 + 首行非空文字作标题（全空显示「新便签」）+ 其余非空行拼成一行作预览（没有则「暂无其他文本」）+ 右侧时间（今天 `HH:MM`／`昨天`／同年 `M月D日`／跨年 `Y/M/D`）+ 置顶小钉。排序：**置顶在前，其余按 `updated` 倒序**。右下 `.nt-fab` 54px 蓝圆 ＋。
+- **编辑视图** `.nt-editview`：顶栏「‹ 便签」返回 + 置顶 / 颜色 / 删除三枚 42px 圆钮；点色钮展开 `.nt-palette` 五色圆点（打字或聚焦 textarea 自动收起）；`.nt-paper` 粉彩渐变纸上是 17px 的 `textarea.nt-ta`（≤350px 收 16px）；底部「编辑于 YYYY年M月D日 HH:MM」随输入实时刷新。
+- **保存**：输入 160ms 防抖 `save()`；返回列表、置顶、换色、删除、`pagehide`、页面切后台（`visibilitychange`）都会立即 `flush()`，不丢字。**空白新便签返回自动丢弃**（同 iOS 备忘录）；删除先弹 `.nt-confirm` 二次确认（取消 / 删除，点遮罩空白也取消）。
+- **与导航栈的关系**：列表 ↔ 编辑只是同一屏内两个 section 的 `hidden` 切换，进编辑不压栈；`initNotes()` 用 `MutationObserver` 盯 `#scr-notes` 的 `class`：`.open` 出现时 `renderList()` 刷新列表时间；`.open` 消失（左上返回 / 主屏手势 / `goHome()`）时若在编辑态自动 `closeEditor()`。用 `el.__ntInited` 防重入。事件不走 body 委托，整套绑在 `initNotes()` 内（列表 `.nt-list` 与确认卡 `.nt-confirm` 用委托）。
+- **坑**：① `[hidden]` 要配 `.scr.notes [hidden]{display:none!important}` 才压得过 `display:flex`。② 验收造种子数据时，先导航到同源其它页（如 `/site/`）写 localStorage 再进 `mobile.html`，否则会被页面初始化时的数据覆盖。③ 中文输入验收用 CDP `Input.insertText`（`textarea` 收 `input` 事件即触发防抖保存）。
 
 ---
 
@@ -614,7 +632,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 对方站 `X-Frame-Options: DENY` 或 CSP `frame-ancestors` 限制。同源子目录（`site/` `safeip/` `tools/`）没问题；跨域站一律走外链。
 
 **12.5 手机点工具卡没反应 / 计数不涨**
-检查三处：`osOpen` 是否被 `preventDefault` 前返回；`onToolMsg` 白名单是否放行该路径；`fxOpenTool` 里是否同步了 `fxSheetHtml()` 与 `fx-count`。
+检查三处：`osOpen` 是否被 `preventDefault` 前返回；`onToolMsg` 白名单是否放行该路径（桌面在 `os/apps.js`，手机在 `ios/apps.js`，IP 检测手机走 `fxOpenFixed('ip')`）；手机端计数统一由 `fxPaintBar()` 写 `.fx-count`，新增/切标签要经过 `fxActivate()`（或 `fxPaintBar()`），面板开着时再 `fxRefreshSheet()`——三者有一处漏调就会「标签开了但数字/面板不涨」。
 
 **12.6 Playwright 点不动元素**
 `.lockscreen` 未解除会吃掉真实鼠标事件。先点 `#lock-enter`（桌面版也有锁屏），再操作；点完等 600–700ms。
@@ -647,7 +665,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 ## 13. 验收清单（每次发布照做）
 
 - [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关
-- [ ] 手机 `/mobile.html`：解锁进入、文件 App 四行、仿 Safari 标签面板与计数一致、工具卡开新标签；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏时用真实触控在 430/393/375/320 多档回归）
+- [ ] 手机 `/mobile.html`：解锁进入、主屏 16 枚图标全部加载且不溢出（375×667 不被 Dock 遮挡）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器或便签时用真实触控在 430/393/375/320 多档回归）
 - [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
 - [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号

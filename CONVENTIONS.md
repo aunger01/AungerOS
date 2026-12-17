@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-16（版本 `20261215-36`，最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/apps.js?v=20261217-03`、`ios26.css?v=20261217-04`，最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -18,9 +18,9 @@
 | 样式 | `os/os.css` → `os/appstyles.css` → `os/miniapps.css` | `ios/ios.css` → `ios/ios26.css`（**顺序不可换**，后者追加覆盖） |
 | 运行模型 | **多窗口**：每个 App 是一个可拖动/缩放/最小化的 `.window` | **单屏全屏栈**：每个 App/页面是一个 `.scr`，点图标放大进来、返回键缩回去 |
 | 入口导航 | 锁屏 → 桌面 ＋ 菜单栏 ＋ Dock ＋ 启动台（Launchpad） | 锁屏 → 主屏（`.home` 图标宫格）＋ 底栏 `.dockbar` |
-| 装 App 的方式 | `desktop.html` 有 **DOM 壳**（菜单栏/Dock 占位/启动台），`os/*.js` 各自注册 | `mobile.html` 直接写死主屏图标（`data-act` / `data-qr` / `data-scheme`），屏本体由 `ios/apps.js` 拼字符串后注入 `#screens` |
+| 装 App 的方式 | `desktop.html` 有 **DOM 壳**（菜单栏/Dock 占位/启动台），`os/*.js` 各自注册 | `mobile.html` 直接写死主屏图标（`data-act` / `data-qr` / `data-fxapp`），屏本体由 `ios/apps.js` 拼字符串后注入 `#screens` |
 | 数据 | 都读 `os/collections.js`、`os/content.js`、`os/cases.js`（**同一份数据，两端共用**） | 同左 |
-| 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 文件/仿 Safari 等进屏状态仍在内存；**小游戏有持久化**：存档与最佳成绩存 `localStorage`（`xz.<游戏>.ios.v1`、`xz.sudoku.ios.best`，与桌面键隔离），刷新续玩 |
+| 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 文件/仿 Safari（标签、历史）等进屏状态仍在内存；**有本地持久化的**：便签 `xz.notes.ios.v1`、小游戏存档与最佳成绩 `xz.<游戏>.ios.v1` / `xz.sudoku.ios.best`（与桌面键隔离），刷新续存 |
 | 脚本加载 | `desktop.html` 同步加载常驻脚本；小工具经启动台**懒加载** | 全部同步加载，`ios/apps.js` 一次拼好除视频屏外的全部屏并逐个 `initXxx()`（视频屏留空壳懒渲染） |
 | 设备分流 | `desktop.html` 内联脚本：手机 UA 或宽度 ≤740px → 跳 `mobile.html`（`?mac=1` 强制留下） | `mobile.html` 同理：桌面 UA 且宽度 >740px → 跳 `desktop.html?mac=1`（`?ios=1` 强制留下）；服务端另由 `functions/index.js` 按 UA 200 直出 |
 
@@ -129,37 +129,44 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 整个手机版是一个 IIFE，内部顺序固定：
 
-1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）、`FX_PAGES`（仿 Safari 四个固定页）、`FX_ORDER`（顺序）。
+1. **常量与数据**：`CONTENT = XZContent`、`CASES = XZCases`、`COLS = XZCollections`、`VIDEOS`、`DOCS`、`TEAM`（通讯录 3 人）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。
 2. **模板函数**：每个屏一个 `xxxScr()`，返回一整段 HTML 字符串，根元素统一 `<div class="scr" id="scr-xxx">`，头部用 `nav('主屏', '标题')` 生成返回栏：
    - `videosScr()` → `#scr-videos`（教程视频，**懒渲染**：初装只留空壳，首次 `openScr` 时才拼 `videosScr()`，避免首屏预取 35 张封面）
    - `filesScr()` + `renderFiles()`/`renderResults()` → `#scr-doc`（文件 App，`fp` 数组是当前路径，`fSearch` 是搜索词；底部 tab `收藏/视频/文档`）
    - `teamScr()` + `teamDetailScr()` + `fillDetail()` → `#scr-team` / `#scr-team-d`（通讯录列表 + 液态玻璃名片 + 拨号动画）
-   - `fxScr()` + `fxGo()/fxOpenTool()/fxSheet()` → `#scr-fx`（仿 Safari：`FX_PAGES` 页定义、`FX_ORDER` 顺序、底栏前一页/胶囊/后一页 + 右下计数；**首次 `fxGo` 才给 pane 塞 iframe**）
+   - `fxScr()` + `fxBoot()`/`fxActivate()`/`fxFrameTab()`/`fxOpenFixed()`/`fxOpenApp()`/`fxSubmit()`/`fxHistGo()`/`fxSheet()`/`fxShare()` → `#scr-fx`（多标签浏览器：**`fxTabs` 数组是唯一真相**，每项 `{key, kind, title, url, hist, hi, pane, fixed?, pinned?}`——固定页 key 即 `site/fable/design/ip`，预览页 `tab1/tab2…`，空白新标签 `blank1…`；每个标签对应 `.fx-body > .fx-page[data-tk]`，`fxActivate(key)` 只切 `.on`。`fxPaintBar()` 统一切胶囊图标/标题、前进后退可用态与右下计数；`fxFrame()` 懒挂 `iframe.fx-frame`。地址栏回车 `fxSubmit()`：`fxLooksUrl()` 判网址 → 空白标签原地变预览页 / 预览页内 `fxHistPush()` 记历史原地跳转 / 固定页上回车开新预览标签；不是网址走 `fxSearchUrl()`（元宝搜索）；命中 `fxInNoFrame()` 的站点 `fxOpenExternal()` 系统新标签打开并 toast。`fxSheetHtml()` 每次开/改都整块重绘面板；`fxClose()` 不可关 `pinned`，关激活标签右邻优先，全关自动补空白页）
+   - `notesScr()` + `initNotes()` → `#scr-notes`（便签：列表 `.nt-listview` 与编辑 `.nt-editview` 同屏互斥（`hidden` 切换），进编辑**不压导航栈**；列表按「置顶在前、其余 `updated` 倒序」；编辑态置顶/换色/删除，删除走 `.nt-confirm` 二次确认；`flush()/save()` 落盘 `xz.notes.ios.v1`）
    - `termScr()` + `runCmd()` → `#scr-term`（终端，命令比桌面端精简：`cd/reveal` 只打开访达屏）
-   - **小游戏 9 个（全屏触控版）**：`game2048Scr()/initGame2048()`、`snakeScr()/initSnake()`、`doodleScr()/initDoodle()`、`calcScr()/initCalc()`、`minesScr()/initMines()`、`tetrisScr()/initTetris()`、`gomokuScr()/initGomoku()`、`catchcatScr()/initCatchcat()`、`sudokuScr()/initSudoku()` → `#scr-g2048` / `#scr-gsnake` / `#scr-doodle` / `#scr-calc` / `#scr-mines` / `#scr-gtetris` / `#scr-ggomoku` / `#scr-gcatchcat` / `#scr-gsudoku`。模板函数只返回骨架；`initXxx()` 在装载段统一调用（函数声明提升，写在装载段之后也行），一次性绑事件；棋盘/点阵的尺寸由各自 `measure()` 读容器宽高写 CSS 变量（`--cc-size`、`--sd-cell` 等）或内联定位，`ResizeObserver` 重算；存档键 `xz.<名字>.ios.v1`（数独另有 `.best`），与桌面 `xz.<名字>.v1` 互不串档。玩法沿用桌面同源算法，交互按触控重写（详见 MAINTENANCE §8）。
-3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr();`，紧接着逐个调 `initGame2048()` … `initSudoku()`——**除视频屏外所有屏一次性注入 `#screens`**，切换只是加/去 `.open`。
+   - **小游戏 9 个（全屏触控版）**：`game2048Scr()/initGame2048()`、`snakeScr()/initSnake()`、`doodleScr()/initDoodle()`、`calcScr()/initCalc()`、`minesScr()/initMines()`、`tetrisScr()/initTetris()`、`gomokuScr()/initGomoku()`、`catchcatScr()/initCatchcat()`、`sudokuScr()/initSudoku()` → `#scr-g2048` / `#scr-gsnake` / `#scr-doodle` / `#scr-calc` / `#scr-mines` / `#scr-gtetris` / `#scr-ggomoku` / `#scr-gcatchcat` / `#scr-gsudoku`。模板函数只返回骨架；`initXxx()` 在装载段统一调用（函数声明提升，写在装载段之后也行），一次性绑事件；棋盘/点阵的尺寸由各自 `measure()` 读容器宽高写 CSS 变量（`--cc-size`、`--sd-cell` 等）或内联定位，`ResizeObserver` 重算；存档键 `xz.<名字>.ios.v1`（数独另有 `.best`），与桌面 `xz.<名字>.v1` 互不串档。玩法沿用桌面同源算法，交互按触控重写（围住小猫 9×9 直戳、其余见 MAINTENANCE §8）。
+3. **装载**：末尾 `screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr();`，紧接着逐个调 `initGame2048()` … `initSudoku()`、`initNotes()`——**除视频屏外所有屏一次性注入 `#screens`**，切换只是加/去 `.open`（仿 Safari 的 `fxBoot()` 在 `openScr` 首次进 `scr-fx` 时调用，`initNotes()` 自带 `el.__ntInited` 防重入）。
 4. **导航栈**：`var stack = []`；
    - `openScr(id, origin)`：`origin` 是主屏/底栏被点的图标（用来算放大起点坐标 `setLaunchFrame`）；若 `stack` 为空则给当前屏加 `.zoom` 做「从图标放大」动画，否则旧屏 `.under`、新屏 `.open`；最后 `syncStatus()` 同步状态栏。
    - `back()`：出栈；若栈空且是 `.zoom` 屏则播缩小回图标的 `.closing` 动画。
    - `goHome()`：连续 `back()` 直到清空。
    - 对外 `window.XZIOS = { openScr, back, goHome, showQr }`（终端 `cd` 等会调）。
-5. **事件全走委托**：底部一个 `document.body.addEventListener('click', …)`，按 `closest('[data-xxx]')` 分发：
-   - `[data-act]` → `openScr('scr-' + act, btn)`（主屏 App 图标、底栏图标；`term/doc/fx/team/videos`）
+5. **事件以 body 委托为主**：底部一个 `document.body.addEventListener('click', …)`，按 `closest('[data-xxx]')` 分发（**便签屏除外**，监听都绑在 `initNotes()` 内部）：
+   - 地址栏编辑态下点 `#scr-fx .fx-bar` 以外任意处先 `fxEdit(false)` 自动收起（不拦本次点击）
+   - `[data-qr]` → `showQr()`；`[data-scheme]` → `openWithScheme()`（先在新标签开网页兜底，再尝试唤起原生 App；主屏外链图标已撤，函数保留作兜底）；`[data-ios-call]` / `[data-ios-hang]` → 拨号
+   - `[data-fxapp]` → `fxOpenApp(key, btn)`：主屏 AI 图标（豆包 / 元宝搜索 / MonkeyCode）先 `openScr('scr-fx', btn)` 再开或复用预览标签（**分支必须排在 `[data-act]` 之前**）
+   - `[data-act]` → `openScr('scr-' + act, btn)`（主屏 App 图标、底栏图标；`term/doc/fx/team/videos/notes/gsudoku…`）
    - `[data-back]` / `[data-fback]` / `[data-fhome]` / `[data-fnav]`（路径 `a|b|c`）/ `[data-ftab]`（文件 App）
-   - `[data-qr]` → `showQr()`；`[data-scheme]` → `openWithScheme()`（先在新标签开网页兜底，再尝试唤起原生 App）
-   - `[data-member]` → 名片详情；`[data-ios-call]` / `[data-ios-hang]` → 拨号
-   - `[data-fxpage]`（切页）、`[data-fxnav="prev|next"]`、`[data-fxsheet]`（标签面板）
-   - 文件 App 搜索用 `document.body.addEventListener('input', …)` 判断 `.fl-search-in`，**只重绘 `.fl-results`**，输入框节点绝不重建（否则中文 IME 被打断）。
-   - 终端自己的 `keydown` 绑 `#term-in`（历史 ↑↓、Tab 补全、Enter）。
-6. **跨端消息**：`window.addEventListener('message')` 收主页/案例 iframe 的 `{__aungerTab:1, url, title}`，校验同源 + `^/tools/|^/safeip/` 白名单后 `openScr('scr-fx')` + `fxOpenTool()`（同地址复用已有标签）。
+   - `[data-member]` → 名片详情
+   - 仿 Safari：`[data-fxedit]`（进地址栏编辑）、`[data-fxcancel]`、`[data-fxnav="back|forward"]`（标签内历史前进/后退）、`[data-fxshare]`（当前网址用系统新标签打开）、`[data-fxsheet]`（开合标签面板，遮罩共用此属性）、`[data-fxnew]`（新建空白标签）、`[data-fxswitch]`（切标签）、`[data-fxclose]`（关标签）、`[data-fxblank]`（起始页收藏 → 切到或重开固定页）
+   - 地址输入框 `.fx-url` 的 `keydown`（Enter 提交 / Esc 取消）在 `fxBoot()` 里单独绑；文件 App 搜索用 `document.body.addEventListener('input', …)` 判断 `.fl-search-in`，**只重绘 `.fl-results`**，输入框节点绝不重建（否则中文 IME 被打断）
+   - 终端自己的 `keydown` 绑 `#term-in`（历史 ↑↓、Tab 补全、Enter）
+   - 便签：`initNotes()` 里直接给 `.nt-fab`/`.nt-eback`/`.nt-ta`（`input`）/`.nt-pin`/`.nt-colorbtn`/`.nt-del` 绑监听，列表 `.nt-list` 与确认卡 `.nt-confirm` 用事件委托；另有 `MutationObserver` 盯 `#scr-notes` 的 `class`：出现 `.open` 时 `renderList()` 刷新时间，失去 `.open` 时若在编辑自动 `closeEditor()`（空白新便签一并丢弃）
+6. **跨端消息**：`window.addEventListener('message')` 收主页/案例 iframe 的 `{__aungerTab:1, url, title}`，校验同源 + `^/tools/|^/safeip/` 白名单后 `openScr('scr-fx')`，再 `fxOpenTool()` 开预览或复用已有标签（`/safeip/` 走 `fxOpenFixed('ip')` 复用固定标签）。
 
-### 3.2 手机端主屏图标三种写法（`mobile.html`）
+### 3.2 手机端主屏图标四种写法（`mobile.html`）
 
 ```html
-<button class="app" data-act="videos">…</button>                      <!-- 站内屏 -->
-<a class="app" href="https://www.douyin.com/" data-scheme="snssdk1128://" target="_blank" rel="noopener">…</a>  <!-- 外链 + 唤起原生 App -->
+<button class="app" data-act="notes">…</button>                       <!-- 站内屏：openScr('scr-notes') -->
+<button class="app" data-fxapp="doubao">…</button>                    <!-- 内嵌浏览器：开 scr-fx 并切到该 AI 站点的预览标签 -->
 <button class="app" data-qr="wechat">…</button>                       <!-- 弹二维码 -->
+<a class="app" href="https://…" data-scheme="snssdk1128://" target="_blank" rel="noopener">…</a>  <!-- 外链 + 唤起原生 App（机制保留，当前主屏未用） -->
 ```
+
+当前主屏 16 枚、四排：11 枚 `data-act`（教程视频 + 9 个小游戏/工具 + 便签）、2 枚 `data-qr`（视频号/公众号）、3 枚 `data-fxapp`（豆包/元宝搜索/MonkeyCode）。**矮屏防遮挡**：`ios26.css` 末尾 `@media (max-height:700px){ .home .grid{gap:18px 10px} }`，否则 375×667 上第五排会被 Dock 盖住；320×568 仍允许上滑露出末排。
 
 底栏 `.dockbar` 里只有 `button[data-act]`（`term/doc/fx/team`）。
 
@@ -167,7 +174,8 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 - 屏的基础样式：`.scr` 铺满视口、默认 `transform: translate3d(100%,0,0)` 藏右侧；`.open` 滑入，`.under` 退到左侧并缩小圆角，`.zoom` 系列做「从图标放大/缩回」。**这些动画靠 CSS transition + JS 加类切状态**，改 `openScr/back` 时别破坏类顺序。
 - `ios.css` 是骨架（锁屏、主屏、底栏、各屏基础排版），`ios26.css` 是 iOS 26 风格追加（毛玻璃、胶囊、液态玻璃名片、浮动返回键等），**后加载覆盖前者**，新样式按归属放对文件即可。
-- 公共浮动控件：`.fl-float`（左下/右下 44px 圆键），`.fl-tabwrap/.fl-tabbar/.fl-circle`（文件 App 底栏），`.fx-bar`（仿 Safari 底栏）。
+- 公共浮动控件：`.fl-float`（左下/右下 44px 圆键），`.fl-tabwrap/.fl-tabbar/.fl-circle`（文件 App 底栏）。**手机仿 Safari 的 `.fx-*` 全部在 `ios26.css`**（`ios.css` 里没有任何 fx 规则）：`.fx-bar` 底部工具条（后退/地址胶囊/前进/分享/计数/取消）、`.fx-pill` 与 `.fx-url`（编辑态由 `.scr.safari.fx-editing` 互斥切换）、`.fx-page/.fx-page.on/.fx-frame`（一标签一页，`iframe` 铺满）、`.fx-start/.fx-favs/.fx-fav-btn`（iOS 起始页收藏四宫格）、`.fx-sheet/.fx-mask/.fx-srow/.fx-sheet-add`（标签面板）、`.fx-toast`。
+- 便签全部在 `.scr.notes` 下：5 色用 CSS 变量 `--nc-bg/--nc-bg2/--nc-dot` 挂在 `.nt-c-yellow/pink/mint/sky/lilac`；`.nt-row` 白卡 + 色点、`.nt-fab` 54px 蓝圆 ＋、编辑 `.nt-ebar` 三圆钮 + `.nt-palette` 调色板 + `.nt-paper` 粉彩渐变 `textarea.nt-ta` + `.nt-efoot`「编辑于」、`.nt-confirm` 盖住编辑区；`[hidden]` 强制 `display:none`；≤350px 收一档。
 - 小游戏样式全部在 `ios26.css` 各自段内（`.scr.game2048` `.scr.snake` `.scr.mines` `.scr.tetris` `.scr.gomoku` `.scr.catchcat` `.scr.sudoku` `.scr.calc` `.scr.doodle`），类名前缀见 §5.2。统一规格：卡片壳 + 顶栏（用时胶囊 ＋ 难度分段）＋ 棋盘区 ＋ 底部大按钮；窄屏 `@media (max-width:350px)` 另收一档；结算遮罩只盖棋盘/舞台，**不要**盖住顶栏与操作栏（否则结算后按钮点不到）。
 
 ### 3.4 手机端「加东西」速查
@@ -175,10 +183,11 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | 想加什么 | 要改哪里 |
 |---|---|
 | 主屏新 App（站内） | ① `mobile.html` 主屏宫格加 `<button class="app" data-act="xxx">` ② `ios/apps.js` 写 `xxxScr()` 返回 `<div class="scr" id="scr-xxx">`（用 `nav('主屏','标题')` 开头）③ 在 `screens.innerHTML = …` 拼进去 ④ 需要数据在 `openScr` 里按需渲染（仿照 `scr-videos` 的空壳懒渲染）⑤ 样式写 `ios/ios26.css`（或 `ios/ios.css`）⑥ bump `mobile.html` 的 `ios/apps.js?v=` 与 CSS 的 `?v=` |
-| 主屏外链/二维码图标 | 直接改 `mobile.html` 的 `.grid`：外链用 `a[href][data-scheme]`（无 scheme 就去掉属性），二维码用 `button[data-qr]`（二维码图在 `os/qrs/`，`showQr()` 里有映射） |
+| 主屏二维码 / AI 内嵌图标 | 直接改 `mobile.html` 的 `.grid`：二维码用 `button[data-qr]`（图在 `os/qrs/`，`showQr()` 里有映射）；AI 内嵌用 `button[data-fxapp="key"]`。要**新增一个内嵌站点**：`ios/apps.js` 的 `FX_HOME_APPS` 加 `key: { url, title, icon }`（`icon` 同时给标签胶囊与面板用，`fxFrameIcon()` 按 url 匹配），主屏按钮的 `data-fxapp` 填同一个 key 即可，不用改事件分发 |
 | 手机小游戏/工具（全屏触控版） | ① `mobile.html` 主屏加 `<button class="app" data-act="xxx">` ＋ `os/icons/xxx.svg` ② `ios/apps.js` 写 `xxxScr()`（骨架）与 `initXxx()`（逻辑，可写在装载段之后）③ `screens.innerHTML = …` 拼 `xxxScr()`，紧跟其后调 `initXxx()` ④ 存档键 `xz.<名字>.ios.v1`，与桌面键分开 ⑤ 样式进 `ios/ios26.css`（独立前缀）＋ `measure()` 按容器算尺寸 ⑥ bump `mobile.html` 里 `apps.js?v=` 与 `ios26.css?v=` ⑦ 真实触控逐档验收（见 §6） |
-| 屏内交互 | 在**底部唯一的 click 委托**里加 `closest('[data-xxx]')` 分支，或在对应屏的 `render*` 里绑事件；能用 `data-*` 属性就不要在 HTML 字符串里内联 `onclick`（与现有风格一致） |
-| 新的仿 Safari 固定页 | `FX_PAGES` 加一项 `{ name, icon, src? }`、`FX_ORDER` 加 key、`fxScr()` 的 `.fx-body` 里补一个 `<div class="fx-page" data-page="key"></div>`（有 `src` 时首次 `fxGo` 自动建 iframe） |
+| 屏内交互 | 在**底部唯一的 click 委托**里加 `closest('[data-xxx]')` 分支，或在 `initXxx()` 里直接绑（如便签整套交互都绑在自己的屏内）；能用 `data-*` 属性就不要在 HTML 字符串里内联 `onclick`（与现有风格一致） |
+| 新的仿 Safari 固定页 | `FX_FIXED` 加 `{ key, name, icon, src }`（iframe 页）或 `{ key, name, icon, render:true, url }`（案例渲染页，如 fable/design），`FX_FAVS` 加 key 决定开机标签与起始页收藏顺序，`FX_SHORT` 可选短名，`fxScr()` 的 `.fx-body` 里补一个 `<div class="fx-page" data-page="key" data-tk="key"></div>`（固定页 DOM 常驻，关标签只摘 `.on` 不销毁，便于从起始页收藏重开；`pinned:true` 的标签不显示 ×） |
+| 手机浏览器地址栏/标签行为 | 地址判定 `fxLooksUrl()`、搜索 `fxSearchUrl()`、禁止内嵌名单 `FX_NO_FRAME`、标签创建统一走 `fxFrameTab()`（同地址复用）/`fxNewBlank()`/`fxOpenFixed()`；**任何增删标签的操作最后都要 `fxActivate()` 或 `fxPaintBar()`，面板开着时再 `fxRefreshSheet()`**，计数与面板才不会对不上 |
 | 两端都要的功能 | 桌面照 §2.6 做一份，手机照本节做一份；数据层共用，**交互不要硬套**（例：桌面终端 `cd/reveal` 能定位到访达具体条目，手机只 `openScr('scr-doc')`） |
 
 ---
@@ -193,7 +202,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
 
-**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、系统设置、桌面小组件、便签/时钟、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、仿 Safari 底部胶囊/箭头翻页。**小游戏已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
+**功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、系统设置、桌面小组件、时钟、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App（函数保留、当前无图标在用）、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、**多标签浏览器**（底部工具条/地址胶囊/起始页/标签面板，桌面端没有这套，只在手机端做了）。**便签已双端各有一套**：桌面是浮窗多开（`os/notes.js`，`xz.stickies.v2`），手机是列表 + 全屏编辑（`ios/apps.js` 的 `notesScr()/initNotes()`，`xz.notes.ios.v1`），功能点（5 色 / 首行作标题 / 自动保存）对齐、形态各按本端习惯来。**小游戏也已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
 
 ---
 
@@ -223,7 +232,8 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `st-` / `.sticky` | 便签 | `.st-head` `.st-flash` |
 | `s-` | 系统设置 | `.s-nav` `.s-dk` `.s-pane`（注意 `.s-seg` 已被贪吃蛇占用，故分段控件叫 `.s-mode`） |
 | `lp-` | 启动台 | `.lp-grid` `.lp-app` |
-| `fl-` / `fp` / `fx-` | 访达/文件、仿 Safari | `.fl-search` `.fx-bar` |
+| `fl-` / `fp` / `fx-` | 访达/文件、仿 Safari（`.fx-*` 仅手机端，全在 `ios26.css`） | `.fl-search` `.fx-bar` `.fx-pill` `.fx-sheet` |
+| `nt-` / `.scr.notes` | 手机便签 | `.nt-row` `.nt-ta` `.nt-palette` `.nt-confirm` `.nt-fab` |
 | `g-` | 两端小游戏共用外壳（2048/贪吃蛇/扫雷/涂鸦板/俄罗斯方块/五子棋/围住小猫/数独） | `.g-app` `.g-head` `.g-over` `.g-btn` |
 | `gm-` / `cc-` / `sd-` | 手机五子棋 / 围住小猫 / 数独 | `.gm-pieces` `.gm-zoomed` `.cc-board` `.cc-cell` `.sd-cell` `.sd-pad` |
 | `m-` / `t-` / `g2048-` / `s-` / `calc-` / `d-` | 手机扫雷 / 俄罗斯方块 / 2048 / 贪吃蛇 / 计算器 / 涂鸦板 | `.m-cell` `.t-board` `.g2048-body` `.s-seg` `.calc-keys` `.d-canvas`（手机 `.s-` 是贪吃蛇，桌面 `.s-` 是系统设置，分属不同文件不冲突） |
@@ -240,6 +250,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `localStorage['xz.stickies.v2']` | 便签数组 `{id,text,color,x,y,collapsed,w,h}`（v1 自动迁移） |
 | `localStorage['xz.widgets.v1']` | 小组件 `{on:{clock,calendar,weather,notes}, pos:{id:{x,y}}}` |
 | 另有 `xz.widgets.weather.loc` / `xz.widgets.weather.cache`、`xz.2048.v1`、`xz.snake.v1`、`xz.mines.v1`、`xz.doodle.v1`、`xz.doc.view` | 各小工具/访达视图偏好，均为 `xz.` 开头 |
+| `localStorage['xz.notes.ios.v1']` | **手机便签**数组 `{id,text,color,pinned,updated}`（`color` ∈ `yellow/pink/mint/sky/lilac`；与桌面 `xz.stickies.v2` 分开存） |
 | **手机小游戏键** | `xz.2048.ios.v1`、`xz.snake.ios.v1`、`xz.doodle.ios.v1`、`xz.mines.ios.v1`、`xz.tetris.ios.v1`、`xz.gomoku.ios.v1`、`xz.catchcat.ios.v2`、`xz.sudoku.ios.v1`、`xz.sudoku.ios.best`（与桌面 `xz.<名>.v1` 分开存，互不串档；围住小猫 11×11→9×9 时 v1 升到 v2） |
 | `IndexedDB 'xz-wall'` / 表 `wall` / 键 `custom` | 自定义壁纸 Blob（不进 localStorage） |
 | 自定义事件（`document` 上） | `xz-settings`（设置变更）、`xz-notes`（便签已保存）、`xz-wall`（壁纸已换）、`xz-widgets`（小组件变更） |
@@ -248,7 +259,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 ### 5.4 HTML 数据属性约定
 
-`data-app`（窗口/应用 id，Dock 灯依赖）、`data-dock`（Dock 项 id）、`data-act`（手机主屏屏 id）、`data-tab`（设置导航）、`data-wall`（壁纸）、`data-pane`（设置面板）、`data-note-id`（便签摘要行）……**JS 一律用 `closest('[data-xxx]')` 做事件委托**；给 JS 用的类名与给样式用的类名尽量分开（状态类如 `.on/.open/.active/.running/.full/.lock` 统一由 JS `classList.toggle` 控制）。
+`data-app`（窗口/应用 id，Dock 灯依赖）、`data-dock`（Dock 项 id）、`data-act`（手机主屏屏 id）、`data-fxapp`（主屏 AI 内嵌图标 key，对应 `FX_HOME_APPS`）、手机浏览器一组 `data-fxedit`/`data-fxcancel`/`data-fxnav`/`data-fxshare`/`data-fxsheet`/`data-fxnew`/`data-fxswitch`/`data-fxclose`/`data-fxblank`、便签一组 `data-id`（条目 id）/`data-nc`（色名）、`data-tab`（设置导航）、`data-wall`（壁纸）、`data-pane`（设置面板）、`data-note-id`（便签摘要行）……**JS 一律用 `closest('[data-xxx]')` 做事件委托**；给 JS 用的类名与给样式用的类名尽量分开（状态类如 `.on/.open/.active/.running/.full/.lock` 统一由 JS `classList.toggle` 控制）。
 
 ### 5.5 编码红线（两端通用）
 
@@ -274,6 +285,7 @@ python -m http.server 8777
 - 用 Playwright（本机验收脚本习惯放仓库外的 `_tmp/`，不进仓库）：桌面先 `page.evaluate(() => document.querySelector('#lockscreen')?.remove())` 或点解锁，再操作；每个改动至少断言：功能结果、刷新后持久化、**`pageerror` / `console.error` 为空**、`response.status() >= 400` 为空，并截图目视。
 - 手机版：视口设成手机尺寸（约 390×844）访问 `http://localhost:8777/mobile.html?ios=1`，或桌面视口加 `?ios=1` 强制进手机版；点解锁按钮 `.lock-enter` 进入主屏。
 - 手机小游戏要用**真实触控事件**验收（无头 Chrome 走 CDP `Input.dispatchTouchEvent`，或 Playwright touchscreen），并在 430 / 393 / 375 / 320 多档宽度各跑一遍：只看 mouse click 发现不了热区过小、行缝点不到、圆点溢出被裁这类问题。断言项：单点命中/忽略（占用格、暗牌）、几何不溢出且落在容器内、存档键隔离、刷新续玩、结算后按钮仍可点、`PAGEERROR`/`console.error` 为空。
+- 手机浏览器与便签同样按真实触控逐档验收：浏览器查地址提交（网址/搜索词/禁止内嵌站点外开提示）、标签面板计数与列表一致、关标签后的激活切换；便签中文输入用 CDP `Input.insertText`，断言 `localStorage['xz.notes.ios.v1']` 内容、刷新续存、空白新便签被丢弃。**造种子数据要先导航到同源其它页（如 `/site/`）写 localStorage 再打开 `mobile.html`**，否则会被页面自己的初始存储覆盖。
 - 线上复验：push 后先轮询动态页（`/desktop` 或 `/mobile`）看版本号是否换新，再对静态文件做哈希比对，最后跑一遍线上冒烟；注意 CF 软 404 与边缘缓存坑（MAINTENANCE §12）。
 
 ---
