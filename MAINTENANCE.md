@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-10`、`ios/apps.js?v=20261217-10`；桌面端 `os/dock.js?v=20261217-01`、`os/launchpad.js?v=20261217-01`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-17（手机端资源戳 `ios/ios.css?v=20261217-3`、`ios26.css?v=20261217-11`、`ios/apps.js?v=20261217-11`；桌面端 `os/dock.js?v=20261217-02`、`os/launchpad.js?v=20261217-02`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -448,7 +448,7 @@ var APPS = {
 - **桌面小组件（`os/widgets.js`，2026-12-15 加，desktop.html 同步引入，全局 `XZWidgets`）**：在 `.desktop` 内追加 `.desk-widgets` 层（`z-index: 6`；在 `.desk-icons` 5 之上、窗口 10+ 与便签 120 之下；层本身 `pointer-events:none`，卡片 `auto`），四张毛玻璃卡片：时钟 208×170、日历 208×208、天气 208×124、便签摘要 208×150（`SIZES`）。默认位置按视口算：右侧两列靠右（x = W-24-208 与再左 224），左列时钟+便签、右列日历+天气，y 从 22 起，底部给 Dock 留 `DOCK_PAD=86`。**位置与显隐**存 `localStorage['xz.widgets.v1']` = `{on:{clock,calendar,weather,notes}, pos:{id:{x,y}}}`（缺省全开、位置用默认）；拖动用 pointer 事件（阈值 5px 区分点击），落点即存；窗口 resize 时重新 clamp。系统设置「桌面小组件」页通过 `XZWidgets.setOn / isOn / resetPos / resetAll` 操作，变更派发 `xz-widgets`；关于页「恢复默认设置」会一并 `resetAll()`。**时钟**每秒对齐更新（`HH:MM` + `12月15日 星期二`）；**日历**周日起 7 列、今天白底圆点高亮、每 30s 检查跨天重绘；**便签摘要**读 `xz.stickies.v2` 最近 3 张首行（颜色点），监听 `xz-notes`（`notes.js` 的 save() 已加派发）+ focus + 20s 轮询，**点列表某一行**调 `XZNotes.focus(id)`（`os/notes.js` 新导出）把那张便签置顶、折叠则展开并闪一下 `.st-flash` 高亮描边；点 `＋`、卡片空白处或空态提示才调 `XZLaunchpad.openApp('notes')` 新建便签（因 `setPointerCapture` 会让 `pointerup` 的 target 变成卡片本身，`wireDrag` 在 `pointerdown` 时先记下 `downTarget` 再在 `up` 里 `closest('.dw-n-row[data-note-id]')`）；**天气**用 open-meteo 免费接口（无 key、CORS 允许）`current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`，城市按浏览器时区查 `CITIES` 表（缺省北京），卡片右上角定位键用 `navigator.geolocation` 存 `xz.widgets.weather.loc`（显示「当前位置」），结果缓存 20 分钟存 `xz.widgets.weather.cache`；**关闭天气组件后不发起任何请求**；请求失败显示「天气暂不可用 · 点一下卡片重试」，点卡片强制刷新。`desk.js` 的框选逻辑已把 `.desk-widgets` 加入排除。**坑**：便签（`.sticky`，z-index 120+）始终浮在普通窗口之上，点小组件新建便签后便签可能盖住设置窗口，属既有设计。
 - **静态资源软 404 缓存坑（2026-12-15 踩过）**：线上 `/os/icons/clock.svg` 不带查询串时被 CF 边缘缓存成首页 HTML（`Content-Type: text/html`，`cf-cache-status: HIT`，软 404），导致程序坞与系统设置里的时钟图标丢失；带 `?v=` 的地址正常。`_headers` 对 `/os/*` 有 7 天长缓存，所以 **dock.js 的 `ITEMS` 里给时钟图标加了 `?v=20261215-28`** 绕过坏缓存；以后新增/改名静态资源若遇「返回 200 却是 HTML」，先加 `?v=` 或换版本号，别指望等缓存过期。
 - **小游戏窗口自适应缩放**（2026-12-15，版本 20261215-17）：`.window.app-2048/.app-snake .win-body` 居中且 `overflow:hidden`，`.g-app` 固定基准 350×427（2048）/ 350×443（贪吃蛇）；两游戏 `wire()` 里用 `ResizeObserver` 监听 `.win-body`，`app.style.zoom = min(w/350, h/基准高)`（保留 3 位小数）整体等比缩放并居中。`zoom` 是重新排版，文字清晰；基准尺寸下 zoom=1。改窗口默认尺寸时须同步改基准高度。
-- **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。便签宫格图标用自绘 `os/icons/stickies.svg`（黄色便签纸、右上折角、三条蓝线，192 画布内容留 15% 边距）。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
+- **图标**：启动台 Dock 图标用内联 SVG（`id="lp-dock-bg"`，`viewBox="-4.9 -4.9 73.8 73.8"`）：银灰渐变圆角底 + 3×3 彩色方块（配色按 Apple 排布：绿/黄/橙、红/白/粉、紫/蓝/青）+ 每格顶部白色光泽层（`lp-dock-gl`）。便签图标用自绘 `os/icons/stickies.svg`（192 画布）：2026-12-17 圣上反馈「便签图标和其他 App 形状不一样」后重绘为与全家桶一致的圆角底板——`x18 y18 156×156 rx40` 暖黄渐变（`#fff3a0 → #ffd94b → #f0ac22`）+ 顶部高光 + 白色半透明描边，内部右上浅色折角 + 三条蓝色书写线；旧版是无底板的扁平便签纸（`x22 y24 148×146 rx14`，透明留白），在程序坞/启动台/手机主屏里都显得比别的图标小一号、圆角也尖，已弃。同一枚 SVG 双端共用，改图标要同时 bump `os/dock.js` 与 `os/launchpad.js` 的 `V`、`desktop.html` 两处脚本戳、以及 `mobile.html` 的 `stickies.svg?v=`。曾试过图标库的现成 Launchpad 重制版，观感不如自绘干净，圣上 2026-12-14 定回自绘；旧版银色火箭是 Big Sur 前的老样式，与站内图标不同代，勿用。计算器宫格图标用现成 `os/icons/calculator.png`（macOS Big Sur 计算器，源自 macosicons.com 的「Big Sur Calculator」，Apple 设计），从 1024 icns 提取后按内容 164px 居中贴进 192 画布，与既有 PNG 图标留白一致（内容 14–178）。
 
 ---
 
@@ -505,7 +505,7 @@ var APPS = {
 
 ### 8.2 手机便签（`notesScr()` / `initNotes()`）
 
-对齐桌面 `os/notes.js` 的功能点（5 色、首行作标题、自动保存），形态按触控改为 **iOS 备忘录**：列表 + 全屏编辑（不照搬桌面的浮窗多开/拖拽缩放）。全部在 `ios/apps.js` 便签段 + `ios26.css` 的 `.scr.notes` 段，主屏入口 `data-act="notes"`（`os/icons/stickies.svg?v=20261217-1`）。
+对齐桌面 `os/notes.js` 的功能点（5 色、首行作标题、自动保存），形态按触控改为 **iOS 备忘录**：列表 + 全屏编辑（不照搬桌面的浮窗多开/拖拽缩放）。全部在 `ios/apps.js` 便签段 + `ios26.css` 的 `.scr.notes` 段，主屏入口 `data-act="notes"`（`os/icons/stickies.svg?v=20261217-2`）。
 
 - **数据**：`localStorage['xz.notes.ios.v1']` = 数组 `{ id, text, color, pinned, updated }`；`color` ∈ `yellow/pink/mint/sky/lilac`（非法值回落 `yellow`），坏数据/非数组按空处理（`load()` try/catch 自愈）。与桌面 `xz.stickies.v2` 完全隔离，互不同步。
 - **列表视图** `.nt-listview`：右上角小字「共 N 条」；正文不放 28px 大标题（顶部导航栏已居中「便签」，2026-12-17 与设置页统一删去 `h1.nt-title`，`.nt-head` 改为 `justify-content: flex-end`、`padding: 8px 8px 6px`、`min-height: 22px`，无便签时条数为空也不塌）；空状态为图标 +「还没有便签 / 点右下角 ＋，写下第一条」。每行 `.nt-row` = 色点 + 首行非空文字作标题（全空显示「新便签」）+ 其余非空行拼成一行作预览（没有则「暂无其他文本」）+ 右侧时间（今天 `HH:MM`／`昨天`／同年 `M月D日`／跨年 `Y/M/D`）+ 置顶小钉。排序：**置顶在前，其余按 `updated` 倒序**。右下 `.nt-fab` 54px 蓝圆 ＋。
@@ -683,6 +683,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 `_headers` 给 `/os/*` 设了 `Cache-Control: public, max-age=604800`，CF 缓存键**包含查询串**。push 后 CF 部署约 1–2 分钟才完成；若在部署未完成时就用**普通 GET**请求新版本 URL（如 `launchpad.js?v=20261215-9`），边缘会把当时的旧文件或软 404 首页壳按 7 天缓存记在这个新 key 下，之后再普通访问一直命中旧副本（`cf-cache-status: HIT`, `Age` 很大）——即便源站已是新内容。
 - **预防**：部署期间先轮询**动态不缓存的 HTML**（`/desktop` 是 `max-age=0, DYNAMIC`）确认其引用已换新版本号，再去普通 GET 资源；或探测时带随机 `?cb=` / `Cache-Control: no-cache`（但注意这不会修已被污染的那个 key）。
 - **处理**：把版本号再升一位（`?v=YYYYMMDD-(N+1)`，全新缓存键）最省事；无版本号的图标路径也要补 `?v=`（否则 icon 会一直被软 404 占着）。本机可用 CF 令牌只有 Zone 读权限，`purge_cache` 报 `Authentication error (10000)`，清缓存走不通。
+- **2026-12-17 再次踩到**（便签去大标题那轮）：push 后首轮轮询时 HTML 已是新版，但 `ios26.css?v=20261217-10` / `ios/apps.js?v=20261217-10` 在部署完成前被普通 GET 命中旧内容，按 7 天缓存住（`Age` 一路涨到 300+ 仍是旧哈希，等了 5 分钟没自愈）。按上面「处理」再升一位到 `-11` 并同步 `ST_VER`；此后核验固定顺序：**先用 `&probe=<时间戳>` 探测源站确认已是新哈希（`cf-cache-status: MISS`），再访问正式版本 URL**，部署完成前不碰正式 URL。
 
 **12.13 SBTI 结果页图片不显示**
 2026-12-10 实锤：内嵌时只搬了 `tools/sbti/index.html`，漏搬 `image/` 下 27 张结果图。CF Pages 软 404 返回 **200 + HTML 首页壳**，所以不能只看状态码；必须确认 `Content-Type: image/png|image/jpeg`，并在浏览器验证 `img.complete && img.naturalWidth > 0`。已补齐并加 `/tools/sbti/image/*` 7 天缓存。以后更新 SBTI 按 §10 台账核对完整资源清单。
