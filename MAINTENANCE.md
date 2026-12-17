@@ -621,7 +621,7 @@ window.addEventListener('message', onToolMsg);
 
 验收：桌面点卡片应**新开一个带 × 的标签**且内容真实加载；手机点卡片应新增标签、面板与计数同步 +1；连点三次只应开一个（去重）。
 
-> 反例：导航站 `nav.l1n2.com` 不能这样内嵌——它返回 `X-Frame-Options: DENY`，iframe 直接被拒。此类站点保持 `target="_blank"` 外链。
+> 导航站 `nav.l1n2.com` 已用 CSP `frame-ancestors https://l1n2.com https://*.l1n2.com;` 放行本域系内嵌（写在 NavSphere 的 `vercel.json`），OS Safari 可直接 iframe 打开；裸域外其他站点仍被拒。第三方站点（如 github/google）自己也设了拒绝头，无法内嵌，保持 `target="_blank"` 外链。
 
 ---
 
