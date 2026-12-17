@@ -4412,6 +4412,269 @@
     boot();
   }
 
+  /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
+     列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
+  var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
+  var NT_PIN_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3.6h5.6l-.9 5.1 3.1 3.1v1.8H7v-1.8l3.1-3.1-.9-5.1Z"/><path d="M12 13.6v6.6"/></svg>';
+  var NT_TRASH_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.8h15"/><path d="M9.4 6.8V4.9c0-.6.5-1.1 1.1-1.1h3c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M6.6 6.8l.9 12.4c0 .8.7 1.4 1.5 1.4h6c.8 0 1.5-.6 1.5-1.4l.9-12.4"/><path d="M10.2 10.4v6.2M13.8 10.4v6.2"/></svg>';
+  var NT_EMPTY_SVG = '<svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="7" width="30" height="34" rx="7"/><path d="M16 17h16M16 23h16M16 29h10"/></svg>';
+  var NT_PLUS_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>';
+
+  function notesScr() {
+    var sw = NOTE_COLORS.map(function (c) {
+      return '<button type="button" class="nt-sw nt-c-' + c[0] + '" data-nc="' + c[0] + '" title="' + c[1] + '" aria-label="' + c[1] + '"></button>';
+    }).join('');
+    return '<div class="scr notes" id="scr-notes">' + nav('主屏', '便签') +
+      '<div class="scr-body nt-body">' +
+        '<section class="nt-listview">' +
+          '<div class="nt-head"><h1 class="nt-title">便签</h1><span class="nt-count"></span></div>' +
+          '<div class="nt-list"></div>' +
+          '<div class="nt-empty" hidden>' +
+            '<div class="nt-empty-ico">' + NT_EMPTY_SVG + '</div>' +
+            '<p class="nt-empty-t">还没有便签</p>' +
+            '<p class="nt-empty-s">点右下角 ＋，写下第一条</p>' +
+          '</div>' +
+          '<button type="button" class="nt-fab" aria-label="新建便签">' + NT_PLUS_SVG + '</button>' +
+        '</section>' +
+        '<section class="nt-editview" hidden>' +
+          '<div class="nt-ebar">' +
+            '<button type="button" class="nt-eback"><span class="chev">‹</span> 便签</button>' +
+            '<div class="nt-eacts">' +
+              '<button type="button" class="nt-eact nt-pin" aria-label="置顶便签" aria-pressed="false">' + NT_PIN_SVG + '</button>' +
+              '<button type="button" class="nt-eact nt-colorbtn" aria-label="便签颜色"><i class="nt-cdot"></i></button>' +
+              '<button type="button" class="nt-eact nt-del" aria-label="删除便签">' + NT_TRASH_SVG + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="nt-palette" hidden><span class="nt-pal-lab">颜色</span><div class="nt-swatches">' + sw + '</div></div>' +
+          '<div class="nt-paper"><textarea class="nt-ta" placeholder="写点什么…" spellcheck="false" autocomplete="off" aria-label="便签内容"></textarea></div>' +
+          '<div class="nt-efoot"><span class="nt-meta"></span></div>' +
+          '<div class="nt-confirm" hidden><div class="nt-confirm-card">' +
+            '<p class="nt-confirm-t">删除这条便签？</p>' +
+            '<p class="nt-confirm-s">删除后无法恢复</p>' +
+            '<div class="nt-confirm-acts">' +
+              '<button type="button" class="nt-cbtn nt-ccancel">取消</button>' +
+              '<button type="button" class="nt-cbtn nt-cdel">删除</button>' +
+            '</div>' +
+          '</div></div>' +
+        '</section>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initNotes() {
+    var el = document.getElementById('scr-notes');
+    if (!el || el.__ntInited) return;
+    el.__ntInited = true;
+
+    var KEY = 'xz.notes.ios.v1';
+    var listEl = el.querySelector('.nt-list');
+    var emptyEl = el.querySelector('.nt-empty');
+    var countEl = el.querySelector('.nt-count');
+    var listView = el.querySelector('.nt-listview');
+    var editView = el.querySelector('.nt-editview');
+    var ta = el.querySelector('.nt-ta');
+    var metaEl = el.querySelector('.nt-meta');
+    var pinBtn = el.querySelector('.nt-pin');
+    var colorBtn = el.querySelector('.nt-colorbtn');
+    var delBtn = el.querySelector('.nt-del');
+    var palette = el.querySelector('.nt-palette');
+    var confirmEl = el.querySelector('.nt-confirm');
+
+    var notes = [], cur = null, editing = false, saveTimer = 0;
+
+    function validColor(c) {
+      for (var i = 0; i < NOTE_COLORS.length; i++) if (NOTE_COLORS[i][0] === c) return true;
+      return false;
+    }
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    // 列表时间：今天显示 时:分，昨天显示「昨天」，同年显示 月日，跨年显示 年/月/日
+    function fmtTime(ts) {
+      var d = new Date(ts || Date.now()), now = new Date();
+      var day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (d.getTime() >= day0) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      if (d.getTime() >= day0 - 86400000) return '昨天';
+      if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+    }
+    function fmtFull(ts) {
+      var d = new Date(ts || Date.now());
+      return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    // 首行非空文字作标题（同桌面版「首行即标题」）；其余内容拼成一行作列表预览
+    function titleOf(n) {
+      var lines = String(n.text || '').split('\n');
+      for (var i = 0; i < lines.length; i++) if (lines[i].trim()) return lines[i].trim();
+      return '新便签';
+    }
+    function previewOf(n) {
+      var lines = String(n.text || '').split('\n'), out = [], seen = false;
+      for (var i = 0; i < lines.length; i++) {
+        var t = lines[i].trim();
+        if (!seen) { if (t) seen = true; continue; }
+        if (t) out.push(t);
+      }
+      return out.join(' ');
+    }
+    function load() {
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      notes = [];
+      if (!Array.isArray(raw)) return;
+      raw.forEach(function (n) {
+        if (!n || typeof n.id !== 'string') return;
+        notes.push({
+          id: n.id,
+          text: typeof n.text === 'string' ? n.text : '',
+          color: validColor(n.color) ? n.color : 'yellow',
+          pinned: !!n.pinned,
+          updated: Number(n.updated) || Date.now()
+        });
+      });
+    }
+    function flush() {
+      clearTimeout(saveTimer); saveTimer = 0;
+      try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {}
+    }
+    // 打字时防抖落盘；返回 / 删除 / 切后台 / 关页时立刻 flush，不丢字
+    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 160); }
+    // 置顶在前，其余按最近编辑时间倒序
+    function sorted() {
+      return notes.slice().sort(function (a, b) {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return (b.updated || 0) - (a.updated || 0);
+      });
+    }
+    function renderList() {
+      var arr = sorted();
+      countEl.textContent = arr.length ? '共 ' + arr.length + ' 条' : '';
+      emptyEl.hidden = arr.length > 0;
+      listEl.hidden = !arr.length;
+      listEl.innerHTML = arr.map(function (n) {
+        var pv = previewOf(n);
+        return '<button type="button" class="nt-row nt-c-' + n.color + '" data-id="' + attr(n.id) + '">' +
+          '<span class="nt-dot"></span>' +
+          '<span class="nt-rowmain">' +
+            '<span class="nt-rtitle">' + esc(titleOf(n)) + '</span>' +
+            '<span class="nt-rprev">' + (pv ? esc(pv) : '暂无其他文本') + '</span>' +
+          '</span>' +
+          '<span class="nt-rside">' +
+            '<span class="nt-rtime">' + esc(fmtTime(n.updated)) + '</span>' +
+            (n.pinned ? '<span class="nt-rpin" aria-label="已置顶">' + NT_PIN_SVG + '</span>' : '') +
+          '</span>' +
+        '</button>';
+      }).join('');
+    }
+    function paintEditor() {
+      if (!cur) return;
+      editView.className = 'nt-editview nt-c-' + cur.color;
+      pinBtn.classList.toggle('on', cur.pinned);
+      pinBtn.setAttribute('aria-pressed', cur.pinned ? 'true' : 'false');
+      pinBtn.setAttribute('aria-label', cur.pinned ? '取消置顶' : '置顶便签');
+      metaEl.textContent = '编辑于 ' + fmtFull(cur.updated);
+      [].forEach.call(el.querySelectorAll('.nt-sw'), function (s) {
+        s.classList.toggle('on', s.getAttribute('data-nc') === cur.color);
+      });
+    }
+    function openEditor(n, focus) {
+      cur = n; editing = true;
+      palette.hidden = true; confirmEl.hidden = true;
+      ta.value = n.text;
+      paintEditor();
+      listView.hidden = true; editView.hidden = false;
+      el.classList.add('nt-editing');
+      if (focus) setTimeout(function () {
+        if (editing) { try { ta.focus(); } catch (e) {} }
+      }, 70);
+    }
+    // 返回列表：空白便签自动丢弃（同 iOS 备忘录），其余已实时保存
+    function closeEditor() {
+      if (!editing) return;
+      var empty = !!(cur && !cur.text.trim());
+      if (cur && empty) notes = notes.filter(function (x) { return x.id !== cur.id; });
+      editing = false; cur = null;
+      palette.hidden = true; confirmEl.hidden = true;
+      try { ta.blur(); } catch (e) {}
+      editView.hidden = true; listView.hidden = false;
+      el.classList.remove('nt-editing');
+      flush();
+      renderList();
+    }
+    function newNote() {
+      var n = {
+        id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        text: '', color: 'yellow', pinned: false, updated: Date.now()
+      };
+      notes.push(n);
+      openEditor(n, true);
+    }
+
+    el.querySelector('.nt-fab').addEventListener('click', newNote);
+    listEl.addEventListener('click', function (e) {
+      var row = e.target.closest('.nt-row'); if (!row) return;
+      var id = row.getAttribute('data-id');
+      for (var i = 0; i < notes.length; i++) if (notes[i].id === id) { openEditor(notes[i], false); return; }
+    });
+    el.querySelector('.nt-eback').addEventListener('click', function () { closeEditor(); });
+    ta.addEventListener('input', function () {
+      if (!cur) return;
+      cur.text = ta.value;
+      cur.updated = Date.now();
+      metaEl.textContent = '编辑于 ' + fmtFull(cur.updated);
+      if (!palette.hidden) palette.hidden = true;
+      save();
+    });
+    ta.addEventListener('focus', function () { palette.hidden = true; });
+    pinBtn.addEventListener('click', function () {
+      if (!cur) return;
+      cur.pinned = !cur.pinned;
+      paintEditor();
+      flush();
+    });
+    colorBtn.addEventListener('click', function () { palette.hidden = !palette.hidden; });
+    palette.addEventListener('click', function (e) {
+      var sw = e.target.closest('.nt-sw'); if (!sw || !cur) return;
+      var c = sw.getAttribute('data-nc');
+      if (validColor(c)) { cur.color = c; paintEditor(); flush(); }
+      palette.hidden = true;
+    });
+    delBtn.addEventListener('click', function () {
+      if (!cur) return;
+      palette.hidden = true;
+      confirmEl.hidden = false;
+    });
+    confirmEl.addEventListener('click', function (e) {
+      if (e.target.closest('.nt-ccancel')) { confirmEl.hidden = true; return; }
+      if (e.target.closest('.nt-cdel')) {
+        var id = cur ? cur.id : '';
+        notes = notes.filter(function (x) { return x.id !== id; });
+        confirmEl.hidden = true;
+        editing = false; cur = null;
+        try { ta.blur(); } catch (err) {}
+        editView.hidden = true; listView.hidden = false;
+        el.classList.remove('nt-editing');
+        flush();
+        renderList();
+        return;
+      }
+      if (e.target === confirmEl) confirmEl.hidden = true;
+    });
+
+    // 整屏被返回 / 切走：自动收起编辑态（空白新便签一并丢弃）；每次进屏刷新列表时间
+    var wasOpen = false;
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) { wasOpen = true; renderList(); }
+        else if (!isOpen) { wasOpen = false; if (editing) closeEditor(); }
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+
+    load();
+    renderList();
+  }
+
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function tData() { return window.XZCollections || {}; }
@@ -4584,7 +4847,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -4594,6 +4857,7 @@
   initGomoku();
   initCatchcat();
   initSudoku();
+  initNotes();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
