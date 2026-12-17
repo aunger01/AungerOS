@@ -4675,6 +4675,602 @@
     renderList();
   }
 
+  /* ---------- 时钟（世界时钟 / 秒表 / 计时器）----------
+     移植自桌面 os/clock.js，按触控重写为全屏浅色 iOS 风；类名前缀 ck-（样式在 ios26.css 末尾）。
+     城市列表存 xz.clock.ios.cities（与桌面 xz.clock.cities 隔离）；秒表/计时器只存内存。 */
+  var CK_KEY = 'xz.clock.ios.cities';
+  // [IANA 时区, 中文名, 搜索键(英文/拼音/别名), 英文名(候选展示用)]，同桌面 CITIES
+  var CK_CITIES = [
+    ['Asia/Shanghai', '北京', 'beijing bj peking', 'Beijing'],
+    ['Asia/Shanghai', '上海', 'shanghai sh', 'Shanghai'],
+    ['Asia/Tokyo', '东京', 'tokyo dongjing', 'Tokyo'],
+    ['Asia/Tokyo', '大阪', 'osaka daban', 'Osaka'],
+    ['Asia/Seoul', '首尔', 'seoul shouer korea', 'Seoul'],
+    ['Asia/Singapore', '新加坡', 'singapore xinjiapo', 'Singapore'],
+    ['Asia/Hong_Kong', '香港', 'hong kong xianggang hk', 'Hong Kong'],
+    ['Asia/Taipei', '台北', 'taipei taibei', 'Taipei'],
+    ['Asia/Bangkok', '曼谷', 'bangkok mangu', 'Bangkok'],
+    ['Asia/Jakarta', '雅加达', 'jakarta yajiada', 'Jakarta'],
+    ['Asia/Dubai', '迪拜', 'dubai dibai', 'Dubai'],
+    ['Asia/Kolkata', '孟买', 'mumbai mengmai india', 'Mumbai'],
+    ['Asia/Kuala_Lumpur', '吉隆坡', 'kuala lumpur jilongpo', 'Kuala Lumpur'],
+    ['Asia/Manila', '马尼拉', 'manila', 'Manila'],
+    ['Asia/Ho_Chi_Minh', '胡志明市', 'ho chi minh saigon', 'Ho Chi Minh'],
+    ['Asia/Riyadh', '利雅得', 'riyadh liyade', 'Riyadh'],
+    ['Asia/Tehran', '德黑兰', 'tehran deheilan', 'Tehran'],
+    ['Europe/London', '伦敦', 'london lundun', 'London'],
+    ['Europe/Paris', '巴黎', 'paris bali', 'Paris'],
+    ['Europe/Berlin', '柏林', 'berlin bolin', 'Berlin'],
+    ['Europe/Rome', '罗马', 'rome roma luoma', 'Rome'],
+    ['Europe/Madrid', '马德里', 'madrid madeli', 'Madrid'],
+    ['Europe/Amsterdam', '阿姆斯特丹', 'amsterdam', 'Amsterdam'],
+    ['Europe/Brussels', '布鲁塞尔', 'brussels bulusaier', 'Brussels'],
+    ['Europe/Vienna', '维也纳', 'vienna weiyena', 'Vienna'],
+    ['Europe/Zurich', '苏黎世', 'zurich sulishi', 'Zurich'],
+    ['Europe/Stockholm', '斯德哥尔摩', 'stockholm', 'Stockholm'],
+    ['Europe/Moscow', '莫斯科', 'moscow mosike', 'Moscow'],
+    ['Europe/Istanbul', '伊斯坦布尔', 'istanbul yisitanbuer', 'Istanbul'],
+    ['Europe/Lisbon', '里斯本', 'lisbon lisiben', 'Lisbon'],
+    ['Europe/Dublin', '都柏林', 'dublin dubolin', 'Dublin'],
+    ['Europe/Athens', '雅典', 'athens yadian', 'Athens'],
+    ['America/New_York', '纽约', 'new york niuyue nyc', 'New York'],
+    ['America/New_York', '华盛顿', 'washington huashengdun dc', 'Washington'],
+    ['America/New_York', '波士顿', 'boston boshidun', 'Boston'],
+    ['America/New_York', '迈阿密', 'miami maiami', 'Miami'],
+    ['America/Chicago', '芝加哥', 'chicago zhijiage', 'Chicago'],
+    ['America/Denver', '丹佛', 'denver danfo', 'Denver'],
+    ['America/Los_Angeles', '洛杉矶', 'los angeles la luoshanji', 'Los Angeles'],
+    ['America/Los_Angeles', '旧金山', 'san francisco sf jiujinshan bay', 'San Francisco'],
+    ['America/Los_Angeles', '西雅图', 'seattle xiyatu', 'Seattle'],
+    ['America/Phoenix', '凤凰城', 'phoenix fenghuangcheng', 'Phoenix'],
+    ['America/Toronto', '多伦多', 'toronto duolunduo', 'Toronto'],
+    ['America/Vancouver', '温哥华', 'vancouver wengehua', 'Vancouver'],
+    ['America/Mexico_City', '墨西哥城', 'mexico moxige', 'Mexico City'],
+    ['America/Sao_Paulo', '圣保罗', 'sao paulo shengbaoluo', 'São Paulo'],
+    ['America/Argentina/Buenos_Aires', '布宜诺斯艾利斯', 'buenos aires', 'Buenos Aires'],
+    ['America/Santiago', '圣地亚哥', 'santiago shengdiyage', 'Santiago'],
+    ['Australia/Sydney', '悉尼', 'sydney xini', 'Sydney'],
+    ['Australia/Melbourne', '墨尔本', 'melbourne moerben', 'Melbourne'],
+    ['Australia/Brisbane', '布里斯班', 'brisbane bulisiban', 'Brisbane'],
+    ['Australia/Perth', '珀斯', 'perth posi', 'Perth'],
+    ['Pacific/Auckland', '奥克兰', 'auckland aokelan', 'Auckland'],
+    ['Africa/Cairo', '开罗', 'cairo kailuo', 'Cairo'],
+    ['Africa/Johannesburg', '约翰内斯堡', 'johannesburg', 'Johannesburg'],
+    ['Africa/Lagos', '拉各斯', 'lagos', 'Lagos']
+  ];
+  var CK_DEFAULT = ['北京', '东京', '伦敦', '纽约'];
+  var CK_PRESETS = [[1, '1 分钟'], [3, '3 分钟'], [5, '5 分钟'], [10, '10 分钟']];
+  var CK_SEARCH_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>';
+  var CK_X_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+
+  function clockScr() {
+    var presets = CK_PRESETS.map(function (p) {
+      return '<button type="button" data-ckmin="' + p[0] + '">' + p[1] + '</button>';
+    }).join('');
+    return '<div class="scr clock" id="scr-clock">' + nav('主屏', '时钟') +
+      '<div class="scr-body ck-body">' +
+        '<div class="ck-seg" role="tablist">' +
+          '<button type="button" class="ck-tab on" data-cktab="world" role="tab" aria-selected="true">世界时钟</button>' +
+          '<button type="button" class="ck-tab" data-cktab="stopwatch" role="tab" aria-selected="false">秒表</button>' +
+          '<button type="button" class="ck-tab" data-cktab="timer" role="tab" aria-selected="false">计时器</button>' +
+        '</div>' +
+        '<div class="ck-panes">' +
+          /* ---- 世界时钟 ---- */
+          '<section class="ck-pane ck-world" data-ckpane="world">' +
+            '<div class="ck-now">' +
+              '<span class="ck-face lg ck-now-face"><i class="ck-h"></i><i class="ck-m"></i><i class="ck-s"></i></span>' +
+              '<div class="ck-now-txt">' +
+                '<div class="ck-now-lab">本地时间</div>' +
+                '<div class="ck-now-time">--:--</div>' +
+                '<div class="ck-now-date"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ck-cities"></div>' +
+            '<div class="ck-add">' +
+              '<div class="ck-searchrow">' + CK_SEARCH_SVG +
+                '<input type="text" class="ck-add-input" placeholder="搜索城市（中文 / 英文 / 拼音）" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="搜索并添加城市" />' +
+              '</div>' +
+              '<div class="ck-suggest" hidden></div>' +
+            '</div>' +
+          '</section>' +
+          /* ---- 秒表 ---- */
+          '<section class="ck-pane ck-sw" data-ckpane="stopwatch" hidden>' +
+            '<div class="ck-sw-wrap">' +
+              '<div class="ck-sw-time" aria-live="off"><span class="ck-sw-main">00:00</span><span class="ck-sw-cs">.00</span></div>' +
+              '<div class="ck-sw-ctrls">' +
+                '<button type="button" class="ck-btn ck-btn-go ck-sw-toggle">开始</button>' +
+                '<button type="button" class="ck-btn ck-sw-lap" disabled>计次</button>' +
+                '<button type="button" class="ck-btn ck-sw-reset" disabled>复位</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ck-laps" hidden></div>' +
+          '</section>' +
+          /* ---- 计时器 ---- */
+          '<section class="ck-pane ck-ti" data-ckpane="timer" hidden>' +
+            '<div class="ck-ti-wrap">' +
+              '<div class="ck-ti-ring" data-state="idle">' +
+                '<svg class="ck-ti-svg" viewBox="0 0 100 100" aria-hidden="true">' +
+                  '<circle class="ck-ti-track" cx="50" cy="50" r="44"></circle>' +
+                  '<circle class="ck-ti-arc" cx="50" cy="50" r="44"></circle>' +
+                '</svg>' +
+                '<div class="ck-ti-in">' +
+                  '<div class="ck-ti-set">' +
+                    '<label class="ck-ti-f"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" class="ck-ti-h" value="0" aria-label="小时" /><span>时</span></label>' +
+                    '<label class="ck-ti-f"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" class="ck-ti-m" value="5" aria-label="分钟" /><span>分</span></label>' +
+                    '<label class="ck-ti-f"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" class="ck-ti-s" value="0" aria-label="秒" /><span>秒</span></label>' +
+                  '</div>' +
+                  '<div class="ck-ti-run" hidden>' +
+                    '<div class="ck-ti-lab">剩余</div>' +
+                    '<div class="ck-ti-left">00:00</div>' +
+                  '</div>' +
+                  '<div class="ck-ti-fin" hidden>' +
+                    '<div class="ck-ti-fin-t">时间到</div>' +
+                    '<div class="ck-ti-fin-s">该休息一下了</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ck-ti-presets">' + presets + '</div>' +
+              '<div class="ck-ti-ctrls">' +
+                '<button type="button" class="ck-btn ck-btn-go ck-ti-start">开始</button>' +
+                '<button type="button" class="ck-btn ck-ti-cancel" disabled>取消</button>' +
+              '</div>' +
+              '<p class="ck-ti-tip">设定时长或选快捷时长，到点响铃提醒</p>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initClock() {
+    var el = document.getElementById('scr-clock');
+    if (!el || el.__ckInited) return;
+    el.__ckInited = true;
+
+    var tabs = el.querySelectorAll('.ck-tab');
+    var panes = el.querySelectorAll('.ck-pane');
+    function each(list, fn) { [].forEach.call(list, fn); }
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    /* ===== 音频：移动端 AudioContext 必须在用户手势里创建 / 恢复，否则到点不响 ===== */
+    var actx = null;
+    function unlockAudio() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!actx) actx = new AC();
+        if (actx.state === 'suspended') actx.resume();
+      } catch (e) {}
+    }
+    // 进屏后第一次触摸就解锁（点开始也会再解一次），保证计时器到点能响
+    el.addEventListener('pointerdown', unlockAudio, true);
+    function beep() {
+      try {
+        unlockAudio();
+        if (actx) {
+          var t0 = actx.currentTime + 0.03;
+          [880, 880, 1046].forEach(function (f, i) {
+            var o = actx.createOscillator(), g = actx.createGain();
+            o.connect(g); g.connect(actx.destination);
+            o.type = 'sine'; o.frequency.value = f;
+            var t = t0 + i * 0.3;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+            o.start(t); o.stop(t + 0.26);
+          });
+        }
+      } catch (e) {}
+      try { if (navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 180]); } catch (e) {}
+    }
+
+    /* ===== 世界时钟 ===== */
+    var CITIES = CK_CITIES;
+    var citiesBox = el.querySelector('.ck-cities');
+    var nowFace = el.querySelector('.ck-now-face');
+    var nowTime = el.querySelector('.ck-now-time');
+    var nowDate = el.querySelector('.ck-now-date');
+    var cities = [];
+
+    function localTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
+    function findCity(tz) { for (var i = 0; i < CITIES.length; i++) if (CITIES[i][0] === tz) return CITIES[i]; return null; }
+    function findCityByName(nm) { for (var i = 0; i < CITIES.length; i++) if (CITIES[i][1] === nm) return CITIES[i]; return null; }
+    // 默认四城：北京/东京/伦敦/纽约 去掉本地时区那一个，再按时区去重补足 4 个
+    function defaultCities() {
+      var tz = localTz(), list = [], used = {};
+      used[tz] = 1;
+      CK_DEFAULT.forEach(function (nm) {
+        var c = findCityByName(nm);
+        if (c && !used[c[0]]) { used[c[0]] = 1; list.push({ tz: c[0], name: c[1] }); }
+      });
+      for (var i = 0; i < CITIES.length && list.length < 4; i++) {
+        var c = CITIES[i];
+        if (used[c[0]]) continue;
+        used[c[0]] = 1; list.push({ tz: c[0], name: c[1] });
+      }
+      return list;
+    }
+    function loadCities() {
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(CK_KEY) || 'null'); } catch (e) {}
+      if (!Array.isArray(raw)) return defaultCities();
+      var out = [];
+      raw.forEach(function (item) {
+        if (!item || typeof item.tz !== 'string') return;
+        var c = findCity(item.tz);
+        if (!c) return;   // 只认城市库里的时区，防脏数据
+        var nm = (typeof item.name === 'string' && item.name) ? item.name : c[1];
+        if (out.some(function (x) { return x.tz === item.tz && x.name === nm; })) return;
+        out.push({ tz: item.tz, name: nm });
+      });
+      return out;   // 允许空列表（用户把城市全删了就是空，不强行塞回默认）
+    }
+    function saveCities() { try { localStorage.setItem(CK_KEY, JSON.stringify(cities)); } catch (e) {} }
+
+    // 某时区相对 UTC 的偏移（分钟）。hour12:false 在部分 locale 会返回 24，取模修正
+    function tzOffset(date, tz) {
+      try {
+        var f = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        var m = {};
+        f.formatToParts(date).forEach(function (p) { m[p.type] = p.value; });
+        var asUTC = Date.UTC(+m.year, +m.month - 1, +m.day, (+m.hour) % 24, +m.minute, +m.second);
+        return Math.round((asUTC - date.getTime()) / 60000);
+      } catch (e) { return -date.getTimezoneOffset(); }
+    }
+    function hmTime(date, tz) {
+      try {
+        return new Intl.DateTimeFormat('zh-CN', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+      } catch (e) {
+        return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+      }
+    }
+    function clockParts(date, tz) {
+      try {
+        var opt = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        if (tz) opt.timeZone = tz;
+        var m = {};
+        new Intl.DateTimeFormat('en-US', opt).formatToParts(date).forEach(function (p) { m[p.type] = p.value; });
+        return { h: (+m.hour) % 24, m: +m.minute, s: +m.second };
+      } catch (e) { return { h: date.getHours(), m: date.getMinutes(), s: date.getSeconds() }; }
+    }
+    function diffLabel(date, tz) {
+      var d = tzOffset(date, tz) - (-date.getTimezoneOffset()); // 目标时区 − 本地时区
+      if (d === 0) return '与本地相同';
+      var sign = d > 0 ? '+' : '−';
+      var a = Math.abs(d), h = Math.floor(a / 60), mm = a % 60;
+      return '本地' + sign + h + (mm ? '时' + mm + '分' : '小时');
+    }
+    function localDate(date) {
+      var wk = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][date.getDay()];
+      return date.getFullYear() + '年' + (date.getMonth() + 1) + '月' + date.getDate() + '日 · ' + wk;
+    }
+    function setHands(faceEl, h, m, s) {
+      if (!faceEl) return;
+      var ha = ((h % 12) + m / 60) * 30, ma = (m + s / 60) * 6, sa = s * 6;
+      var a = faceEl.querySelector('.ck-h'), b = faceEl.querySelector('.ck-m'), c = faceEl.querySelector('.ck-s');
+      if (a) a.style.transform = 'rotate(' + ha + 'deg)';
+      if (b) b.style.transform = 'rotate(' + ma + 'deg)';
+      if (c) c.style.transform = 'rotate(' + sa + 'deg)';
+    }
+    function renderCities() {
+      if (!cities.length) {
+        citiesBox.innerHTML = '<div class="ck-empty">还没有添加城市<span>在下方搜索城市名并点选添加</span></div>';
+      } else {
+        citiesBox.innerHTML = cities.map(function (n) {
+          return '<div class="ck-city" data-tz="' + attr(n.tz) + '" data-name="' + attr(n.name) + '">' +
+            '<span class="ck-face ck-city-face"><i class="ck-h"></i><i class="ck-m"></i><i class="ck-s"></i></span>' +
+            '<span class="ck-city-main"><span class="ck-city-name">' + esc(n.name) + '</span><span class="ck-city-diff"></span></span>' +
+            '<span class="ck-city-time">--:--</span>' +
+            '<button type="button" class="ck-city-del" aria-label="移除' + attr(n.name) + '">' + CK_X_SVG + '</button>' +
+          '</div>';
+        }).join('');
+      }
+      tickWorld();
+    }
+    function tickWorld() {
+      var now = new Date();
+      nowTime.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+      nowDate.textContent = localDate(now);
+      var lp = clockParts(now, null);
+      setHands(nowFace, lp.h, lp.m, lp.s);
+      each(citiesBox.querySelectorAll('.ck-city'), function (row) {
+        var tz = row.getAttribute('data-tz');
+        row.querySelector('.ck-city-time').textContent = hmTime(now, tz);
+        row.querySelector('.ck-city-diff').textContent = diffLabel(now, tz);
+        var p = clockParts(now, tz);
+        setHands(row.querySelector('.ck-face'), p.h, p.m, p.s);
+      });
+    }
+    citiesBox.addEventListener('click', function (e) {
+      var d = e.target.closest('.ck-city-del');
+      if (!d) return;
+      var row = d.closest('.ck-city');
+      var tz = row.getAttribute('data-tz'), nm = row.getAttribute('data-name');
+      cities = cities.filter(function (x) { return !(x.tz === tz && x.name === nm); });
+      saveCities(); renderCities();
+    });
+
+    /* ---- 添加城市：输入框只建一次不重建（IME 安全），只重绘候选列表 ---- */
+    var addInput = el.querySelector('.ck-add-input');
+    var sugBox = el.querySelector('.ck-suggest');
+    var composing = false;
+    function matchCities(q) {
+      q = String(q || '').trim().toLowerCase();
+      var res = [];
+      for (var i = 0; i < CITIES.length; i++) {
+        var c = CITIES[i];
+        if (cities.some(function (x) { return x.tz === c[0] && x.name === c[1]; })) continue;
+        var hay = (c[1] + ' ' + c[2] + ' ' + c[3] + ' ' + c[0]).toLowerCase();
+        if (!q || hay.indexOf(q) > -1) res.push(c);
+        if (res.length >= 12) break;
+      }
+      return res;
+    }
+    function refreshSuggest() {
+      var list = matchCities(addInput.value);
+      if (!list.length) {
+        sugBox.innerHTML = '<div class="ck-sug-none">' + (addInput.value.trim() ? '没有匹配的城市' : '城市都已添加') + '</div>';
+        sugBox.hidden = false;
+        return;
+      }
+      sugBox.innerHTML = list.map(function (c) {
+        return '<button type="button" class="ck-sug-item" data-tz="' + attr(c[0]) + '" data-name="' + attr(c[1]) + '">' +
+          '<span class="ck-sug-name">' + esc(c[1]) + '</span><span class="ck-sug-en">' + esc(c[3]) + '</span></button>';
+      }).join('');
+      sugBox.hidden = false;
+    }
+    function hideSuggest() { sugBox.hidden = true; sugBox.innerHTML = ''; }
+    function addCity(tz, name) {
+      cities.push({ tz: tz, name: name });
+      saveCities(); renderCities();
+      addInput.value = ''; hideSuggest();
+      try { addInput.blur(); } catch (e) {}
+    }
+    addInput.addEventListener('compositionstart', function () { composing = true; });
+    addInput.addEventListener('compositionend', function () { composing = false; refreshSuggest(); });
+    addInput.addEventListener('input', function (e) { if (composing || e.isComposing) return; refreshSuggest(); });
+    addInput.addEventListener('focus', function () {
+      refreshSuggest();
+      // 键盘弹起后把输入框滚到视野中间，给下方候选留出空间
+      setTimeout(function () {
+        if (document.activeElement !== addInput) return;
+        try { addInput.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }, 260);
+    });
+    addInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var list = matchCities(addInput.value);
+        if (list.length) { var c = list[0]; addCity(c[0], c[1]); }
+      } else if (e.key === 'Escape') { hideSuggest(); addInput.blur(); }
+    });
+    // pointerdown 先于 blur：阻止默认避免输入框失焦收起键盘，触控 / 鼠标都走这里
+    sugBox.addEventListener('pointerdown', function (e) {
+      var item = e.target.closest('.ck-sug-item');
+      if (!item) return;
+      e.preventDefault();
+      addCity(item.getAttribute('data-tz'), item.getAttribute('data-name'));
+    });
+
+    /* ===== 秒表 ===== */
+    var swMain = el.querySelector('.ck-sw-main'), swCs = el.querySelector('.ck-sw-cs');
+    var lapsBox = el.querySelector('.ck-laps');
+    var bSwToggle = el.querySelector('.ck-sw-toggle'), bSwLap = el.querySelector('.ck-sw-lap'), bSwReset = el.querySelector('.ck-sw-reset');
+    var swRun = false, swAcc = 0, swStart = 0, laps = [], lapAcc = 0;
+    function swElapsed() { return swAcc + (swRun ? Date.now() - swStart : 0); }
+    function fmtSwMain(ms) { var t = Math.floor(ms / 1000); return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60); }
+    function fmtSwCs(ms) { return '.' + pad2(Math.floor(ms / 10) % 100); }
+    function paintSw() {
+      var ms = swElapsed();
+      swMain.textContent = fmtSwMain(ms);
+      swCs.textContent = fmtSwCs(ms);
+    }
+    function syncSwBtns() {
+      bSwToggle.textContent = swRun ? '暂停' : (swAcc > 0 ? '继续' : '开始');
+      bSwToggle.classList.toggle('is-solid', swRun || swAcc > 0);
+      bSwLap.disabled = !swRun;
+      bSwReset.disabled = !swRun && swAcc === 0 && !laps.length;
+    }
+    function paintLaps() {
+      if (!laps.length) { lapsBox.hidden = true; lapsBox.innerHTML = ''; return; }
+      var html = '';
+      for (var i = laps.length - 1; i >= 0; i--) {   // 最新一条在最上面（同 iOS 秒表）
+        var l = laps[i];
+        html += '<div class="ck-lap"><span class="ck-lap-l">' +
+          '<span class="ck-lap-no">计次 ' + (i + 1) + '</span>' +
+          '<span class="ck-lap-split">本段 ' + fmtSwMain(l.split) + fmtSwCs(l.split) + '</span></span>' +
+          '<span class="ck-lap-t">' + fmtSwMain(l.total) + fmtSwCs(l.total) + '</span></div>';
+      }
+      lapsBox.innerHTML = html;
+      lapsBox.hidden = false;
+    }
+    bSwToggle.addEventListener('click', function () {
+      if (swRun) { swAcc += Date.now() - swStart; swRun = false; }
+      else { swStart = Date.now(); swRun = true; }
+      syncSwBtns(); paintSw(); syncTicker();
+    });
+    bSwLap.addEventListener('click', function () {
+      if (!swRun) return;
+      var ms = swElapsed();
+      laps.push({ total: ms, split: ms - lapAcc }); lapAcc = ms;
+      paintLaps();
+    });
+    bSwReset.addEventListener('click', function () {
+      swRun = false; swAcc = 0; swStart = 0; laps = []; lapAcc = 0;
+      syncSwBtns(); paintSw(); paintLaps(); syncTicker();
+    });
+
+    /* ===== 计时器（idle → running ⇄ paused → done） ===== */
+    var tiRing = el.querySelector('.ck-ti-ring');
+    var tiSet = el.querySelector('.ck-ti-set'), tiRunBox = el.querySelector('.ck-ti-run'), tiFin = el.querySelector('.ck-ti-fin');
+    var tiLab = el.querySelector('.ck-ti-lab'), tiLeft = el.querySelector('.ck-ti-left');
+    var hI = el.querySelector('.ck-ti-h'), mI = el.querySelector('.ck-ti-m'), sI = el.querySelector('.ck-ti-s');
+    var bTiStart = el.querySelector('.ck-ti-start'), bTiCancel = el.querySelector('.ck-ti-cancel');
+    var tiPresets = el.querySelector('.ck-ti-presets');
+    var tiTip = el.querySelector('.ck-ti-tip');
+    var arc = el.querySelector('.ck-ti-arc');
+    var ARC_C = 2 * Math.PI * 44; // r=44 的圆周长（viewBox 100）
+    var tiState = 'idle', tiEnd = 0, tiRemain = 0, tiTotal = 0;
+
+    function clampVal(v, max) { var n = parseInt(v, 10); if (isNaN(n) || n < 0) n = 0; if (n > max) n = max; return n; }
+    function clampInputs() { hI.value = clampVal(hI.value, 99); mI.value = clampVal(mI.value, 59); sI.value = clampVal(sI.value, 59); }
+    function fmtLeft(ms) {
+      var s = Math.max(0, Math.ceil(ms / 1000));
+      var h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+      return (h ? pad2(h) + ':' : '') + pad2(mm) + ':' + pad2(ss);
+    }
+    // 圆环进度只写 dashoffset；颜色/透明度由 ring[data-state] 的 CSS 控制
+    function paintRing() {
+      arc.style.strokeDasharray = ARC_C + ' ' + ARC_C;
+      if (tiState === 'running' || tiState === 'paused') {
+        var p = tiTotal > 0 ? Math.max(0, Math.min(1, tiRemain / tiTotal)) : 0;
+        arc.style.strokeDashoffset = String(ARC_C * (1 - p));
+      } else if (tiState === 'done') {
+        arc.style.strokeDashoffset = '0';
+      } else {
+        arc.style.strokeDashoffset = String(ARC_C);
+      }
+    }
+    function paintTi() { tiLeft.textContent = fmtLeft(tiRemain); paintRing(); }
+    function setTiState(s) {
+      tiState = s;
+      tiRing.setAttribute('data-state', s);
+      tiSet.hidden = s !== 'idle';
+      tiRunBox.hidden = !(s === 'running' || s === 'paused');
+      tiFin.hidden = s !== 'done';
+      tiPresets.hidden = s !== 'idle';
+      bTiStart.textContent = s === 'idle' ? '开始' : s === 'running' ? '暂停' : s === 'paused' ? '继续' : '重新计时';
+      bTiStart.classList.toggle('is-solid', s === 'running' || s === 'paused');
+      bTiCancel.hidden = s === 'idle' || s === 'done';
+      bTiCancel.disabled = s === 'idle' || s === 'done';
+      if (s === 'running') tiLab.textContent = '剩余';
+      else if (s === 'paused') tiLab.textContent = '已暂停';
+      tiTip.textContent = s === 'idle' ? '设定时长或选快捷时长，到点响铃提醒'
+        : s === 'done' ? '点「重新计时」保留本次时长再计一次'
+        : '离开本页也会照常计时，到点响铃提醒';
+      paintTi();
+      syncTicker();
+    }
+    function finishTi() {
+      tiRemain = 0; tiEnd = 0;
+      setTiState('done');
+      beep();
+    }
+    function tickTimer() {
+      if (tiState !== 'running') return;
+      tiRemain = tiEnd - Date.now();
+      if (tiRemain <= 0) { finishTi(); return; }
+      paintTi();
+    }
+    bTiStart.addEventListener('click', function () {
+      if (tiState === 'idle') {
+        unlockAudio();
+        clampInputs();
+        var total = (+hI.value) * 3600 + (+mI.value) * 60 + (+sI.value);
+        if (total <= 0) return;
+        tiTotal = total * 1000; tiRemain = tiTotal; tiEnd = Date.now() + tiTotal;
+        setTiState('running');
+      } else if (tiState === 'running') {
+        tiRemain = Math.max(0, tiEnd - Date.now());
+        if (tiRemain <= 0) { finishTi(); return; }
+        setTiState('paused');
+      } else if (tiState === 'paused') {
+        unlockAudio();
+        tiEnd = Date.now() + tiRemain;
+        setTiState('running');
+      } else {
+        tiRemain = 0; tiEnd = 0;
+        setTiState('idle');
+      }
+    });
+    bTiCancel.addEventListener('click', function () {
+      if (tiState === 'running' || tiState === 'paused') { tiRemain = 0; tiEnd = 0; setTiState('idle'); }
+    });
+    tiPresets.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ckmin]');
+      if (!b || tiState !== 'idle') return;
+      var mins = parseInt(b.getAttribute('data-ckmin'), 10) || 0;
+      hI.value = '0'; mI.value = String(mins % 60); sI.value = '0';
+      each(tiPresets.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+    });
+    function wireTiInput(inp, max) {
+      inp.addEventListener('input', function () {
+        var v = inp.value.replace(/\D/g, '').slice(0, 2);
+        if (v !== inp.value) inp.value = v;
+        each(tiPresets.querySelectorAll('button.on'), function (x) { x.classList.remove('on'); });
+      });
+      inp.addEventListener('focus', function () { setTimeout(function () { if (document.activeElement === inp) { try { inp.select(); } catch (e) {} } }, 20); });
+      inp.addEventListener('blur', function () { inp.value = clampVal(inp.value, max); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+    }
+    wireTiInput(hI, 99); wireTiInput(mI, 59); wireTiInput(sI, 59);
+
+    /* ===== Tab 切换 + 统一的节拍器 ===== */
+    var activeTab = 'world', onScreen = false, ticker = 0, tickerMs = 0;
+    function step() {
+      if (onScreen) {
+        if (activeTab === 'world') tickWorld();
+        else if (activeTab === 'stopwatch') paintSw();
+        else tickTimer();
+      } else if (tiState === 'running') {
+        tickTimer();   // 离开时钟屏后计时器照走，到点仍响铃
+      }
+    }
+    function needTicker() { return onScreen || tiState === 'running'; }
+    function syncTicker() {
+      var ms = (onScreen && activeTab === 'stopwatch') ? 47 : 200;
+      if (!needTicker()) {
+        if (ticker) { clearInterval(ticker); ticker = 0; tickerMs = 0; }
+        return;
+      }
+      if (ticker && tickerMs !== ms) { clearInterval(ticker); ticker = 0; }
+      if (!ticker) { tickerMs = ms; ticker = setInterval(step, ms); }
+    }
+    function selectTab(name) {
+      activeTab = name;
+      each(tabs, function (b) {
+        var on = b.getAttribute('data-cktab') === name;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      each(panes, function (p) { p.hidden = p.getAttribute('data-ckpane') !== name; });
+      if (name === 'world') tickWorld();
+      else if (name === 'stopwatch') paintSw();
+      else paintTi();
+      syncTicker();
+    }
+    each(tabs, function (b) {
+      b.addEventListener('click', function () { selectTab(b.getAttribute('data-cktab')); });
+    });
+
+    // 屏开合：进入才走表（秒表/世界时钟），离开即停 ticker；计时器运行时例外（后台照走）
+    var wasOpen = false;
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) {
+          wasOpen = true; onScreen = true;
+          if (activeTab === 'world') tickWorld();
+          else if (activeTab === 'stopwatch') paintSw();
+          else paintTi();
+          syncTicker();
+        } else if (!isOpen) {
+          wasOpen = false; onScreen = false;
+          syncTicker();
+        }
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    cities = loadCities();
+    renderCities();
+    syncSwBtns(); paintSw(); paintLaps();
+    setTiState('idle');
+    selectTab('world');
+  }
+
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function tData() { return window.XZCollections || {}; }
@@ -4847,7 +5443,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr() + clockScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -4858,6 +5454,7 @@
   initCatchcat();
   initSudoku();
   initNotes();
+  initClock();
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕

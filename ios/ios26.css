@@ -1964,3 +1964,228 @@
   .scr.notes .nt-sw { width: 31px; height: 31px; }
   .scr.notes .nt-palette { gap: 6px; padding: 8px 10px; }
 }
+
+/* ============================================================
+   时钟（iOS 浅色 · 世界时钟 / 秒表 / 计时器）
+   移植自桌面 os/clock.js 三页，按触控重写；类名前缀 ck-（与访达 fl-、便签 nt- 同级隔离）
+   ============================================================ */
+.scr.clock {
+  --ck-blue: #0a84ff; --ck-blue-d: #0071e3;
+  --ck-ink: #1b2230; --ck-ink-2: #5c6578; --ck-ink-3: #8a93a5;
+  --ck-card: rgba(255, 255, 255, 0.88);
+  --ck-sh: 0 1px 2px rgba(40, 55, 90, 0.08), 0 0 0 0.5px rgba(40, 55, 90, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #f5f8fd 0%, #eef1f8 100%);
+}
+.scr.clock [hidden] { display: none !important; }
+.scr.clock .ck-body {
+  flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  padding: 6px 14px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+/* ---------- 顶部分段 ---------- */
+.scr.clock .ck-seg {
+  flex: none; display: flex; gap: 2px; padding: 3px; margin: 2px 2px 12px;
+  background: rgba(118, 118, 128, 0.13); border-radius: 12px;
+}
+.scr.clock .ck-tab {
+  flex: 1; height: 38px; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--ck-ink-2); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.scr.clock .ck-tab.on { background: #fff; color: #1c1c1e; font-weight: 700; box-shadow: 0 1px 4px rgba(28, 28, 30, 0.14); }
+.scr.clock .ck-panes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scr.clock .ck-pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+@keyframes ck-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 模拟表盘（纯 CSS 指针：时/分针深色，秒针橙） ---------- */
+.scr.clock .ck-face {
+  --d: 44px; position: relative; flex: none; display: block;
+  width: var(--d); height: var(--d); border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #ffffff 0%, #f3f5fa 62%, #e5eaf3 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(40, 55, 90, 0.16), 0 2px 6px rgba(40, 55, 90, 0.12);
+}
+.scr.clock .ck-face.lg { --d: 92px; }
+.scr.clock .ck-face i {
+  position: absolute; left: 50%; bottom: 50%; display: block; transform-origin: 50% 100%; border-radius: 99px;
+}
+.scr.clock .ck-h { width: calc(var(--d) * 0.052); height: 27%; margin-left: calc(var(--d) * -0.026); background: #2b3242; }
+.scr.clock .ck-m { width: calc(var(--d) * 0.036); height: 36%; margin-left: calc(var(--d) * -0.018); background: #2b3242; }
+.scr.clock .ck-s { width: calc(var(--d) * 0.02); height: 41%; margin-left: calc(var(--d) * -0.01); background: #ff9500; }
+.scr.clock .ck-face::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 0.09); height: calc(var(--d) * 0.09);
+  margin: calc(var(--d) * -0.045) 0 0 calc(var(--d) * -0.045); border-radius: 50%; background: #ff9500;
+  box-shadow: 0 0 0 calc(var(--d) * 0.024) rgba(255, 149, 0, 0.22);
+}
+
+/* ---------- 世界时钟 ---------- */
+.scr.clock .ck-now {
+  flex: none; display: flex; align-items: center; gap: 16px; margin: 2px 2px 12px; padding: 16px 18px;
+  border-radius: 22px; background: linear-gradient(160deg, #ffffff 0%, #f1f5fd 100%);
+  box-shadow: 0 8px 24px rgba(40, 55, 90, 0.1), 0 0 0 0.5px rgba(40, 55, 90, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.clock .ck-now-txt { flex: 1; min-width: 0; }
+.scr.clock .ck-now-lab { font-size: 12px; font-weight: 700; color: var(--ck-ink-3); letter-spacing: 0.4px; }
+.scr.clock .ck-now-time {
+  margin-top: 2px; font-size: clamp(42px, 13vw, 52px); font-weight: 800; line-height: 1.08;
+  color: var(--ck-ink); letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.scr.clock .ck-now-date {
+  margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ck-ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.scr.clock .ck-cities { flex: none; }
+.scr.clock .ck-city {
+  display: flex; align-items: center; gap: 12px; margin: 0 2px 8px; padding: 12px 10px 12px 14px;
+  border-radius: 18px; background: var(--ck-card); box-shadow: var(--ck-sh);
+  animation: ck-in 0.2s ease both;
+}
+.scr.clock .ck-city-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.scr.clock .ck-city-name { font-size: 16px; font-weight: 700; color: #222836; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scr.clock .ck-city-diff { font-size: 12px; font-weight: 600; color: var(--ck-ink-3); white-space: nowrap; }
+.scr.clock .ck-city-time {
+  flex: none; font-size: 24px; font-weight: 700; color: var(--ck-ink); letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.scr.clock .ck-city-del {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(58, 74, 108, 0.07); color: #9aa2b1; cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.clock .ck-city-del:active { transform: scale(0.9); background: rgba(194, 85, 85, 0.14); color: #c25555; }
+.scr.clock .ck-empty {
+  margin: 4px 2px 10px; padding: 24px 16px; border-radius: 18px; text-align: center;
+  background: rgba(255, 255, 255, 0.6); color: var(--ck-ink-2); font-size: 14px; font-weight: 700; line-height: 1.5;
+}
+.scr.clock .ck-empty span { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #9aa2b1; }
+.scr.clock .ck-add { flex: none; margin: 4px 2px 8px; }
+.scr.clock .ck-searchrow {
+  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px;
+  border-radius: 14px; background: rgba(118, 118, 128, 0.11);
+}
+.scr.clock .ck-searchrow svg { flex: none; color: var(--ck-ink-3); }
+.scr.clock .ck-add-input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent;
+  font: inherit; font-size: 16px; color: var(--ck-ink); -webkit-appearance: none; appearance: none;
+}
+.scr.clock .ck-add-input::placeholder { color: #9aa2b1; font-size: 14.5px; }
+.scr.clock .ck-suggest {
+  margin-top: 8px; border-radius: 16px; background: #fff; overflow: hidden; animation: ck-in 0.16s ease both;
+  box-shadow: 0 8px 24px rgba(40, 55, 90, 0.12), 0 0 0 0.5px rgba(40, 55, 90, 0.06);
+}
+.scr.clock .ck-sug-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px;
+  padding: 0 16px; text-align: left; cursor: pointer; border-bottom: 1px solid rgba(60, 60, 67, 0.1);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.clock .ck-sug-item:last-child { border-bottom: 0; }
+.scr.clock .ck-sug-item:active { background: rgba(10, 132, 255, 0.08); }
+.scr.clock .ck-sug-name { font-size: 15.5px; font-weight: 700; color: #222836; }
+.scr.clock .ck-sug-en { font-size: 12.5px; font-weight: 600; color: #9aa2b1; }
+.scr.clock .ck-sug-none { padding: 16px; text-align: center; font-size: 13.5px; font-weight: 600; color: #9aa2b1; }
+
+/* ---------- 通用胶囊按钮 ---------- */
+.scr.clock .ck-btn {
+  flex: 1; min-height: 54px; padding: 0 10px; border-radius: 27px; cursor: pointer; font: inherit;
+  font-size: 16px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap;
+  background: rgba(118, 118, 128, 0.14); color: #333b4d;
+  transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.clock .ck-btn:active { transform: scale(0.96); }
+.scr.clock .ck-btn:disabled { opacity: 0.38; pointer-events: none; }
+.scr.clock .ck-btn-go { background: rgba(10, 132, 255, 0.12); color: var(--ck-blue-d); }
+.scr.clock .ck-btn-go.is-solid {
+  background: linear-gradient(180deg, #2a95ff, #0a7cff); color: #fff;
+  box-shadow: 0 5px 14px rgba(10, 124, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* ---------- 秒表 ---------- */
+.scr.clock .ck-sw-wrap { flex: none; display: flex; flex-direction: column; align-items: center; padding: 22px 0 16px; }
+.scr.clock .ck-sw-time {
+  display: flex; align-items: baseline; justify-content: center; line-height: 1; margin-bottom: 28px;
+  color: var(--ck-ink); font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+}
+.scr.clock .ck-sw-main { font-size: clamp(52px, 16.5vw, 68px); font-weight: 700; }
+.scr.clock .ck-sw-cs { font-size: clamp(30px, 10vw, 42px); font-weight: 600; color: var(--ck-ink-3); margin-left: 2px; letter-spacing: -0.02em; }
+.scr.clock .ck-sw-ctrls { display: flex; gap: 10px; width: 100%; max-width: 372px; padding: 0 4px; box-sizing: border-box; }
+.scr.clock .ck-laps { flex: none; width: 100%; max-width: 420px; margin: 2px auto 6px; padding: 0 6px; box-sizing: border-box; }
+.scr.clock .ck-lap {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 7px 16px;
+  margin-bottom: 8px; border-radius: 15px; background: var(--ck-card); box-shadow: var(--ck-sh);
+  animation: ck-in 0.18s ease both;
+}
+.scr.clock .ck-lap-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scr.clock .ck-lap-no { font-size: 14.5px; font-weight: 700; color: #333b4d; }
+.scr.clock .ck-lap-split { font-size: 11.5px; font-weight: 600; color: #9aa2b1; font-variant-numeric: tabular-nums; }
+.scr.clock .ck-lap-t {
+  flex: none; font-family: var(--mono); font-size: 16px; font-weight: 700; color: #1f2633;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+
+/* ---------- 计时器 ---------- */
+.scr.clock .ck-ti-wrap { flex: none; display: flex; flex-direction: column; align-items: center; padding: 8px 0 14px; }
+.scr.clock .ck-ti-ring { --d: clamp(212px, 64vw, 252px); position: relative; width: var(--d); height: var(--d); margin: 4px 0 16px; }
+.scr.clock .ck-ti-svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.scr.clock .ck-ti-track { fill: none; stroke: rgba(10, 132, 255, 0.1); stroke-width: 4.5; }
+.scr.clock .ck-ti-arc { fill: none; stroke: var(--ck-blue); stroke-width: 4.5; stroke-linecap: round; opacity: 0; transition: opacity 0.2s ease, stroke 0.2s ease; }
+.scr.clock .ck-ti-ring[data-state="running"] .ck-ti-arc { opacity: 1; stroke: var(--ck-blue); }
+.scr.clock .ck-ti-ring[data-state="paused"] .ck-ti-arc { opacity: 0.5; stroke: #ff9f0a; }
+.scr.clock .ck-ti-ring[data-state="done"] .ck-ti-arc { opacity: 1; stroke: #ff3b30; }
+.scr.clock .ck-ti-ring[data-state="done"] .ck-ti-svg { animation: ck-pulse 0.8s ease-in-out 3; }
+@keyframes ck-pulse { 0%, 100% { transform: rotate(-90deg) scale(1); } 50% { transform: rotate(-90deg) scale(1.045); } }
+.scr.clock .ck-ti-in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 16px; }
+.scr.clock .ck-ti-set { display: flex; align-items: flex-start; justify-content: center; gap: 7px; }
+.scr.clock .ck-ti-f { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.scr.clock .ck-ti-f input {
+  width: clamp(46px, 14vw, 56px); height: 54px; border: 0; outline: none; border-radius: 13px; text-align: center;
+  background: rgba(118, 118, 128, 0.11); color: var(--ck-ink); font: inherit;
+  font-size: clamp(26px, 8vw, 31px); font-weight: 700; font-variant-numeric: tabular-nums;
+  -webkit-appearance: none; appearance: none; caret-color: var(--ck-blue); padding: 0;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.scr.clock .ck-ti-f input:focus { background: #fff; box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.55), 0 4px 12px rgba(10, 132, 255, 0.16); }
+.scr.clock .ck-ti-f span { font-size: 12px; font-weight: 700; color: var(--ck-ink-3); letter-spacing: 0.5px; }
+.scr.clock .ck-ti-run { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.scr.clock .ck-ti-lab { font-size: 12px; font-weight: 700; color: var(--ck-ink-3); letter-spacing: 1px; }
+.scr.clock .ck-ti-left {
+  font-family: var(--mono); font-size: clamp(36px, 11.5vw, 44px); font-weight: 700; color: var(--ck-ink);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15;
+}
+.scr.clock .ck-ti-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: ck-in 0.2s ease both; }
+.scr.clock .ck-ti-fin-t { font-size: clamp(30px, 9.5vw, 36px); font-weight: 800; color: #e5484d; letter-spacing: 0.02em; }
+.scr.clock .ck-ti-fin-s { font-size: 12.5px; font-weight: 600; color: var(--ck-ink-3); }
+.scr.clock .ck-ti-presets {
+  display: flex; gap: 8px; justify-content: center; width: 100%; max-width: 372px; padding: 0 4px; box-sizing: border-box; margin-bottom: 16px;
+}
+.scr.clock .ck-ti-presets button {
+  flex: 1; min-height: 40px; padding: 0 6px; border-radius: 12px; white-space: nowrap; font: inherit; font-size: 13.5px; font-weight: 700;
+  color: #44506a; cursor: pointer; background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 2px rgba(40, 55, 90, 0.08), 0 0 0 0.5px rgba(40, 55, 90, 0.08);
+  transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+}
+.scr.clock .ck-ti-presets button:active { transform: scale(0.95); }
+.scr.clock .ck-ti-presets button.on { background: rgba(10, 132, 255, 0.13); color: var(--ck-blue-d); box-shadow: inset 0 0 0 1.5px rgba(10, 132, 255, 0.5); }
+.scr.clock .ck-ti-ctrls { display: flex; gap: 10px; width: 100%; max-width: 372px; padding: 0 4px; box-sizing: border-box; margin-bottom: 12px; }
+.scr.clock .ck-ti-tip { margin: 0; font-size: 12px; font-weight: 500; color: #9aa2b1; text-align: center; }
+
+/* ---------- 窄屏（≤350px）收一档 ---------- */
+@media (max-width: 350px) {
+  .scr.clock .ck-body { padding-left: 12px; padding-right: 12px; }
+  .scr.clock .ck-tab { font-size: 13.5px; }
+  .scr.clock .ck-face.lg { --d: 80px; }
+  .scr.clock .ck-now { padding: 14px; gap: 13px; }
+  .scr.clock .ck-now-date { font-size: 12.5px; }
+  .scr.clock .ck-city { padding: 10px 8px 10px 12px; gap: 10px; }
+  .scr.clock .ck-city-time { font-size: 22px; }
+  .scr.clock .ck-btn { min-height: 50px; font-size: 15px; }
+  .scr.clock .ck-sw-ctrls, .scr.clock .ck-ti-ctrls { gap: 8px; }
+  .scr.clock .ck-ti-presets { gap: 6px; }
+}
+
+/* ---------- 主屏：17 枚图标五排，矮窄屏（如 320×568）收小一档，保证末排「时钟」不被 Dock 遮 ---------- */
+@media (max-width: 350px) and (max-height: 640px) {
+  .home .grid { gap: 14px 8px; }
+  .app img.ic { width: 56px; height: 56px; }
+  .app .lb { font-size: 11px; }
+}
