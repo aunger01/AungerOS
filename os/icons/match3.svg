@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="m3bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3e8f0"/>
+      <stop offset="0.55" stop-color="#d3dae6"/>
+      <stop offset="1" stop-color="#c2cbd9"/>
+    </linearGradient>
+    <linearGradient id="m3card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef1f7"/>
+    </linearGradient>
+    <linearGradient id="m3r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8a29e"/>
+      <stop offset="1" stop-color="#e86866"/>
+    </linearGradient>
+    <linearGradient id="m3a" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9c874"/>
+      <stop offset="1" stop-color="#eda63e"/>
+    </linearGradient>
+    <linearGradient id="m3b" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#84a9f6"/>
+      <stop offset="1" stop-color="#517fe1"/>
+    </linearGradient>
+    <filter id="m3sh" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2.4" stdDeviation="2.6" flood-color="#2a3346" flood-opacity="0.26"/>
+    </filter>
+    <filter id="m3gs" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#2a3346" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="m3clip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#m3clip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#m3bg)"/>
+    <rect x="18" y="18" width="156" height="70" fill="#ffffff" opacity="0.15"/>
+    <!-- 棋盘底板 -->
+    <g filter="url(#m3sh)"><rect x="38" y="60" width="116" height="72" rx="16" fill="url(#m3card)"/></g>
+    <!-- 同排三个糖果：红圆 / 黄星 / 蓝菱，一眼认出三消 -->
+    <g filter="url(#m3gs)">
+      <rect x="47" y="78" width="28" height="36" rx="8" fill="url(#m3r)"/>
+      <rect x="82" y="78" width="28" height="36" rx="8" fill="url(#m3a)"/>
+      <rect x="117" y="78" width="28" height="36" rx="8" fill="url(#m3b)"/>
+    </g>
+    <g fill="#ffffff" opacity="0.86">
+      <circle cx="61" cy="96" r="6.4"/>
+      <path d="M96 86.2l3 6.1 6.7.9-4.9 4.6 1.2 6.6L96 101.3l-6 3.1 1.2-6.6-4.9-4.6 6.7-.9z"/>
+      <rect x="125.2" y="90.2" width="11.6" height="11.6" rx="2.2" transform="rotate(45 131 96)"/>
+    </g>
+  </g>
+</svg>

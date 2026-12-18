@@ -2485,3 +2485,130 @@ body.apps-editing .dockbar > button.apps-drop {
   white-space: nowrap;
 }
 .apps-edit-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============================================================
+   小游戏 消消乐（ios/apps.js match3Scr）——手机全屏版
+   8×8 三消：点选/滑动交换相邻方块，三连消除；步数制关卡、无倒计时（慢慢玩）
+   格径 --m3-cell 由 JS 按可用空间计算（26~56px），版面规格对齐数独
+   ============================================================ */
+.scr.match3 { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.match3 .m3-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.match3 .m3-app {
+  --m3-cell: 40px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.match3 .m3-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-bottom: 4px; }
+.scr.match3 .m3-pill {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 11px 13px;
+  border-radius: 21px; background: rgba(58, 74, 108, 0.09);
+  font-size: 13px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.match3 .m3-pill b { color: #262b36; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* 目标进度条：达标后转绿 */
+.scr.match3 .m3-goal { display: flex; align-items: center; gap: 10px; margin: 8px 4px 0; }
+.scr.match3 .m3-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(58, 74, 108, 0.1); overflow: hidden; }
+.scr.match3 .m3-bar-in { display: block; width: 0; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7c95cf, #4f6fb0); transition: width 0.25s ease; }
+.scr.match3 .m3-goal-txt { flex: none; font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; }
+.scr.match3 .m3-goal-txt b { color: #2b3242; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scr.match3 .m3-app.done .m3-bar-in { background: linear-gradient(90deg, #6cc79a, #3fa77a); }
+/* 提示行：左玩法/连锁提示，右本关最佳 */
+.scr.match3 .m3-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 4px 4px; min-height: 22px; }
+.scr.match3 .m3-hint { font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color 0.2s ease; }
+.scr.match3 .m3-hint.hot { color: #3a528c; }
+.scr.match3 .m3-best { flex: none; font-size: 11px; font-weight: 600; color: #9aa2b1; white-space: nowrap; }
+.scr.match3 .m3-best b { color: #6b7385; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 2px; }
+/* 棋盘 */
+.scr.match3 .m3-board-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.scr.match3 .m3-stage { position: relative; flex: none; width: calc(var(--m3-cell) * 8); height: calc(var(--m3-cell) * 8); border-radius: 16px; }
+.scr.match3 .m3-board {
+  position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, #edf0f6, #e0e5ef);
+  box-shadow: inset 0 2px 5px rgba(52, 68, 102, 0.12), 0 1px 3px rgba(40, 55, 90, 0.12);
+}
+.scr.match3 .m3-grid {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  touch-action: none;
+}
+.scr.match3 .m3-cell {
+  position: relative; box-sizing: border-box; min-width: 0; padding: 0; margin: 0; border: 0;
+  background: transparent; cursor: pointer; outline: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+/* 方块：六色软糖（红圆 / 橙星 / 蓝菱 / 紫心 / 青滴 / 绿六边），形状 + 颜色双编码 */
+.scr.match3 .m3-t {
+  position: absolute; inset: 2px; border-radius: 9px; display: grid; place-items: center;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(30, 40, 70, 0.12), 0 1px 2px rgba(40, 55, 90, 0.16);
+  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+  will-change: transform;
+}
+.scr.match3 .m3-t svg { width: 62%; height: 62%; display: block; fill: rgba(255, 255, 255, 0.82); pointer-events: none; }
+.scr.match3 .m3-t.c0 { background: linear-gradient(180deg, #f8a29e, #e86866); }
+.scr.match3 .m3-t.c1 { background: linear-gradient(180deg, #f9c874, #eda63e); }
+.scr.match3 .m3-t.c2 { background: linear-gradient(180deg, #84a9f6, #517fe1); }
+.scr.match3 .m3-t.c3 { background: linear-gradient(180deg, #b49ff0, #8a6ddc); }
+.scr.match3 .m3-t.c4 { background: linear-gradient(180deg, #73d3e0, #37abbd); }
+.scr.match3 .m3-t.c5 { background: linear-gradient(180deg, #82d8a8, #49b57c); }
+/* 选中 / 消除 / 换位 / 无效抖动 / 下落补位 */
+.scr.match3 .m3-cell.sel .m3-t {
+  transform: scale(1.08);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), 0 0 0 2.5px rgba(58, 86, 150, 0.55), 0 2px 6px rgba(40, 55, 90, 0.25);
+}
+.scr.match3 .m3-cell.pop .m3-t { transform: scale(0.2) rotate(12deg); opacity: 0; }
+.scr.match3 .m3-cell.swap .m3-t { transform: scale(0.9); }
+.scr.match3 .m3-cell.shake { animation: m3-shake 0.22s ease; }
+@keyframes m3-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.scr.match3 .m3-cell.in .m3-t { animation: m3-in 0.19s ease; }
+@keyframes m3-in { from { transform: translateY(-14px) scale(0.88); opacity: 0.35; } to { transform: none; opacity: 1; } }
+/* 结算遮罩：只盖棋盘，顶栏与底部按钮仍可点 */
+.scr.match3 .m3-over {
+  position: absolute; inset: 0; border-radius: 16px; z-index: 7;
+  background: rgba(232, 237, 247, 0.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.match3 .m3-over[hidden] { display: none; }
+.scr.match3 .m3-over.in .g-over-card { animation: m3-card 0.22s ease; }
+@keyframes m3-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.match3 .g-over-card {
+  width: min(84%, 268px); padding: 20px 14px 16px; border-radius: 20px; background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04); text-align: center; box-sizing: border-box;
+}
+.scr.match3 .g-over-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #262b36; }
+.scr.match3 .g-over-sub { margin: 0 0 16px; font-size: 13px; color: #6b7488; line-height: 1.55; min-height: 20px; }
+.scr.match3 .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.match3 .g-over-acts .g-btn { flex: none; padding: 0 20px; min-height: 42px; font-size: 14px; }
+/* 底部按钮：重排棋盘 / 新游戏（主按钮蓝色渐变，同数独/围住小猫） */
+.scr.match3 .m3-acts { display: flex; gap: 8px; margin-top: 10px; flex: none; }
+.scr.match3 .g-btn {
+  flex: 1; min-height: 46px; padding: 0 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.match3 .g-btn:active { transform: scale(0.97); }
+.scr.match3 .g-btn.g-new, .scr.match3 .m3-over.win .m3-next, .scr.match3 .m3-over.lose .g-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.match3 .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.match3 .m3-next[hidden] { display: none; }
+/* 窄屏（≤350px，如 320 宽旧机）：胶囊与提示各收一档，把宽度留给棋盘 */
+@media (max-width: 350px) {
+  .scr.match3 .m3-pill { padding: 10px 9px; font-size: 12px; gap: 4px; }
+  .scr.match3 .m3-pill b { font-size: 13px; }
+  .scr.match3 .m3-hint { font-size: 11px; }
+  .scr.match3 .m3-t { border-radius: 7px; }
+}
+/* 结算后「重排棋盘」置灰（over=true 时 JS 已拦截点击，这里补视觉） */
+.scr.match3 .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
+.scr.match3 .g-btn[disabled]:active { transform: none; }

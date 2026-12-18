@@ -4437,6 +4437,421 @@
     boot();
   }
 
+  /* ---------- 消消乐（手机端 8×8 三消；步数制关卡、无倒计时，适配慢慢玩；存档键 xz.match3.ios.v1） ---------- */
+  var M3_N = 8, M3_T = 6;
+  var M3_GLYPH = [
+    '<circle cx="12" cy="12" r="6.6"/>',
+    '<path d="M12 3.9l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.8 1-5.7-4.1-4 5.7-.8z"/>',
+    '<rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)"/>',
+    '<path d="M12 20.4s-7.4-4.5-7.4-9.8A4.35 4.35 0 0 1 12 7.4a4.35 4.35 0 0 1 7.4 3.2c0 5.3-7.4 9.8-7.4 9.8z"/>',
+    '<path d="M12 3.6c3.5 4.2 5.7 7.2 5.7 10.4a5.7 5.7 0 0 1-11.4 0c0-3.2 2.2-6.2 5.7-10.4z"/>',
+    '<path d="M12 3.4l7 4.1v8.4l-7 4.1-7-4.1V7.5z"/>'
+  ];
+  function match3Scr() {
+    var cells = '';
+    for (var i = 0; i < 64; i++) {
+      cells += '<button type="button" class="m3-cell" data-i="' + i + '" aria-label="第 ' + (((i / 8) | 0) + 1) + ' 行第 ' + ((i % 8) + 1) + ' 列"></button>';
+    }
+    return '<div class="scr match3" id="scr-match3">' + nav('主屏', '消消乐') +
+      '<div class="scr-body m3-body">' +
+        '<div class="g-app m3-app">' +
+          '<div class="m3-top">' +
+            '<span class="m3-pill">第 <b class="m3-lv">1</b> 关</span>' +
+            '<span class="m3-pill">步数 <b class="m3-moves">24</b></span>' +
+            '<span class="m3-pill">得分 <b class="m3-score">0</b></span>' +
+          '</div>' +
+          '<div class="m3-goal"><div class="m3-bar"><i class="m3-bar-in"></i></div><span class="m3-goal-txt">目标 <b class="m3-target">480</b></span></div>' +
+          '<div class="m3-meta"><span class="m3-hint">点选或滑动交换相邻方块，三个连成一线即消除</span><span class="m3-best">最佳 <b>--</b></span></div>' +
+          '<div class="m3-board-wrap"><div class="m3-stage">' +
+            '<div class="m3-board"><div class="m3-grid">' + cells + '</div></div>' +
+            '<div class="m3-over g-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts"><button type="button" class="g-btn m3-next">下一关</button><button type="button" class="g-btn g-again">再玩一次</button></div>' +
+            '</div></div>' +
+          '</div></div>' +
+          '<div class="m3-acts"><button type="button" class="g-btn m3-shuffle-btn">重排棋盘</button><button type="button" class="g-btn g-new m3-new">新游戏</button></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initMatch3() {
+    var el = document.getElementById('scr-match3');
+    if (!el || el.__m3Inited) return;
+    el.__m3Inited = true;
+
+    var KEY = 'xz.match3.ios.v1', N = M3_N, T = M3_T;
+    var HINT0 = '点选或滑动交换相邻方块，三个连成一线即消除';
+    var app = el.querySelector('.m3-app'), wrapEl = el.querySelector('.m3-board-wrap');
+    var gridEl = el.querySelector('.m3-grid');
+    var cellEls = [].slice.call(el.querySelectorAll('.m3-cell'));
+    var lvEl = el.querySelector('.m3-lv'), movesEl = el.querySelector('.m3-moves'), scoreEl = el.querySelector('.m3-score');
+    var targetEl = el.querySelector('.m3-target'), barIn = el.querySelector('.m3-bar-in'), bestEl = el.querySelector('.m3-best b');
+    var hintEl = el.querySelector('.m3-hint');
+    var overlay = el.querySelector('.m3-over'), overTitle = overlay.querySelector('.g-over-title'), overSub = overlay.querySelector('.g-over-sub');
+    var nextBtn = el.querySelector('.m3-next'), againBtn = el.querySelector('.g-again');
+    var shuffleBtn = el.querySelector('.m3-shuffle-btn'), newBtn = el.querySelector('.m3-new');
+
+    var grid = [], lv = 1, best = {}, score = 0, movesLeft = 24, target = 480;
+    var sel = -1, busy = false, over = false;
+    var gen = 0, timers = [], hintTimer = 0, swipeT = 0, tsX = 0, tsY = 0, tsI = -1;
+
+    function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function idx(r, c) { return r * N + c; }
+    function rnd() { return Math.floor(Math.random() * T); }
+    function movesFor() { return 24; }
+    function targetFor(l) { return 480 + (l - 1) * 180; }
+
+    // 关卡难度：步数固定 24，目标分逐关 +180（第 1 关 480 → 第 5 关 1200）；达标立即过关，步数用完未达标才失败
+    // ---------- 棋盘自适应：8×8 方阵，格径取可用宽高的较小者，范围 26~56px ----------
+    function measure() {
+      var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      var M = 4;
+      var s = Math.floor(Math.min((w - 2 * M) / N, (h - 2 * M) / N));
+      if (s < 26) s = 26;
+      if (s > 56) s = 56;
+      app.style.setProperty('--m3-cell', s + 'px');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(wrapEl);
+    else window.addEventListener('resize', measure);
+
+    // ---------- 存储 ----------
+    function readSave() {
+      try {
+        var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+        return { lv: Math.max(1, o.lv | 0 || 1), best: (o.best && typeof o.best === 'object') ? o.best : {} };
+      } catch (e) { return { lv: 1, best: {} }; }
+    }
+    function writeSave() {
+      try { localStorage.setItem(KEY, JSON.stringify({ lv: lv, best: best })); } catch (e) {}
+    }
+
+    // ---------- 计时器（重开/新关时统一清掉，旧回调凭 gen 失效） ----------
+    function later(fn, ms) {
+      var g0 = gen;
+      var id = setTimeout(function () { if (g0 === gen) fn(); }, ms);
+      timers.push(id);
+    }
+    function clearTimers() {
+      for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+      timers = [];
+      gen++;
+    }
+    function flashHint(t) {
+      hintEl.textContent = t; hintEl.classList.add('hot');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () {
+        hintEl.classList.remove('hot');
+        if (!over) hintEl.textContent = HINT0;
+      }, 1300);
+    }
+
+    // ---------- 规则：三连检测 / 重排 / 死局判定 ----------
+    function findMatches(g) {
+      var hit = {}, r, c, k, run, x;
+      for (r = 0; r < N; r++) {
+        for (c = 0; c < N;) {
+          k = g[idx(r, c)];
+          run = c + 1;
+          while (run < N && g[idx(r, run)] === k) run++;
+          if (run - c >= 3) for (x = c; x < run; x++) hit[idx(r, x)] = 1;
+          c = run;
+        }
+      }
+      for (c = 0; c < N; c++) {
+        for (r = 0; r < N;) {
+          k = g[idx(r, c)];
+          run = r + 1;
+          while (run < N && g[idx(run, c)] === k) run++;
+          if (run - r >= 3) for (x = r; x < run; x++) hit[idx(x, c)] = 1;
+          r = run;
+        }
+      }
+      return hit;
+    }
+    function hasHit(h) { for (var k in h) if (h[k]) return true; return false; }
+    function swapAt(g, a, b) { var t = g[a]; g[a] = g[b]; g[b] = t; }
+    // 是否还有能带来消除的一步（横向/纵向相邻逐对试换）
+    function hasMove(g) {
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          var i = idx(r, c);
+          if (c + 1 < N) {
+            swapAt(g, i, i + 1);
+            var a = hasHit(findMatches(g));
+            swapAt(g, i, i + 1);
+            if (a) return true;
+          }
+          if (r + 1 < N) {
+            swapAt(g, i, i + N);
+            var b = hasHit(findMatches(g));
+            swapAt(g, i, i + N);
+            if (b) return true;
+          }
+        }
+      }
+      return false;
+    }
+    // 开局盘面：逐格随机，避开横/纵已有两连的色；生成后必须无现成三连且存在可行步
+    function buildBoard() {
+      var g = new Array(N * N);
+      for (var tries = 0; tries < 80; tries++) {
+        for (var r = 0; r < N; r++) {
+          for (var c = 0; c < N; c++) {
+            var t, k = 0, bad;
+            do {
+              t = rnd(); bad = false;
+              if (c >= 2 && g[idx(r, c - 1)] === t && g[idx(r, c - 2)] === t) bad = true;
+              if (r >= 2 && g[idx(r - 1, c)] === t && g[idx(r - 2, c)] === t) bad = true;
+            } while (bad && ++k < 40);
+            g[idx(r, c)] = t;
+          }
+        }
+        if (!hasHit(findMatches(g)) && hasMove(g)) return g;
+      }
+      return g;
+    }
+    // 洗牌：保留现有方块种类分布，重排到无三连且有步可走
+    function shuffleBoard() {
+      var vals = grid.slice(), ok = false, t, i, j, tmp;
+      for (t = 0; t < 80 && !ok; t++) {
+        for (i = vals.length - 1; i > 0; i--) {
+          j = Math.floor(Math.random() * (i + 1));
+          tmp = vals[i]; vals[i] = vals[j]; vals[j] = tmp;
+        }
+        ok = !hasHit(findMatches(vals)) && hasMove(vals);
+      }
+      grid = ok ? vals : buildBoard();
+      for (i = 0; i < N * N; i++) {
+        paintCell(i);
+        cellEls[i].classList.add('in');
+      }
+      later(function () {
+        for (var k = 0; k < N * N; k++) cellEls[k].classList.remove('in');
+      }, 210);
+    }
+
+    // ---------- 绘制 ----------
+    function paintCell(i) {
+      var ce = cellEls[i], v = grid[i];
+      ce.classList.toggle('sel', i === sel);
+      ce.innerHTML = (v == null) ? '' : '<span class="m3-t c' + v + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + M3_GLYPH[v] + '</svg></span>';
+    }
+    function paintAll() { for (var i = 0; i < N * N; i++) paintCell(i); }
+    function selectCell(i) {
+      var prev = sel;
+      sel = i;
+      if (prev >= 0 && prev !== i) paintCell(prev);
+      if (i >= 0) paintCell(i);
+    }
+    function updateTop() {
+      lvEl.textContent = lv;
+      movesEl.textContent = movesLeft;
+      scoreEl.textContent = fmt(score);
+      targetEl.textContent = fmt(target);
+      barIn.style.width = Math.min(100, Math.round(score / target * 100)) + '%';
+      app.classList.toggle('done', score >= target);
+      bestEl.textContent = best[lv] ? fmt(best[lv]) : '--';
+    }
+
+    // ---------- 回合流程：交换 → 消除 → 下落补充 → 连锁 ----------
+    function trySwap(a, b) {
+      if (busy || over) return;
+      busy = true;
+      selectCell(-1);
+      swapAt(grid, a, b);
+      paintCell(a); paintCell(b);
+      cellEls[a].classList.add('swap'); cellEls[b].classList.add('swap');
+      if (!hasHit(findMatches(grid))) {
+        // 无效交换：换回并轻抖两格提示
+        later(function () {
+          swapAt(grid, a, b);
+          cellEls[a].classList.remove('swap'); cellEls[b].classList.remove('swap');
+          paintCell(a); paintCell(b);
+          cellEls[a].classList.add('shake'); cellEls[b].classList.add('shake');
+          later(function () {
+            cellEls[a].classList.remove('shake'); cellEls[b].classList.remove('shake');
+            busy = false;
+          }, 230);
+        }, 160);
+        return;
+      }
+      movesLeft--;
+      updateTop();
+      later(function () {
+        cellEls[a].classList.remove('swap'); cellEls[b].classList.remove('swap');
+        resolve(1);
+      }, 150);
+    }
+    function resolve(combo) {
+      var hit = findMatches(grid);
+      if (!hasHit(hit)) { afterResolve(); return; }
+      var n = 0, i;
+      for (i = 0; i < N * N; i++) if (hit[i]) { n++; cellEls[i].classList.add('pop'); }
+      var gain = n * 10 * combo;
+      score += gain;
+      if (combo > 1) flashHint('连锁 ×' + combo + '  +' + gain);
+      updateTop();
+      later(function () {
+        for (i = 0; i < N * N; i++) if (hit[i]) cellEls[i].classList.remove('pop');
+        dropAndFill(hit);
+        later(function () { resolve(combo + 1); }, 200);
+      }, 190);
+    }
+    function dropAndFill(hit) {
+      var moved = {}, c, r, w, k;
+      for (k in hit) grid[+k] = null;
+      for (c = 0; c < N; c++) {
+        w = N - 1;
+        for (r = N - 1; r >= 0; r--) {
+          var i = idx(r, c);
+          if (grid[i] == null) continue;
+          if (w !== r) {
+            grid[idx(w, c)] = grid[i];
+            grid[i] = null;
+            moved[idx(w, c)] = 1;
+          }
+          w--;
+        }
+        for (; w >= 0; w--) { grid[idx(w, c)] = rnd(); moved[idx(w, c)] = 1; }
+      }
+      for (k in moved) {
+        var ci = +k;
+        paintCell(ci);
+        cellEls[ci].classList.add('in');
+      }
+      later(function () {
+        for (var kk in moved) cellEls[+kk].classList.remove('in');
+      }, 210);
+    }
+    function afterResolve() {
+      busy = false;
+      // 达标即本关结束，立即结算过关（不再让玩家把剩余步数继续消完）；步数用完仍未达标才算失败
+      if (score >= target) { settle(); return; }
+      if (movesLeft <= 0) { settle(); return; }
+      if (!hasMove(grid)) {
+        flashHint('没有可消除的步了，已自动重排');
+        shuffleBoard();
+      }
+    }
+    function settle() {
+      over = true;
+      var win = score >= target;
+      var prev = best[lv] || 0;
+      var isNew = score > prev;
+      if (isNew) { best[lv] = score; }
+      writeSave();
+      overlay.classList.remove('win', 'lose', 'in');
+      overlay.classList.add(win ? 'win' : 'lose');
+      overTitle.textContent = win ? '过关！' : '差一点…';
+      overSub.textContent = win
+        ? ('得分 ' + fmt(score) + ' · 目标 ' + fmt(target) + (isNew ? ' · 新纪录' : ''))
+        : ('得分 ' + fmt(score) + '，还差 ' + fmt(target - score) + ' 分');
+      nextBtn.hidden = !win;
+      againBtn.textContent = win ? '再玩一次' : '再来一次';
+      shuffleBtn.disabled = true;
+      overlay.hidden = false;
+      void overlay.offsetWidth;
+      overlay.classList.add('in');
+      hintEl.textContent = win ? '过关啦，点「下一关」继续' : '步数用完啦，点「再来一次」';
+      updateTop();
+    }
+
+    function startLevel(l) {
+      clearTimers();
+      clearTimeout(hintTimer);
+      lv = Math.max(1, l | 0);
+      target = targetFor(lv);
+      movesLeft = movesFor();
+      score = 0; sel = -1; busy = false; over = false;
+      overlay.hidden = true;
+      overlay.className = 'm3-over g-over';
+      shuffleBtn.disabled = false;
+      hintEl.textContent = HINT0;
+      hintEl.classList.remove('hot');
+      app.classList.remove('done');
+      grid = buildBoard();
+      for (var k = 0; k < N * N; k++) cellEls[k].className = 'm3-cell';
+      paintAll();
+      writeSave();
+      updateTop();
+      measure();
+    }
+
+    // ---------- 交互：点选两格 / 滑动交换 ----------
+    gridEl.addEventListener('click', function (e) {
+      if (Date.now() - swipeT < 380) return;   // 刚滑完，忽略随之而来的合成点击
+      var ce = e.target.closest('.m3-cell');
+      if (!ce || busy || over) return;
+      var i = +ce.getAttribute('data-i');
+      if (sel < 0) { selectCell(i); return; }
+      if (sel === i) { selectCell(-1); return; }
+      var sr = (sel / N) | 0, sc = sel % N, r = (i / N) | 0, c = i % N;
+      if (Math.abs(sr - r) + Math.abs(sc - c) === 1) {
+        var from = sel;
+        selectCell(-1);
+        trySwap(from, i);
+      } else {
+        selectCell(i);
+      }
+    });
+    gridEl.addEventListener('touchstart', function (e) {
+      if (busy || over || e.touches.length !== 1) { tsI = -1; return; }
+      var ce = e.target.closest('.m3-cell');
+      if (!ce) { tsI = -1; return; }
+      tsI = +ce.getAttribute('data-i');
+      tsX = e.touches[0].clientX;
+      tsY = e.touches[0].clientY;
+    }, { passive: true });
+    gridEl.addEventListener('touchend', function (e) {
+      var i = tsI; tsI = -1;
+      if (i < 0 || busy || over) return;
+      var t = e.changedTouches[0], dx = t.clientX - tsX, dy = t.clientY - tsY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;   // 移动太小按点击处理
+      var r = (i / N) | 0, c = i % N;
+      if (Math.abs(dx) > Math.abs(dy)) c += dx > 0 ? 1 : -1;
+      else r += dy > 0 ? 1 : -1;
+      if (r < 0 || r >= N || c < 0 || c >= N) return;
+      if (e.cancelable) e.preventDefault();
+      swipeT = Date.now();
+      selectCell(-1);
+      trySwap(i, idx(r, c));
+    }, { passive: false });
+
+    shuffleBtn.addEventListener('click', function () {
+      if (busy || over) return;
+      selectCell(-1);
+      shuffleBoard();
+      flashHint('已重排棋盘');
+    });
+    newBtn.addEventListener('click', function () {
+      startLevel(lv);
+      flashHint('新的一局，慢慢来');
+    });
+    nextBtn.addEventListener('click', function () {
+      if (!over) return;
+      startLevel(lv + 1);
+    });
+    againBtn.addEventListener('click', function () {
+      if (!over) return;
+      startLevel(lv);
+    });
+
+    if (window.MutationObserver) {
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) { wasOpen = true; measure(); }
+        else if (!isOpen) wasOpen = false;
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    var sv = readSave();
+    lv = sv.lv; best = sv.best || {};
+    startLevel(lv);
+  }
+
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -5448,7 +5863,7 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261217-20';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-2';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -5463,7 +5878,7 @@
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
 
-  /* ---------- 主屏图标显隐（2026-12-17）：21 枚（主屏 17 + Dock 4）可单独开关，设置锁定。
+  /* ---------- 主屏图标显隐（2026-12-17）：22 枚（主屏 18 + Dock 4）可单独开关，设置锁定。
      存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
      key 用各图标唯一属性值；attr 指明用哪个 data-* 在 DOM 上定位（act/qr/fxapp）。 ---------- */
   var APPS_KEY = 'xz.settings.ios.v1.apps';
@@ -5481,6 +5896,7 @@
     { k: 'ggomoku', attr: 'act', v: 'ggomoku', n: '五子棋', i: 'os/icons/gomoku.svg', g: 'grid' },
     { k: 'gcatchcat', attr: 'act', v: 'gcatchcat', n: '围住小猫', i: 'os/icons/catchcat.svg', g: 'grid' },
     { k: 'gsudoku', attr: 'act', v: 'gsudoku', n: '数独', i: 'os/icons/sudoku.svg', g: 'grid' },
+    { k: 'match3', attr: 'act', v: 'match3', n: '消消乐', i: 'os/icons/match3.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -5493,10 +5909,10 @@
   var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
   var APP_BY = {};
   APP_MANIFEST.forEach(function (a) { APP_BY[a.k] = a; });
-  var APPS_HOME_N = 17;   // 全序前 17 位在主屏、后 4 位在 Dock；跨区拖拽 = 交换位置，两边数量恒定不溢出
+  var APPS_HOME_N = 18;   // 全序前 18 位在主屏、后 4 位在 Dock；跨区拖拽 = 交换位置，两边数量恒定不溢出
 
   /* 存档 xz.settings.ios.v1.apps：
-     新格式 {v:2, order:[21 个 key 的全序], hidden:[隐藏 key]}；
+     新格式 {v:2, order:[22 个 key 的全序], hidden:[隐藏 key]}；
      兼容老格式（数组 = 可见 key 列表，按默认顺序）与 null/损坏（全显 + 默认序）。 */
   function appsDefaultState() { return { order: APP_KEYS.slice(), hidden: [] }; }
   function appsReadState() {
@@ -5509,9 +5925,10 @@
       };
     }
     if (raw && Array.isArray(raw.order)) {
-      var order = raw.order.filter(function (k) { return APP_KEYS.indexOf(k) > -1; });   // order 必须含全部 21 个 key（含 settings），只是 hidden 里永不出现 settings
+      var order = raw.order.filter(function (k) { return APP_KEYS.indexOf(k) > -1; });   // order 必须含全部 22 个 key（含 settings），只是 hidden 里永不出现 settings
       order = order.filter(function (k, i) { return order.indexOf(k) === i; });
-      APP_KEYS.forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+      // 老存档缺新上架图标（如消消乐）时，按默认清单位置插回，而不是甩到末尾挤进 Dock
+      APP_KEYS.forEach(function (k, di) { if (order.indexOf(k) < 0) order.splice(Math.min(di, order.length), 0, k); });
       var hidden = Array.isArray(raw.hidden) ? raw.hidden.filter(function (k) { return k !== 'settings' && APP_KEYS.indexOf(k) > -1; }) : [];
       return { order: order, hidden: hidden };
     }
@@ -5560,7 +5977,7 @@
     b.appendChild(im);
     return b;
   }
-  // 按全序重建主屏与 Dock（前 17 主屏 / 后 4 Dock，hidden 不渲染），并同步设置页两组开关格与关于页计数。
+  // 按全序重建主屏与 Dock（前 18 主屏 / 后 4 Dock，hidden 不渲染），并同步设置页两组开关格与关于页计数。
   // 点击仍走 document 级委托（按 data-* 属性），重建节点不影响分发。
   function appsApply(st) {
     st = st || appsReadState();
@@ -5595,7 +6012,7 @@
     }
   }
   /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按进入编辑抖动，拖动换位；
-     同区（主屏内 / Dock 内）实时插入重排，跨区（主屏↔Dock）松手交换位置（数量保持 17+4）。
+     同区（主屏内 / Dock 内）实时插入重排，跨区（主屏↔Dock）松手交换位置（数量保持 18+4）。
      松手即写存档；点空白处退出编辑态。 ---------- */
   var appsEditing = false, appsDrag = null, appsPress = null, appsSuppressClick = false;
 
@@ -5948,8 +6365,8 @@
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
-          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">17 枚</b></div>' +
-          '<div class="se-arow"><span>内置小游戏</span><b>9 个</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">18 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>10 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
@@ -6356,7 +6773,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -6366,6 +6783,7 @@
   initGomoku();
   initCatchcat();
   initSudoku();
+  initMatch3();
   initNotes();
   initClock();
   initSettings();
