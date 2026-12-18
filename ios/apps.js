@@ -6593,6 +6593,274 @@
   }
 
 
+  /* ---------- 推箱子（手机端；慢玩无计时，方向键或滑动棋盘走路，把箱子推到圆点；存档键 xz.sokoban.ios.v1 只记关卡进度）
+     16 关手工小图（1/2 箱入门 → 4 箱带墙），全部经 BFS 求解器验证可解；引擎 SokoEngine 维护字符地格 + 箱子数组，
+     每步存快照可撤销，推箱不能穿墙/顶箱。过关遮罩与进度续存同连连看。 ---------- */
+  var SOKO_LEVELS = [
+    ["#######", "#     #", "# @$. #", "#     #", "#######"],
+    ["#######", "#  @  #", "#  $  #", "#  .  #", "#     #", "#######"],
+    ["########", "#      #", "#  @   #", "#  $$  #", "#  ..  #", "#      #", "########"],
+    ["########", "#  #   #", "#  $  .#", "#  @   #", "#  #   #", "########"],
+    ["########", "#  #   #", "#  $   #", "# @  . #", "#      #", "########"],
+    ["########", "#      #", "#  $   #", "# .#   #", "#  @   #", "########"],
+    ["########", "#      #", "# $  . #", "# .  $ #", "#  @   #", "########"],
+    ["#########", "#       #", "# $ $   #", "# . .   #", "#  @#   #", "#########"],
+    ["########", "#      #", "#  $   #", "# .  . #", "#  $   #", "#  @   #", "########"],
+    ["#########", "#       #", "#  $#   #", "#  . $  #", "#  @ .  #", "#       #", "#########"],
+    ["########", "#      #", "# $$$  #", "# ...  #", "#  @   #", "########"],
+    ["########", "#      #", "# $#   #", "#  .$  #", "# @  . #", "########"],
+    ["#########", "#       #", "# $$$$  #", "# ....  #", "#  @    #", "#########"],
+    ["#########", "#   #   #", "# $   . #", "#  ###  #", "# .   $ #", "#   @   #", "#########"],
+    ["##########", "#        #", "#  $$$$  #", "#  ....  #", "#   @    #", "##########"],
+    ["#########", "#       #", "#  $$$  #", "#  #..  #", "#   .   #", "#  @    #", "#########"]
+  ];
+
+  var SokoEngine = (function () {
+    var DIRS = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
+    function key(r, c) { return r + ',' + c; }
+    function parse(map) {
+      var rows = map.length, cols = map[0].length, cells = [];
+      var boxes = [], goals = [], goalSet = {}, player = null;
+      for (var r = 0; r < rows; r++) {
+        var line = [];
+        for (var c = 0; c < cols; c++) {
+          var ch = map[r].charAt(c);
+          if (ch === '#') line.push('#');
+          else {
+            line.push(' ');
+            if (ch === '.' || ch === '+' || ch === '*') { goals.push({ r: r, c: c }); goalSet[key(r, c)] = 1; }
+            if (ch === '$' || ch === '*') boxes.push({ r: r, c: c });
+            if (ch === '@' || ch === '+') player = { r: r, c: c };
+          }
+        }
+        cells.push(line);
+      }
+      return { rows: rows, cols: cols, cells: cells, boxes: boxes, goals: goals, goalSet: goalSet, player: player };
+    }
+    function clone(st) {
+      return {
+        rows: st.rows, cols: st.cols,
+        cells: st.cells.map(function (row) { return row.slice(); }),
+        boxes: st.boxes.map(function (b) { return { r: b.r, c: b.c }; }),
+        goals: st.goals, goalSet: st.goalSet,
+        player: { r: st.player.r, c: st.player.c }
+      };
+    }
+    function boxAt(st, r, c) {
+      for (var i = 0; i < st.boxes.length; i++) if (st.boxes[i].r === r && st.boxes[i].c === c) return i;
+      return -1;
+    }
+    function step(st, dir) {
+      var d = DIRS[dir];
+      if (!d) return { ok: false };
+      var nr = st.player.r + d[0], nc = st.player.c + d[1];
+      if (nr < 0 || nr >= st.rows || nc < 0 || nc >= st.cols || st.cells[nr][nc] === '#') return { ok: false, why: 'wall' };
+      var pushed = false, bi = boxAt(st, nr, nc);
+      if (bi > -1) {
+        var br = nr + d[0], bc = nc + d[1];
+        if (br < 0 || br >= st.rows || bc < 0 || bc >= st.cols || st.cells[br][bc] === '#' || boxAt(st, br, bc) > -1) {
+          return { ok: false, why: 'block' };
+        }
+        st.boxes[bi] = { r: br, c: bc };
+        pushed = true;
+      }
+      st.player = { r: nr, c: nc };
+      var win = st.boxes.every(function (b) { return !!st.goalSet[key(b.r, b.c)]; });
+      return { ok: true, pushed: pushed, win: win };
+    }
+    return { parse: parse, clone: clone, step: step, key: key };
+  })();
+
+  function sokobanScr() {
+    var pad = [['U', '↑', 'sb-u'], ['L', '←', 'sb-l'], ['D', '↓', 'sb-d'], ['R', '→', 'sb-r']].map(function (p) {
+      return '<button type="button" class="sb-pad-btn ' + p[2] + '" data-sbdir="' + p[0] + '" aria-label="' + p[1] + '">' + p[1] + '</button>';
+    }).join('');
+    return '<div class="scr sokoban" id="scr-sokoban">' + nav('主屏', '推箱子') +
+      '<div class="scr-body sb-body">' +
+        '<div class="g-app sb-app">' +
+          '<div class="sb-top">' +
+            '<span class="sb-pill">第 <b class="sb-lv">1</b> 关</span>' +
+            '<span class="sb-pill">步数 <b class="sb-moves">0</b></span>' +
+            '<span class="sb-pill">推箱 <b class="sb-push">0</b></span>' +
+            '<span class="sb-pill">剩 <b class="sb-left">0</b> 箱</span>' +
+          '</div>' +
+          '<div class="sb-meta"><span class="sb-hint">方向键或滑动棋盘移动，把箱子推到圆点上</span><span class="sb-total">共 <b>16</b> 关</span></div>' +
+          '<div class="sb-board-wrap"><div class="sb-board"></div>' +
+            '<div class="sb-over g-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts"><button type="button" class="g-btn sb-next">下一关</button><button type="button" class="g-btn g-again">再玩一次</button></div>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="sb-ctrl">' +
+            '<div class="sb-pad">' + pad + '</div>' +
+            '<div class="sb-side">' +
+              '<button type="button" class="g-btn sb-undo">撤销一步</button>' +
+              '<button type="button" class="g-btn g-new sb-new">重开本关</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initSokoban() {
+    var el = document.getElementById('scr-sokoban');
+    if (!el || el.__sbInited) return;
+    el.__sbInited = true;
+
+    var KEY = 'xz.sokoban.ios.v1';
+    var HINT0 = '方向键或滑动棋盘移动，把箱子推到圆点上';
+    var app = el.querySelector('.sb-app'), wrapEl = el.querySelector('.sb-board-wrap'), boardEl = el.querySelector('.sb-board');
+    var lvEl = el.querySelector('.sb-lv'), movesEl = el.querySelector('.sb-moves'), pushEl = el.querySelector('.sb-push'), leftEl = el.querySelector('.sb-left');
+    var hintEl = el.querySelector('.sb-hint');
+    var overlay = el.querySelector('.sb-over'), overTitle = overlay.querySelector('.g-over-title'), overSub = overlay.querySelector('.g-over-sub');
+    var nextBtn = el.querySelector('.sb-next'), againBtn = overlay.querySelector('.g-again');
+    var undoBtn = el.querySelector('.sb-undo'), newBtn = el.querySelector('.sb-new');
+
+    var lv = 1, savedLv = 1, cleared = 0, best = {};
+    var st = null, moves = 0, pushes = 0, history = [], over = false;
+    var hintTimer = 0;
+
+    function readSave() {
+      try {
+        var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+        var n = o.lv | 0;
+        if (n < 1 || n > SOKO_LEVELS.length) n = 1;
+        return { lv: n, cleared: Math.max(0, o.cleared | 0 || 0), best: o.best && typeof o.best === 'object' ? o.best : {} };
+      } catch (e) { return { lv: 1, cleared: 0, best: {} }; }
+    }
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify({ lv: savedLv, cleared: cleared, best: best })); } catch (e) {}
+    }
+    function flashHint(t) {
+      hintEl.textContent = t; hintEl.classList.add('hot');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () { hintEl.classList.remove('hot'); if (!over) hintEl.textContent = HINT0; }, 1500);
+    }
+
+    function measure() {
+      if (!st) return;
+      var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      var s = Math.floor(Math.min((w - 16) / st.cols, (h - 16) / st.rows));
+      if (s < 28) s = 28;
+      if (s > 68) s = 68;
+      app.style.setProperty('--sb-cell', s + 'px');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(wrapEl);
+    else window.addEventListener('resize', measure);
+
+    function draw() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = 'repeat(' + st.cols + ', var(--sb-cell))';
+      for (var r = 0; r < st.rows; r++) {
+        for (var c = 0; c < st.cols; c++) {
+          var cell = document.createElement('div');
+          cell.className = 'sb-c ' + (st.cells[r][c] === '#' ? 'sb-wall' : 'sb-floor');
+          if (st.goalSet[SokoEngine.key(r, c)]) {
+            var goal = document.createElement('i'); goal.className = 'sb-goal'; cell.appendChild(goal);
+          }
+          if (st.player.r === r && st.player.c === c) {
+            var p = document.createElement('i'); p.className = 'sb-player'; cell.appendChild(p);
+          }
+          var bi = -1;
+          for (var i = 0; i < st.boxes.length; i++) if (st.boxes[i].r === r && st.boxes[i].c === c) { bi = i; break; }
+          if (bi > -1) {
+            var box = document.createElement('i');
+            box.className = 'sb-box' + (st.goalSet[SokoEngine.key(r, c)] ? ' sb-box-on' : '');
+            cell.appendChild(box);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+    function updateTop() {
+      lvEl.textContent = lv;
+      movesEl.textContent = moves;
+      pushEl.textContent = pushes;
+      var left = 0;
+      for (var i = 0; i < st.boxes.length; i++) if (!st.goalSet[SokoEngine.key(st.boxes[i].r, st.boxes[i].c)]) left++;
+      leftEl.textContent = left;
+      undoBtn.disabled = history.length === 0 || over;
+    }
+    function startLevel(n) {
+      lv = Math.max(1, Math.min(SOKO_LEVELS.length, n | 0 || 1));
+      st = SokoEngine.parse(SOKO_LEVELS[lv - 1]);
+      moves = 0; pushes = 0; history = []; over = false;
+      overlay.hidden = true; overlay.className = 'sb-over g-over';
+      hintEl.textContent = HINT0; hintEl.classList.remove('hot');
+      draw(); updateTop(); measure();
+    }
+    function doMove(dir) {
+      if (over) return;
+      var snap = SokoEngine.clone(st), before = { m: moves, p: pushes };
+      var res = SokoEngine.step(st, dir);
+      if (!res.ok) {
+        if (res.why === 'block') flashHint('箱子推不动：前面有墙或另一个箱子');
+        return;
+      }
+      history.push({ st: snap, m: before.m, p: before.p });
+      moves++; if (res.pushed) pushes++;
+      draw(); updateTop();
+      if (res.win) winLevel();
+    }
+    function winLevel() {
+      over = true;
+      cleared = Math.max(cleared, lv);
+      if (!best[lv] || moves < best[lv]) best[lv] = moves;
+      var last = lv >= SOKO_LEVELS.length;
+      savedLv = last ? 1 : lv + 1;
+      persist();
+      overTitle.textContent = last ? '全部通关！' : '过关啦！';
+      overSub.textContent = '第 ' + lv + ' 关 · ' + moves + ' 步 · 推箱 ' + pushes + ' 次' + (last ? '，十六关全部走完，可以从头再玩' : '，继续下一关吧');
+      nextBtn.textContent = last ? '从头再玩' : '下一关';
+      overlay.className = 'sb-over g-over win in';
+      overlay.hidden = false;
+      undoBtn.disabled = true;
+    }
+    function undo() {
+      if (over || !history.length) { flashHint('还没有可以撤销的步骤'); return; }
+      var h = history.pop();
+      st = h.st; moves = h.m; pushes = h.p;
+      draw(); updateTop();
+    }
+
+    el.querySelectorAll('[data-sbdir]').forEach(function (b) {
+      b.addEventListener('click', function () { doMove(b.getAttribute('data-sbdir')); });
+    });
+    undoBtn.addEventListener('click', undo);
+    newBtn.addEventListener('click', function () { startLevel(lv); flashHint('已经重新开始本关，慢慢来'); });
+    nextBtn.addEventListener('click', function () { startLevel(savedLv); });
+    againBtn.addEventListener('click', function () { startLevel(lv); });
+
+    // 滑动棋盘移动：横竖位移 > 24px 判定一次方向，避免误触
+    var tsx = 0, tsy = 0;
+    wrapEl.addEventListener('touchstart', function (e) {
+      if (over || !e.touches.length) return;
+      tsx = e.touches[0].clientX; tsy = e.touches[0].clientY;
+    }, { passive: true });
+    wrapEl.addEventListener('touchend', function (e) {
+      if (over || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - tsx, dy = e.changedTouches[0].clientY - tsy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+    }, { passive: true });
+
+    if (window.MutationObserver) {
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) { wasOpen = true; measure(); }
+        else if (!isOpen) wasOpen = false;
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    var sv = readSave();
+    savedLv = sv.lv; cleared = sv.cleared; best = sv.best;
+    startLevel(savedLv);
+  }
+
+
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -7612,7 +7880,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-10';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-11';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -7627,7 +7895,7 @@
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
 
-  /* ---------- 主屏图标显隐（2026-12-17）：25 枚（主屏 21 + Dock 4）可单独开关，设置锁定。
+  /* ---------- 主屏图标显隐（2026-12-17）：26 枚（主屏 22 + Dock 4）可单独开关，设置锁定。
      存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
      key 用各图标唯一属性值；attr 指明用哪个 data-* 在 DOM 上定位（act/qr/fxapp）。 ---------- */
   var APPS_KEY = 'xz.settings.ios.v1.apps';
@@ -7649,6 +7917,7 @@
     { k: 'chess', attr: 'act', v: 'chess', n: '国际象棋', i: 'os/icons/chess.svg', g: 'grid' },
     { k: 'xiangqi', attr: 'act', v: 'xiangqi', n: '中国象棋', i: 'os/icons/xiangqi.svg', g: 'grid' },
     { k: 'lianlian', attr: 'act', v: 'lianlian', n: '连连看', i: 'os/icons/lianlian.svg', g: 'grid' },
+    { k: 'sokoban', attr: 'act', v: 'sokoban', n: '推箱子', i: 'os/icons/sokoban.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -7664,7 +7933,7 @@
   /* ---------- 存档 xz.settings.ios.v1.apps（v5，2026-12-18 主屏分屏改为按机型动态容量）：
      {v:5, home:[[第 1 屏 key…], [第 2 屏 key…], …], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}, pg:上次停留页(0 起), cap:分页时每屏格数}
      主屏恒 4 列，行数按本机可用高度实算（appsPageCap，4~7 行）：小屏 5 行 = 20 枚、大屏 6 行 = 24 枚、再大 7 行 = 28 枚；每屏最多 cap 枚，可少于 cap（尾页被拖空自动收回，至少保留一屏）；
-     home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian，共 25 枚）；settings 固定 dock[0]、永不隐藏。
+     home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian、推箱子 sokoban，共 26 枚）；settings 固定 dock[0]、永不隐藏。
      隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调；主屏内跨屏拖拽为移入目标屏。
      v4（固定 20 一屏）/ v3（home 扁平数组）/ v2（order 全序）/ 更早数组格式在 appsReadState 里自动打平、按当前容量重切并落盘；
      v5 若存的 cap 与本机实算不符（换机型 / 横竖屏 / 拆折叠屏），同样按新容量重排（顺序不变，超出的顺延，空页收回）。 */
@@ -8662,8 +8931,8 @@
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
-          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">21 枚</b></div>' +
-          '<div class="se-arow"><span>内置小游戏</span><b>13 个</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">22 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>14 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
@@ -9094,7 +9363,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -9108,6 +9377,7 @@
   initChess();
   initXiangqi();
   initLianlian();
+  initSokoban();
   initNotes();
   initClock();
   initSettings();

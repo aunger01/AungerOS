@@ -3100,3 +3100,159 @@ body.apps-editing .dockbar > button.apps-drop {
   .scr.lianlian .llk-hint { font-size: 11px; }
   .scr.lianlian .llk-acts .g-btn { font-size: 14px; }
 }
+
+
+/* ============================================================
+   小游戏 推箱子（ios/apps.js sokobanScr/initSokoban）——手机全屏版
+   16 关手工小图，方向键或滑动棋盘走路，把箱子推到绿色圆点；慢玩无计时，可撤销
+   格径 --sb-cell 由 JS 按可用空间计算（28~68px），版面规格对齐连连看/消消乐
+   ============================================================ */
+.scr.sokoban { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.sokoban .sb-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.sokoban .g-app {
+  --sb-cell: 44px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 14px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.sokoban .sb-top { display: flex; align-items: center; gap: 6px; min-height: 42px; flex: none; }
+.scr.sokoban .sb-pill {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 4px;
+  padding: 10px 4px; border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.sokoban .sb-pill b { color: #262b36; font-size: 14px; font-variant-numeric: tabular-nums; }
+.scr.sokoban .sb-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 4px 4px; min-height: 20px; }
+.scr.sokoban .sb-hint { font-size: 11.5px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color 0.2s ease; }
+.scr.sokoban .sb-hint.hot { color: #3a528c; }
+.scr.sokoban .sb-total { flex: none; font-size: 11px; font-weight: 600; color: #9aa2b1; white-space: nowrap; }
+.scr.sokoban .sb-total b { color: #6b7385; font-size: 12px; font-weight: 700; margin-left: 2px; }
+.scr.sokoban .sb-board-wrap {
+  position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; touch-action: none;
+}
+.scr.sokoban .sb-board {
+  display: grid; gap: 2px; padding: 8px; border-radius: 16px;
+  background: linear-gradient(180deg, #dfe6f2 0%, #cdd8ea 100%);
+  box-shadow: inset 0 2px 7px rgba(40, 60, 100, 0.18), 0 1px 3px rgba(40, 55, 90, 0.14);
+}
+.scr.sokoban .sb-c { position: relative; box-sizing: border-box; width: var(--sb-cell); height: var(--sb-cell); border-radius: 5px; }
+.scr.sokoban .sb-floor { background: linear-gradient(180deg, #fffdf7 0%, #eee2c9 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(150,120,70,0.18); }
+.scr.sokoban .sb-wall {
+  background: linear-gradient(180deg, #8b96ab 0%, #626d84 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), inset 0 -2px 0 rgba(20,30,55,0.2);
+}
+.scr.sokoban .sb-goal { position: absolute; inset: 31%; border: 2.5px solid #53a882; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5); }
+.scr.sokoban .sb-box {
+  position: absolute; inset: 4%; border-radius: 5px; pointer-events: none;
+  background: linear-gradient(180deg, #e9a566 0%, #d0803f 55%, #a95c2a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 190, 0.85), inset 0 -2px 0 rgba(90, 45, 18, 0.3), 0 2px 3px rgba(70, 45, 25, 0.3);
+}
+.scr.sokoban .sb-box::before, .scr.sokoban .sb-box::after {
+  content: ''; position: absolute; left: 12%; right: 12%; top: 48%; height: 2px;
+  background: rgba(120, 60, 25, 0.55); transform-origin: center;
+}
+.scr.sokoban .sb-box::before { transform: rotate(45deg); }
+.scr.sokoban .sb-box::after { transform: rotate(-45deg); }
+.scr.sokoban .sb-box-on {
+  background: linear-gradient(180deg, #9bd39c 0%, #67a878 55%, #478765 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -2px 0 rgba(30,80,50,0.28), 0 0 0 2px rgba(83,168,130,0.5), 0 2px 3px rgba(30,70,50,0.25);
+}
+.scr.sokoban .sb-box-on::before, .scr.sokoban .sb-box-on::after { background: rgba(30, 85, 55, 0.42); }
+.scr.sokoban .sb-player {
+  position: absolute; inset: 12% 18% 6%; border-radius: 42% 42% 36% 36%; pointer-events: none;
+  background: linear-gradient(180deg, #5f8aca 0%, #3d629f 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 3px rgba(35,55,95,0.35);
+}
+.scr.sokoban .sb-player::before {
+  content: ''; position: absolute; left: 4%; right: 4%; top: -18%; height: 46%;
+  border-radius: 50% 50% 3px 3px;
+  background: linear-gradient(180deg, #ffd85e 0%, #e9a521 100%);
+  box-shadow: 0 1px 1px rgba(120,75,10,0.35);
+}
+.scr.sokoban .sb-player::after {
+  content: ''; position: absolute; left: 26%; top: 41%; width: 12%; height: 12%; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1.5px rgba(40,60,100,0.35), 10px 0 0 #fff, 10px 0 0 1.5px rgba(40,60,100,0.35);
+}
+/* 过关遮罩：盖住棋盘区域，不随小盘面裁切卡片 */
+.scr.sokoban .sb-over {
+  position: absolute; inset: 4px; z-index: 6; display: grid; place-items: center;
+  border-radius: 20px; background: rgba(30, 42, 70, 0.56);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.scr.sokoban .sb-over[hidden] { display: none; }
+.scr.sokoban .sb-over .g-over-card {
+  width: min(300px, 88%); box-sizing: border-box; padding: 22px 16px; border-radius: 18px;
+  background: #fff; text-align: center; box-shadow: 0 12px 32px rgba(25, 35, 65, 0.3);
+}
+.scr.sokoban .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.sokoban .sb-over.win .g-over-title { color: #2f7d5b; }
+.scr.sokoban .g-over-sub { margin: 0 0 16px; font-size: 12px; color: #6b7488; line-height: 1.55; min-height: 20px; }
+.scr.sokoban .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.sokoban .g-over-acts .g-btn { flex: none; padding: 0 18px; min-height: 42px; font-size: 14px; }
+/* 方向键 + 撤销/重开：横排不挤压棋盘 */
+.scr.sokoban .sb-ctrl { display: flex; align-items: center; justify-content: center; gap: 14px; flex: none; margin-top: 8px; }
+.scr.sokoban .sb-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 4px; width: 132px; flex: none; }
+.scr.sokoban .sb-u { grid-area: 1 / 2; }
+.scr.sokoban .sb-l { grid-area: 2 / 1; }
+.scr.sokoban .sb-d { grid-area: 2 / 2; }
+.scr.sokoban .sb-r { grid-area: 2 / 3; }
+.scr.sokoban .sb-pad-btn {
+  height: 46px; border: 0; border-radius: 12px; outline: none; cursor: pointer;
+  background: linear-gradient(180deg, #f9fbff, #e4e9f3);
+  box-shadow: 0 2px 0 rgba(70, 85, 120, 0.22), inset 0 1px 0 rgba(255,255,255,0.9);
+  color: #33415c; font: inherit; font-size: 21px; font-weight: 700;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.scr.sokoban .sb-pad-btn:active { transform: translateY(1px); background: linear-gradient(180deg, #e3eaf7, #d4deef); }
+.scr.sokoban .sb-side { display: flex; flex-direction: column; gap: 8px; min-width: 104px; }
+.scr.sokoban .g-btn {
+  min-height: 43px; padding: 0 10px; border: 0; border-radius: 12px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.sokoban .g-btn:active { transform: scale(0.97); }
+.scr.sokoban .g-btn.g-new, .scr.sokoban .sb-next {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.sokoban .g-btn.g-new:active, .scr.sokoban .sb-next:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.sokoban .sb-next[hidden] { display: none; }
+.scr.sokoban .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
+.scr.sokoban .g-over[hidden] { display: none; }
+.scr.sokoban .g-over-card {
+  width: min(300px, 86%); padding: 22px 16px; border-radius: 18px; text-align: center;
+  background: #fff; box-shadow: 0 10px 32px rgba(25, 35, 65, 0.3);
+}
+.scr.sokoban .g-over.in .g-over-card { animation: sb-card 0.22s ease; }
+@keyframes sb-card { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.scr.sokoban .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.sokoban .g-over.win .g-over-title { color: #2f7d5b; }
+.scr.sokoban .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e7482; line-height: 1.55; min-height: 18px; }
+.scr.sokoban .g-over-acts { display: flex; justify-content: center; gap: 8px; }
+.scr.sokoban .g-over-acts .g-btn { padding: 8px 16px; font-size: 13px; min-height: 42px; }
+/* 矮屏收一档，给棋盘留高度 */
+@media (max-height: 700px) {
+  .scr.sokoban .g-app { padding: 10px 6px 8px; }
+  .scr.sokoban .sb-top { min-height: 36px; }
+  .scr.sokoban .sb-pill { padding: 8px 3px; }
+  .scr.sokoban .sb-meta { margin: 4px 4px 2px; }
+  .scr.sokoban .sb-pad-btn { height: 42px; }
+  .scr.sokoban .sb-ctrl { margin-top: 6px; }
+}
+@media (max-width: 350px) {
+  .scr.sokoban .sb-pill { font-size: 10px; gap: 3px; padding: 9px 2px; }
+  .scr.sokoban .sb-pill b { font-size: 13px; }
+  .scr.sokoban .sb-total { display: none; }
+  .scr.sokoban .sb-pad { width: 118px; }
+  .scr.sokoban .sb-pad-btn { height: 42px; font-size: 20px; }
+  .scr.sokoban .g-btn { font-size: 13px; }
+}
