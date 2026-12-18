@@ -5349,6 +5349,7 @@
         if (targets[i]) cls += p ? ' cap' : ' mv';
         if (last && (i === last.f || i === last.t || (last.rf != null && (i === last.rf || i === last.rt)))) cls += ' last';
         if (i === checkSq) cls += ' chk';
+        if (i === shakeSq) cls += ' shake';
         se.className = cls;
         if (se.__p !== p) {
           se.__p = p;
@@ -5358,15 +5359,21 @@
       updateStatus();
     }
     // 被将军时王棋抖一下：只在「走完一步进入将军状态」时调用一次（不是每次重绘都抖，免得点选棋子时反复晃）
-    var shakeTimer = 0;
+    var shakeTimer = 0, shakeSq = -1;
+    function clearShake() {
+      clearTimeout(shakeTimer);
+      if (shakeSq >= 0) sqEls[shakeSq].classList.remove('shake');
+      shakeSq = -1;
+    }
     function shakeKing() {
-      var k = CS.inCheck(st) ? CS.findKing(st.b, st.turn) : -1, i, el = k >= 0 ? sqEls[k] : null;
-      if (!el) return;
+      var k = CS.inCheck(st) ? CS.findKing(st.b, st.turn) : -1, i, el2 = k >= 0 ? sqEls[k] : null;
+      if (!el2) return;
       clearTimeout(shakeTimer);
       for (i = 0; i < 64; i++) sqEls[i].classList.remove('shake');
-      void el.offsetWidth;   // 强制回流，保证连续两次被将军也能重新触发动画
-      el.classList.add('shake');
-      shakeTimer = setTimeout(function () { el.classList.remove('shake'); }, 500);
+      void el2.offsetWidth;   // 强制回流，保证连续两次被将军也能重新触发动画
+      shakeSq = k;
+      el2.classList.add('shake');
+      shakeTimer = setTimeout(function () { el2.classList.remove('shake'); if (shakeSq === k) shakeSq = -1; }, 500);
     }
     function clearSel() { sel = -1; targets = {}; paint(); }
     function selectSq(i) {
@@ -5446,7 +5453,7 @@
       if (!hist.length) return;
       thinkTok++; busy = false; over = false; resultShort = '';
       clearTimeout(hintTimer); hintEl.classList.remove('hot');
-      hidePromo();
+      hidePromo(); clearShake();
       while (hist.length) {
         var h = hist.pop();
         st = h.st; keys = h.keys; last = h.last;
@@ -5459,7 +5466,7 @@
     function newGame(quiet) {
       thinkTok++; busy = false; over = false; resultShort = '';
       clearTimeout(hintTimer); hintEl.classList.remove('hot');
-      hidePromo();
+      hidePromo(); clearShake();
       st = CS.start(); hist = []; keys = [CS.key(st)]; sel = -1; targets = {}; last = null; curLegal = [];
       overlay.hidden = true; overlay.className = 'ch-over g-over';
       paint(); setHint();
@@ -5976,6 +5983,7 @@
         if (targets[i]) cls += p ? ' cap' : ' mv';
         if (last && (i === last.f || i === last.t)) cls += ' last';
         if (i === checkSq) cls += ' chk';
+        if (i === shakeSq) cls += ' shake';
         se.className = cls;
         if (se.__p !== p) {
           se.__p = p;
@@ -5985,15 +5993,21 @@
       updateStatus();
     }
     // 被将军时帅/将抖一下：只在走完一步进入将军状态时调用一次
-    var shakeTimer = 0;
+    var shakeTimer = 0, shakeSq = -1;
+    function clearShake() {
+      clearTimeout(shakeTimer);
+      if (shakeSq >= 0) ptEls[shakeSq].classList.remove('shake');
+      shakeSq = -1;
+    }
     function shakeKing() {
-      var k = CS.inCheck(st) ? CS.findKing(st.b, st.turn) : -1, el = k >= 0 ? ptEls[k] : null, i;
-      if (!el) return;
+      var k = CS.inCheck(st) ? CS.findKing(st.b, st.turn) : -1, node = k >= 0 ? ptEls[k] : null, i;
+      if (!node) return;
       clearTimeout(shakeTimer);
       for (i = 0; i < 90; i++) ptEls[i].classList.remove('shake');
-      void el.offsetWidth;   // 强制回流，保证连续两次被将军也能重新触发动画
-      el.classList.add('shake');
-      shakeTimer = setTimeout(function () { el.classList.remove('shake'); }, 500);
+      void node.offsetWidth;   // 强制回流，保证连续两次被将军也能重新触发动画
+      shakeSq = k;
+      node.classList.add('shake');
+      shakeTimer = setTimeout(function () { node.classList.remove('shake'); if (shakeSq === k) shakeSq = -1; }, 500);
     }
     function clearSel() { sel = -1; targets = {}; paint(); }
     function selectSq(i) {
@@ -6068,6 +6082,7 @@
       if (!hist.length) return;
       thinkTok++; busy = false; over = false; resultShort = '';
       clearTimeout(hintTimer); hintEl.classList.remove('hot');
+      clearShake();
       while (hist.length) {
         var h = hist.pop();
         st = h.st; keys = h.keys; last = h.last;
@@ -6081,6 +6096,7 @@
     function newGame(quiet) {
       thinkTok++; busy = false; over = false; resultShort = '';
       clearTimeout(hintTimer); hintEl.classList.remove('hot');
+      clearShake();
       st = CS.start(); hist = []; keys = [CS.key(st)]; sel = -1; targets = {}; last = null; curLegal = [];
       overlay.hidden = true; overlay.className = 'xq-over g-over';
       paint(); setHint();
@@ -8239,7 +8255,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-14';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-19';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;

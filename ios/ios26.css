@@ -2905,7 +2905,7 @@ body.apps-editing .dockbar > button.apps-drop {
   left: 50%; top: 50%; width: 24%; height: 24%; transform: translate(-50%, -50%);
   border-radius: 50%; background: rgba(44, 82, 156, 0.5); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
-.scr.xiangqi .xq-pt.cap::after { inset: 7%; border-radius: 50%; border: 3px solid rgba(52, 92, 176, 0.8); box-sizing: border-box; background: transparent; }
+.scr.xiangqi .xq-pt.cap::after { inset: 1%; border-radius: 50%; border: 3px solid rgba(52, 92, 176, 0.8); box-sizing: border-box; background: transparent; }
 /* 被将军：帅/将左右抖动一下（.shake 由 JS 在进入将军状态时挂上，约 0.5s 自动摘除） */
 .scr.xiangqi .xq-pt.shake .xq-pc { animation: xq-shake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 @keyframes xq-shake {
