@@ -2612,3 +2612,163 @@ body.apps-editing .dockbar > button.apps-drop {
 /* 结算后「重排棋盘」置灰（over=true 时 JS 已拦截点击，这里补视觉） */
 .scr.match3 .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
 .scr.match3 .g-btn[disabled]:active { transform: none; }
+
+/* ============================================================
+   小游戏 国际象棋（ios/apps.js chessScr/initChess）——手机全屏版
+   人机对战：你执白、AI 执黑；慢玩无计时，可悔棋；格径 --ch-cell 由 JS 按可用空间计算（30~56px）
+   版面规格对齐消消乐/数独；棋子为 Cburnett 经典矢量 + 微立体皮肤（渐变填充 + 左上高光，CC BY-SA 3.0）
+   ============================================================ */
+.scr.chess { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.chess .ch-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.chess .ch-app {
+  --ch-cell: 44px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* 顶栏：难度分段 + 状态胶囊 */
+.scr.chess .ch-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-bottom: 2px; }
+.scr.chess .ch-seg { display: inline-flex; padding: 3px; border-radius: 21px; background: rgba(58, 74, 108, 0.09); }
+.scr.chess .ch-segb {
+  border: 0; margin: 0; padding: 8px 0; min-width: 50px; border-radius: 18px; background: transparent;
+  color: #5c6578; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.scr.chess .ch-segb.on { background: #fff; color: #2b3242; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.18); }
+.scr.chess .ch-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 21px;
+  background: rgba(58, 74, 108, 0.09); font-size: 13px; font-weight: 700; color: #4f586c;
+  white-space: nowrap; line-height: 1; transition: background 0.2s ease, color 0.2s ease;
+}
+.scr.chess .ch-st-t { font-weight: 700; }
+.scr.chess .ch-dot { width: 7px; height: 7px; border-radius: 50%; background: #4fae82; box-shadow: 0 0 0 3px rgba(79, 174, 130, 0.18); flex: none; }
+.scr.chess .ch-status.think .ch-dot { background: #e2a03c; box-shadow: 0 0 0 3px rgba(226, 160, 60, 0.2); animation: ch-pulse 1s ease-in-out infinite; }
+.scr.chess .ch-status.check { background: rgba(214, 86, 86, 0.13); color: #c4453f; }
+.scr.chess .ch-status.check .ch-dot { background: #d9564e; box-shadow: 0 0 0 3px rgba(217, 86, 78, 0.2); }
+.scr.chess .ch-status.over { background: rgba(58, 74, 108, 0.12); color: #2b3242; }
+.scr.chess .ch-status.over .ch-dot { background: #3a528c; box-shadow: 0 0 0 3px rgba(58, 82, 140, 0.18); }
+@keyframes ch-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+/* 提示行 + 回合 */
+.scr.chess .ch-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 4px 4px; min-height: 22px; }
+.scr.chess .ch-hint { font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color 0.2s ease; }
+.scr.chess .ch-hint.hot { color: #3a528c; }
+.scr.chess .ch-round { flex: none; font-size: 11px; font-weight: 600; color: #8a92a3; white-space: nowrap; }
+.scr.chess .ch-round b { color: #4a5368; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 棋盘 */
+.scr.chess .ch-board-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.scr.chess .ch-stage { position: relative; flex: none; width: calc(var(--ch-cell) * 8); height: calc(var(--ch-cell) * 8); border-radius: 14px; }
+.scr.chess .ch-board {
+  position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 10px 26px rgba(36, 52, 84, 0.22), 0 0 0 1px rgba(30, 44, 70, 0.12);
+}
+.scr.chess .ch-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: manipulation; }
+.scr.chess .ch-sq {
+  position: relative; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0;
+  cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; display: grid; place-items: center;
+}
+.scr.chess .ch-sq.lt { background: #e9eef6; }
+.scr.chess .ch-sq.dk { background: #8ea2c6; }
+/* 高亮层：::before 给被将军的王铺红晕；::after 给上一步/选中/可走点/可吃 */
+.scr.chess .ch-sq::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+/* 被将军：不再铺红色光晕（2026-12-18 圣上嫌红晕不好看），改为王棋左右抖动一下（.shake 由 JS 在「进入将军状态」时挂上，约 0.45s 自动摘除） */
+.scr.chess .ch-sq.shake .ch-pc { animation: ch-shake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes ch-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  14% { transform: translateX(-4px) rotate(-5deg); }
+  28% { transform: translateX(4px) rotate(5deg); }
+  42% { transform: translateX(-3.4px) rotate(-4deg); }
+  56% { transform: translateX(3px) rotate(3.5deg); }
+  70% { transform: translateX(-2.2px) rotate(-2.5deg); }
+  84% { transform: translateX(1.4px) rotate(1.5deg); }
+}
+.scr.chess .ch-sq::after { content: ''; position: absolute; pointer-events: none; }
+.scr.chess .ch-sq.last::after { inset: 3px; border: 2px dashed rgba(47, 79, 146, 0.78); border-radius: 6px; box-sizing: border-box; background: transparent; }
+.scr.chess .ch-sq.sel::after { inset: 0; background: rgba(58, 110, 210, 0.24); box-shadow: inset 0 0 0 3px rgba(52, 92, 176, 0.82); }
+.scr.chess .ch-sq.mv::after {
+  left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: rgba(44, 64, 108, 0.34); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.scr.chess .ch-sq.cap::after { inset: 4px; border-radius: 50%; border: 3.5px solid rgba(52, 92, 176, 0.72); box-sizing: border-box; background: transparent; }
+/* 棋子 */
+.scr.chess .ch-pc {
+  position: relative; z-index: 2; display: block; width: 86%; height: 86%; pointer-events: none;
+  filter: drop-shadow(0 1.5px 1.2px rgba(22, 32, 54, 0.28)); transition: transform 0.12s ease;
+}
+.scr.chess .ch-pc svg { display: block; width: 100%; height: 100%; filter: url(#ch-3d); }
+.scr.chess .ch-pc.b { filter: drop-shadow(0 1.2px 1px rgba(14, 22, 40, 0.32)); }
+/* 棋子微立体：<defs> 容器（渐变 ch-gw/ch-gb + 高光 ch-3d）不占位 */
+.scr.chess .ch-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.scr.chess .ch-sq.sel .ch-pc { transform: translateY(-4%) scale(1.06); }
+/* 结算遮罩：只盖棋盘 */
+.scr.chess .ch-over {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 7;
+  background: rgba(232, 237, 247, 0.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.chess .ch-over[hidden] { display: none; }
+.scr.chess .ch-over.in .g-over-card { animation: ch-card 0.22s ease; }
+@keyframes ch-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.chess .g-over-card {
+  width: min(88%, 274px); padding: 20px 14px 16px; border-radius: 20px; background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04); text-align: center; box-sizing: border-box;
+}
+.scr.chess .g-over-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #262b36; }
+.scr.chess .ch-over.win .g-over-title { color: #2f7d5b; }
+.scr.chess .ch-over.lose .g-over-title { color: #b6473f; }
+.scr.chess .g-over-sub { margin: 0 0 16px; font-size: 13px; color: #6b7488; line-height: 1.55; min-height: 20px; }
+.scr.chess .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.chess .g-over-acts .g-btn { flex: none; padding: 0 20px; min-height: 42px; font-size: 14px; }
+/* 升变选择：盖在棋盘上，四选一（后/车/象/马） */
+.scr.chess .ch-promo {
+  position: absolute; inset: 0; border-radius: 14px; z-index: 8;
+  background: rgba(232, 237, 247, 0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.chess .ch-promo[hidden] { display: none; }
+.scr.chess .ch-promo-card {
+  width: min(94%, 300px); padding: 14px 10px 8px; border-radius: 18px; background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16); text-align: center; box-sizing: border-box;
+  animation: ch-card 0.2s ease;
+}
+.scr.chess .ch-promo-t { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: #262b36; }
+.scr.chess .ch-promo-opts { display: flex; justify-content: center; gap: 6px; }
+.scr.chess .ch-popt {
+  flex: 1; min-width: 0; max-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 2px 6px; border: 0; border-radius: 13px; background: rgba(58, 74, 108, 0.08);
+  cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.scr.chess .ch-popt:active { transform: scale(0.95); background: rgba(58, 74, 108, 0.16); }
+.scr.chess .ch-popt .ch-pc { width: 36px; height: 36px; }
+.scr.chess .ch-popt em { font-style: normal; font-size: 11px; font-weight: 700; color: #5c6578; }
+.scr.chess .ch-pcancel { margin-top: 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: #7a8294; padding: 6px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* 底部按钮：悔棋 / 新对局 */
+.scr.chess .ch-acts { display: flex; gap: 8px; margin-top: 10px; flex: none; }
+.scr.chess .g-btn {
+  flex: 1; min-height: 46px; padding: 0 8px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease; user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.chess .g-btn:active { transform: scale(0.97); }
+.scr.chess .g-btn.g-new, .scr.chess .ch-over .ch-again {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.chess .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.chess .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
+.scr.chess .g-btn[disabled]:active { transform: none; }
+/* 窄屏（≤350px，如 320 宽旧机）：分段与状态各收一档，把宽度留给棋盘 */
+@media (max-width: 350px) {
+  .scr.chess .ch-segb { min-width: 42px; font-size: 12px; padding: 7px 0; }
+  .scr.chess .ch-status { padding: 9px 9px; font-size: 12px; gap: 5px; }
+  .scr.chess .ch-hint { font-size: 11px; }
+}
