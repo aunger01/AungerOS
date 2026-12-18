@@ -11,6 +11,7 @@
 
   var KEY = 'xz.settings.v1';
   var WALLS = [
+    { id: 'aunger', name: '澄蓝' },
     { id: 'fin', name: '流光' },
     { id: 'dawn', name: '晨曦' },
     { id: 'aurora', name: '极光' },
@@ -18,7 +19,7 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'aurora', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null, fresh: false };
+  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null, fresh: false };
   // 一键清爽：一次性拨开关，不锁定。开启隐藏这四枚 Dock 图标并关闭默认站点；关闭则一律显示回来。
   // 桌面端无独立「教程视频」图标（教程视频收在访达的位置区），故只有四枚 + Safari。
   var FRESH_TARGETS = ['doc', 'team', 'qrsph', 'qrwx'];
@@ -39,7 +40,7 @@
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
     var wall = DEFAULTS.wall;
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
-    if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退 aurora
+    if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退澄蓝
     var dock = null;
     if (Array.isArray(s.dock)) {
       // 2026-12-18：保留存储顺序（Dock 支持拖拽换位），只做合法校验、去重、启动台固定首位；不再按 items 固定顺序重排

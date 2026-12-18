@@ -327,7 +327,7 @@
   function browserHtml() {
     return '<div class="web-tabbar">' +
       '<div class="web-tabs-scroll">' +
-      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48.png" alt="" /><span class="tab-title">安杰主页</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
+      '<button class="web-tab on" data-tab="site"><img class="fav" src="os/icons/aunger-48-v3.png" alt="" /><span class="tab-title">安杰主页</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Fable</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Design</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '</div>' +

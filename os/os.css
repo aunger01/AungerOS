@@ -15,13 +15,14 @@
   --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
   /* 壁纸：--wall 为当前生效层，html[data-wall] 覆盖；--wall-* 供设置面板缩略图复用 */
+  --wall-aunger: url("media/wallpaper-desktop-aunger.webp") center / cover no-repeat;
   --wall-fin: url("media/wallpaper-desktop-fin2.webp") center / cover no-repeat;
   --wall-dawn: radial-gradient(90% 80% at 78% 16%, rgba(255, 214, 150, 0.92) 0%, rgba(255, 170, 120, 0) 58%), radial-gradient(100% 90% at 12% 88%, rgba(122, 92, 172, 0.85) 0%, rgba(122, 92, 172, 0) 62%), linear-gradient(160deg, #2b1f4a 0%, #6d3e72 42%, #d97a6c 78%, #f3b27a 100%);
   --wall-aurora: radial-gradient(80% 70% at 20% 15%, rgba(80, 220, 200, 0.55), transparent 60%), radial-gradient(90% 80% at 85% 25%, rgba(140, 110, 255, 0.5), transparent 62%), radial-gradient(85% 80% at 55% 100%, rgba(60, 190, 150, 0.42), transparent 60%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
   --wall-ocean: radial-gradient(100% 80% at 75% 10%, rgba(90, 180, 235, 0.55), transparent 60%), radial-gradient(90% 90% at 15% 90%, rgba(40, 100, 190, 0.55), transparent 62%), linear-gradient(165deg, #071a33 0%, #0e355c 48%, #16628a 100%);
   --wall-mint: radial-gradient(90% 80% at 80% 10%, rgba(255, 255, 255, 0.55), transparent 60%), radial-gradient(95% 90% at 10% 95%, rgba(120, 210, 190, 0.55), transparent 62%), linear-gradient(160deg, #cfece4 0%, #9fd8cf 46%, #77bfb8 100%);
   --wall-fog: radial-gradient(90% 80% at 75% 15%, rgba(255, 255, 255, 0.85), transparent 60%), radial-gradient(95% 90% at 15% 90%, rgba(180, 195, 220, 0.65), transparent 62%), linear-gradient(160deg, #dfe5ef 0%, #c3ccdc 50%, #aab6cc 100%);
-  --wall: var(--wall-aurora);
+  --wall: var(--wall-aunger);
   --wall-scrim: linear-gradient(rgba(8, 10, 16, 0.12), rgba(8, 10, 16, 0.28));
   --wall-lock-scrim: linear-gradient(rgba(8, 10, 16, 0.18), rgba(8, 10, 16, 0.38));
 }
@@ -311,7 +312,7 @@ body.is-locked .desktop-sticker {
   border-radius: 7px;
   background: linear-gradient(135deg, #3c2b63, #6b3fa0);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 5px rgba(14, 30, 70, 0.16);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -323,7 +324,7 @@ body.is-locked .desktop-sticker {
   height: 100%;
   object-fit: cover;
 }
-.desk-file.sel .desk-thumb { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32), 0 4px 10px rgba(0, 0, 0, 0.3); }
+.desk-file.sel .desk-thumb { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32), 0 2px 5px rgba(14, 30, 70, 0.16); }
 .desk-thumb::before {
   content: "";
   position: absolute;
@@ -524,7 +525,7 @@ body.is-locked .desktop-sticker {
   font-size: 21px;
   font-weight: 900;
   color: #fff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 3px 8px rgba(14, 30, 70, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.16s ease;
 }
 .dock-item:hover .dock-icon { transform: translateY(-8px) scale(1.12); }
@@ -576,7 +577,7 @@ body.is-locked .desktop-sticker {
   transform-origin: 50% 45%;
   transition: none !important;
   will-change: transform;
-  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(0 10px 12px rgba(14, 30, 70, 0.26));
 }
 .dock-ghost .tip, .dock-ghost .dot { display: none; }
 .dock-ghost .dock-icon, .dock-ghost .dock-icon.img { transition: none; }
@@ -593,7 +594,7 @@ html[data-theme="light"] .dock-empty { color: rgba(28, 24, 34, 0.55); }
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 2px 4px rgba(14, 30, 70, 0.18));
   pointer-events: none;
 }
 /* 字母图标（无素材的平台） */
@@ -695,12 +696,18 @@ html[data-theme="light"] .dock-empty { color: rgba(28, 24, 34, 0.55); }
 /* ============================================================
    系统设置（os/settings.js）—— 通过 html[data-*] 生效，刷新保留
    ============================================================ */
+/* 澄蓝（默认款）是清晰的蓝绿渐变壁纸：不套中性黑灰蒙层（会把清透的蓝绿压成灰脏）。
+   桌面只留极轻的同色系微调；锁屏用蓝调压边（顶部托白字、底部托头像），中间不放蒙层。 */
+html[data-wall="aunger"], html:not([data-wall]) { --wall: var(--wall-aunger);
+  --wall-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 36%, rgba(8, 50, 92, 0.05) 100%);
+  --wall-lock-scrim: linear-gradient(180deg, rgba(8, 40, 108, 0.52) 0%, rgba(8, 40, 108, 0.42) 26%, rgba(8, 38, 102, 0.26) 50%, rgba(6, 34, 92, 0.18) 74%, rgba(5, 30, 84, 0.32) 100%); }
+html[data-wall="fin"] { --wall: var(--wall-fin); }
 html[data-wall="dawn"] { --wall: var(--wall-dawn); }
 html[data-wall="aurora"] { --wall: var(--wall-aurora); }
 html[data-wall="ocean"] { --wall: var(--wall-ocean); }
 html[data-wall="mint"] { --wall: var(--wall-mint); }
 html[data-wall="fog"] { --wall: var(--wall-fog); }
-html[data-wall="custom"] { --wall: var(--wall-aurora); }   /* 自定义图未读完时的兜底，读完后由 os/wallpaper.js 写内联 --wall */
+html[data-wall="custom"] { --wall: var(--wall-aunger); }   /* 自定义图未读完时的兜底，读完后由 os/wallpaper.js 写内联 --wall */
 
 /* ---------- 浅色外观：菜单栏 / 程序坞 / 启动台换浅色玻璃，窗口本就浅色 ---------- */
 html[data-theme="light"] { --wall-scrim: linear-gradient(rgba(255, 255, 255, 0.14), rgba(28, 24, 34, 0.04)); }

@@ -12,14 +12,24 @@
   --i-card: #ffffff;
   --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, system-ui, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
-  /* 主屏 / 锁屏壁纸：默认「极光」渐变；实际值由设置（apps.js）切 html[data-ios-wall] 与内联 --ios-wall 覆盖，
-     6 款渐变与蒙层规则在 ios26.css 顶部。--ios-scrim 是铺在壁纸上的可读性蒙层。 */
-  --ios-wall: radial-gradient(90% 55% at 18% 12%, rgba(80, 220, 200, 0.6), transparent 62%), radial-gradient(100% 60% at 88% 22%, rgba(140, 110, 255, 0.55), transparent 64%), radial-gradient(95% 60% at 55% 100%, rgba(60, 190, 150, 0.5), transparent 62%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
+  /* 主屏 / 锁屏壁纸：默认「澄蓝」（与主屏图标同风格的清透蓝青渐变壁纸，上浅下深）；实际值由设置（apps.js）切 html[data-ios-wall] 与内联 --ios-wall 覆盖，
+     6 款渐变 + 澄蓝图与蒙层规则在 ios26.css 顶部。--ios-scrim 是铺在壁纸上的可读性蒙层。 */
+  --ios-wall: var(--wall-ios-aunger);
   --ios-scrim: linear-gradient(180deg, rgba(8, 10, 24, 0.1) 0%, rgba(8, 10, 24, 0) 30%, rgba(8, 10, 24, 0) 70%, rgba(8, 10, 24, 0.14) 100%);
+  /* 壁纸底缘色：iOS 主屏独立 App 冷启动时底部留白带由根元素背景色兜底，随壁纸切换（各款值见 ios26.css 顶部） */
+  --ios-wall-edge: #138398;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html, body { height: 100%; }
+/* iOS 主屏独立 App（standalone）底部留白带（2026-12-18）：
+   竖屏冷启动时初始视口比屏幕矮一个状态栏高度（约 59pt，见 WebKit bug 313800 / 316008），
+   留白带在页面的布局视口之外，只能用根元素背景色填充，且无任何元素能画到那里。
+   处理：① html 兜一层壁纸底缘色，不露白；② 独立模式下根高度改用 100vh，约 1 秒内撑满整屏并触发 resize。 */
+html { background-color: var(--ios-wall-edge, #0c3a3f); }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { height: 100vh; }
+}
 body {
   font-family: var(--font);
   color: var(--i-ink);
@@ -136,9 +146,9 @@ input, textarea, [contenteditable="true"] {
   place-items: center;
   color: #fff;
   font-size: 22px;
-  box-shadow: 0 6px 16px rgba(10, 5, 40, 0.35);
+  box-shadow: 0 3px 8px rgba(14, 30, 70, 0.18);
 }
-.app img.ic { box-shadow: none; filter: drop-shadow(0 5px 10px rgba(10, 5, 40, 0.35)); width: 68px; height: 68px; margin: -4px; object-fit: contain; }
+.app img.ic { box-shadow: none; filter: drop-shadow(0 2px 5px rgba(14, 30, 70, 0.20)); width: 68px; height: 68px; margin: -4px; object-fit: contain; }
 .app .lb { font-size: 11.5px; color: #fff; text-shadow: 0 1px 6px rgba(10, 5, 40, 0.6); white-space: nowrap; }
 .ios-sticker {
   position: fixed;
@@ -153,7 +163,7 @@ input, textarea, [contenteditable="true"] {
   cursor: grab;
   -webkit-user-drag: none;
   z-index: 6000;
-  filter: drop-shadow(0 12px 18px rgba(10, 5, 40, 0.28));
+  filter: drop-shadow(0 5px 9px rgba(14, 30, 70, 0.20));
 }
 body.is-locked .ios-sticker {
   opacity: 0;
@@ -209,7 +219,7 @@ body.is-locked .ios-sticker {
   justify-content: space-evenly;
   z-index: 20;
 }
-.dockbar img { width: 66px; height: 66px; object-fit: contain; display: block; filter: drop-shadow(0 5px 10px rgba(10, 5, 40, 0.3)); }
+.dockbar img { width: 66px; height: 66px; object-fit: contain; display: block; filter: drop-shadow(0 2px 5px rgba(14, 30, 70, 0.20)); }
 
 /* ---------- App 全屏视图 ---------- */
 .scr {

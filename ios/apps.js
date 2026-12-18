@@ -458,7 +458,7 @@
   var GRID_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>';
   var SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 11.5h-1A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5h-1"/><path d="M12 15V3.5"/><path d="m8 7.5 4-4 4 4"/></svg>';
   var FX_FIXED = {
-    site:   { key: 'site',   name: '安杰主页',      icon: 'os/icons/aunger-48.png', src: '/site/' },
+    site:   { key: 'site',   name: '安杰主页',      icon: 'os/icons/aunger-48-v3.png', src: '/site/' },
     fable:  { key: 'fable',  name: 'Claude Fable',  icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-fable.html' },
     design: { key: 'design', name: 'Claude Design', icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-design.html' },
     ip:     { key: 'ip',     name: 'IP检测',        icon: '', src: '/safeip/', pinned: true }
@@ -894,7 +894,7 @@
       '<div class="fx-bar">' +
       '<button class="fx-arrow" data-fxnav="back" type="button" aria-label="后退" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
       '<div class="fx-pillwrap">' +
-      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="os/icons/aunger-48.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
+      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="os/icons/aunger-48-v3.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
       '<input class="fx-url" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索或输入网址" aria-label="地址栏：输入网址或搜索词" />' +
       '</div>' +
       '<button class="fx-arrow" data-fxnav="forward" type="button" aria-label="前进" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
@@ -8238,8 +8238,8 @@
     try { return !!JSON.parse(localStorage.getItem(FR_KEY) || '{}').on; } catch (e) { return false; }
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
-  var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-13';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
+  var ST_VER = '20261218-14';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -8247,7 +8247,7 @@
   function stRead() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem(ST_KEY) || '{}') || {}; } catch (e) { o = {}; }
-    var wall = 'aurora', known = false;
+    var wall = 'aunger', known = false;
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === o.wall) known = true;
     if (known) wall = o.wall; else if (o.wall === 'custom') wall = 'custom';
     return { wall: wall, fxBlank: !!o.fxBlank };
@@ -9088,7 +9088,7 @@
   function stFxBlank() { return !!stRead().fxBlank; }
   function stWallName(id) {
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === id) return ST_WALLS[i][1];
-    return id === 'custom' ? '相册照片' : '极光';
+    return id === 'custom' ? '相册照片' : '澄蓝';
   }
   // 把当前选择的壁纸挂到 <html>：内置款只切 data-ios-wall（渐变在 CSS 里）；自选照片额外写内联 --ios-wall
   function stPaintWall() {
@@ -9097,7 +9097,7 @@
       d.setAttribute('data-ios-wall', 'custom');
       d.style.setProperty('--ios-wall', 'url("' + stUrl + '") center / cover no-repeat');
     } else if (s.wall === 'custom') {
-      d.setAttribute('data-ios-wall', 'aurora');   // 照片还没读出来：先显示默认款，读完再挂上
+      d.setAttribute('data-ios-wall', 'aunger');   // 照片还没读出来：先显示默认款，读完再挂上
       d.style.removeProperty('--ios-wall');
     } else {
       d.setAttribute('data-ios-wall', s.wall);
@@ -9107,7 +9107,7 @@
     try {
       var m = document.querySelector('meta[name="theme-color"]');
       var th = window.XZWallTheme || {};
-      var wid = (s.wall === 'custom' && !stUrl) ? 'aurora' : s.wall;
+      var wid = (s.wall === 'custom' && !stUrl) ? 'aunger' : s.wall;
       if (m && th[wid]) m.setAttribute('content', th[wid]);
     } catch (e) {}
   }
@@ -9188,11 +9188,11 @@
     stIdb('readonly', function (o) { return o.get('custom'); }).then(function (b) {
       stBooted = true;
       if (b && b.size) { stSetBlob(b); stUI(); return; }
-      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aurora'; stWrite(c); }
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aunger'; stWrite(c); }
       stPaintWall(); stUI();
     }).catch(function () {
       stBooted = true;
-      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aurora'; stWrite(c); }
+      var c = stRead(); if (c.wall === 'custom') { c.wall = 'aunger'; stWrite(c); }
       stPaintWall(); stUI();
     });
   }
@@ -9420,7 +9420,7 @@
       if (e.target.closest('[data-secus="rm"]')) {
         stRemove().then(function () {
           var s = stRead();
-          if (s.wall === 'custom') { s.wall = 'aurora'; stWrite(s); }
+          if (s.wall === 'custom') { s.wall = 'aunger'; stWrite(s); }
           stPaintWall(); stUI(); toast('已移除自选照片');
         });
         return;
@@ -9484,7 +9484,7 @@
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
-        stWrite({ wall: 'aurora', fxBlank: false });
+        stWrite({ wall: 'aunger', fxBlank: false });
         frSet(false);   // 恢复默认：清爽标记同步清掉，避免开关显示与实际不符
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});

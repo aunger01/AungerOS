@@ -61,10 +61,10 @@
     curBlob = null; curUrl = '';
     document.documentElement.style.removeProperty('--wall');
     if (isCustom()) {
-      document.documentElement.setAttribute('data-wall', 'aurora');
+      document.documentElement.setAttribute('data-wall', 'aunger');
       try {
         var s = JSON.parse(localStorage.getItem('xz.settings.v1') || '{}') || {};
-        if (s.wall === 'custom') { s.wall = 'aurora'; localStorage.setItem('xz.settings.v1', JSON.stringify(s)); }
+        if (s.wall === 'custom') { s.wall = 'aunger'; localStorage.setItem('xz.settings.v1', JSON.stringify(s)); }
       } catch (e) {}
     }
     document.dispatchEvent(new CustomEvent('xz-wall', { detail: { url: '', size: 0 } }));
