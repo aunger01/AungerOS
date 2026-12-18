@@ -555,6 +555,31 @@ body.is-locked .desktop-sticker {
 }
 .dock-item.running .dot { opacity: 1; }
 .dock-sep { width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.25); margin: 4px 2px; }
+/* 右侧「最近打开」补位图标（2026-12-18）：略降透明度与左侧固定图标区分，tip 标注「最近打开」 */
+.dock-item.dock-recent { opacity: 0.82; }
+.dock-item.dock-recent:hover { opacity: 1; }
+.dock-item.dock-recent .dot { display: none; }
+/* 拖拽换位时禁用 hover 弹跳，避免实时重排时抖动（不能设 pointer-events:none，否则落点命中失效） */
+.dock.dock-dragging .dock-item:hover .dock-icon { transform: none; }
+.dock.dock-dragging .dock-item .tip { opacity: 0; }   /* 拖动时别提浮提示，免得挡视线 */
+.dock.dock-dragging { cursor: grabbing; }
+.dock.dock-dragging .dock-item { -webkit-user-select: none; user-select: none; }
+/* 拖拽（2026-12-18 改 iOS 手感）：原位占位变淡；浮起的残影跟手（位置由 JS transform 驱动） */
+.dock-item.dock-src { opacity: 0.26; }
+.dock-item.dock-src .dock-icon { transform: none; }
+.dock-ghost {
+  position: fixed;
+  z-index: 1200;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  transform-origin: 50% 45%;
+  transition: none !important;
+  will-change: transform;
+  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.42));
+}
+.dock-ghost .tip, .dock-ghost .dot { display: none; }
+.dock-ghost .dock-icon, .dock-ghost .dock-icon.img { transition: none; }
 .dock-empty { padding: 20px 16px; font-size: 12px; color: rgba(255, 255, 255, 0.62); white-space: nowrap; }
 html[data-theme="light"] .dock-empty { color: rgba(28, 24, 34, 0.55); }
 

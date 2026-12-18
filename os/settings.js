@@ -18,7 +18,10 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'aurora', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null };
+  var DEFAULTS = { wall: 'aurora', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null, fresh: false };
+  // 一键清爽：一次性拨开关，不锁定。开启隐藏这四枚 Dock 图标并关闭默认站点；关闭则一律显示回来。
+  // 桌面端无独立「教程视频」图标（教程视频收在访达的位置区），故只有四枚 + Safari。
+  var FRESH_TARGETS = ['doc', 'team', 'qrsph', 'qrwx'];
   var GROUPS = [
     { id: 'sys', name: '系统应用' },
     { id: 'mini', name: '小工具' },
@@ -39,8 +42,14 @@
     if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退 aurora
     var dock = null;
     if (Array.isArray(s.dock)) {
-      dock = [];
-      dk.items.forEach(function (it) { if (it.id === 'launchpad' || s.dock.indexOf(it.id) > -1) dock.push(it.id); });
+      // 2026-12-18：保留存储顺序（Dock 支持拖拽换位），只做合法校验、去重、启动台固定首位；不再按 items 固定顺序重排
+      var seen = {}, out = [];
+      s.dock.forEach(function (id) {
+        if (seen[id]) return;
+        if (id === 'launchpad' || dk.items.some(function (it) { return it.id === id; })) { out.push(id); seen[id] = 1; }
+      });
+      dock = out.filter(function (id) { return id !== 'launchpad'; });
+      dock.unshift('launchpad');
     }
     return {
       wall: wall,
@@ -48,7 +57,8 @@
       seconds: !!s.seconds,
       dockAuto: !!s.dockAuto,
       fxBlank: !!s.fxBlank,
-      dock: dock
+      dock: dock,
+      fresh: !!s.fresh
     };
   }
 
@@ -198,6 +208,11 @@
               '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
               '<div class="s-about-row"><span>资源版本</span><b>20261215-36</b></div>' +
             '</div>' +
+            '<div class="s-sub s-sub-quick">快捷操作</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>一键清爽模式</b><small>开启后隐藏程序坞里的访达、通讯录、视频号、公众号，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。关闭清爽则把这些项一并打开。</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
+            '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
             '<div class="s-gh">' +
@@ -325,6 +340,22 @@
       if (tg) {
         var k = tg.getAttribute('data-k');
         var s = read();
+        // 一键清爽：一次性把四枚 Dock 图标与 Safari 默认站点拨到目标态，不锁定，用户仍可单独调整
+        if (k === 'fresh') {
+          var dko = DK();
+          var on = !s.fresh;
+          var list = (s.dock || dko.default).slice();
+          if (on) {
+            list = list.filter(function (id) { return FRESH_TARGETS.indexOf(id) < 0; });
+          } else {
+            // 关闭清爽：把隐藏的四枚补回末尾（一律打开），保留用户既有拖拽顺序，不再按固定顺序重排
+            FRESH_TARGETS.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });
+          }
+          save({ dock: list, fxBlank: on, fresh: on });
+          sync(el);
+          toast(el, on ? '已开启清爽模式' : '已关闭清爽模式');
+          return;
+        }
         var patch = {};
         patch[k] = !s[k];
         save(patch);
@@ -345,15 +376,13 @@
           if (list.length >= dko.max) { toast(el, '程序坞最多放 ' + dko.max + ' 个图标'); return; }
           list.push(did);
         }
-        // 按 dock.js 的固定顺序整理后再存，保证程序坞里顺序稳定
-        var ordered = [];
-        dko.items.forEach(function (it) { if (list.indexOf(it.id) > -1) ordered.push(it.id); });
-        save({ dock: ordered });
+        // 保留用户拖拽后的顺序；新加的图标追加到末尾，移除的直接删，不再按固定顺序重排
+        save({ dock: list });
         sync(el);
         return;
       }
       if (e.target.closest('.s-reset')) {
-        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null });
+        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, fresh: DEFAULTS.fresh });
         if (window.XZWidgets) window.XZWidgets.resetAll();
         sync(el);
         toast(el, '已恢复默认设置');

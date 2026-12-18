@@ -121,6 +121,26 @@
 .lp-app:hover .lp-ic,
 .lp-app:focus-visible .lp-ic { transform: scale(1.08); }
 .lp-app:focus-visible .lp-ic { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
+/* 启动台拖拽换位时禁用 hover 放大，避免实时重排时抖动（2026-12-18） */
+.launchpad.lp-dragging .lp-app:hover .lp-ic { transform: none; }
+/* 拖拽（2026-12-18 改 iOS 手感）：浮起的残影跟手、原位占位变淡，其余图标由 JS FLIP 滑动让位 */
+.lp-app { -webkit-user-select: none; user-select: none; }
+.launchpad.lp-dragging .lp-app { cursor: grabbing; }
+.lp-app.lp-src { opacity: 0.26; }
+.lp-app.lp-src .lp-ic { transform: none; filter: none; }
+.lp-ghost {
+  position: fixed;
+  z-index: 2100;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  transform-origin: 50% 45%;
+  transition: none !important;
+  will-change: transform;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.42));
+}
+.lp-ghost .lp-ic { transition: none; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35)); }
+.lp-ghost .lp-name { opacity: 0.96; }
 .lp-name {
   max-width: 100%;
   font-size: 13px;

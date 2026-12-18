@@ -7148,8 +7148,16 @@
      自选照片走 IndexedDB['xz-wall-ios']，只存本机；壁纸通过 html[data-ios-wall] 与内联 --ios-wall 生效，
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
+  // 一键清爽标记：独立 key，只记开关状态；具体隐藏项落在 xz.settings.ios.v1.apps，默认站点落在 fxBlank。
+  var FR_KEY = 'xz.fresh.ios.v1';
+  // 清爽要隐藏的五枚：教程视频 / 通讯录 / 公众号 / 视频号 / 文档(访达)
+  var FR_TARGETS = ['videos', 'team', 'wechat', 'shipinhao', 'doc'];
+  function frOn() {
+    try { return !!JSON.parse(localStorage.getItem(FR_KEY) || '{}').on; } catch (e) { return false; }
+  }
+  function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-6';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-07';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -7197,39 +7205,111 @@
   var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
   var APP_BY = {};
   APP_MANIFEST.forEach(function (a) { APP_BY[a.k] = a; });
-  var APPS_HOME_N = 20;   // 全序前 20 位在主屏、后 4 位在 Dock；跨区拖拽 = 交换位置，两边数量恒定不溢出
-
-  /* 存档 xz.settings.ios.v1.apps：
-     新格式 {v:2, order:[24 个 key 的全序], hidden:[隐藏 key]}；
-     兼容老格式（数组 = 可见 key 列表，按默认顺序）与 null/损坏（全显 + 默认序）。 */
-  function appsDefaultState() { return { order: APP_KEYS.slice(), hidden: [] }; }
+  /* 存档 xz.settings.ios.v1.apps（v3，2026-12-18 改 iOS 原生手感）：
+     {v:3, home:[主屏可见 key 有序], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}}
+     三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi）；settings 固定 dock[0]、永不隐藏。
+     隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调。
+     归属由 manifest 的 g 字段决定，与总数无关；老格式 v2 与更早数组格式在 appsReadState 里自动迁移并落盘。 */
+  var APPS_DOCK_N = 4;
+  function appsValidKey(k) { return APP_KEYS.indexOf(k) > -1; }
+  function appsDefaultState() {
+    var home = [], dock = [];
+    APP_MANIFEST.forEach(function (a) { if (a.g === 'dock') dock.push(a.k); else home.push(a.k); });
+    while (dock.length < APPS_DOCK_N) dock.push(null);
+    if (dock.length > APPS_DOCK_N) home = home.concat(dock.splice(APPS_DOCK_N));
+    return { v: 3, home: home, dock: dock.slice(0, APPS_DOCK_N), hidden: [], origin: {} };
+  }
+  // 归一化：保证每 key 恰好落一段、settings 固定 dock[0]、dock 恒 4 槽；信任传入三段，只做合法校验与补漏
+  function appsSanitize(home, dock, hidden, origin) {
+    var used = {}, outHome = [], outDock = [null, null, null, null], outHidden = [], outOrigin = {};
+    outDock[0] = 'settings'; used['settings'] = 1;
+    if (dock) for (var i = 1; i < APPS_DOCK_N; i++) {
+      var dk = dock[i];
+      if (dk && appsValidKey(dk) && dk !== 'settings' && !used[dk]) { outDock[i] = dk; used[dk] = 1; }
+    }
+    if (hidden) hidden.forEach(function (k) {
+      if (appsValidKey(k) && k !== 'settings' && !used[k]) { outHidden.push(k); used[k] = 1; }
+    });
+    if (home) home.forEach(function (k) {
+      if (appsValidKey(k) && k !== 'settings' && !used[k]) { outHome.push(k); used[k] = 1; }
+    });
+    APP_KEYS.forEach(function (k) { if (!used[k] && k !== 'settings') { outHome.push(k); used[k] = 1; } });
+    if (origin) outHidden.forEach(function (k) {
+      var o = origin[k];
+      if (o && (o.zone === 'home' || o.zone === 'dock')) outOrigin[k] = { zone: o.zone, slot: o.slot | 0 };
+    });
+    return { v: 3, home: outHome, dock: outDock, hidden: outHidden, origin: outOrigin };
+  }
   function appsReadState() {
     var raw;
     try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
-    if (Array.isArray(raw)) {
-      return {
-        order: APP_KEYS.slice(),
-        hidden: APP_KEYS.filter(function (k) { return k !== 'settings' && raw.indexOf(k) < 0; })
-      };
+    if (raw && raw.v === 3 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
+      return appsSanitize(raw.home, raw.dock, raw.hidden, raw.origin);
     }
-    if (raw && Array.isArray(raw.order)) {
-      var order = raw.order.filter(function (k) { return APP_KEYS.indexOf(k) > -1; });   // order 必须含全部 24 个 key（含 settings），只是 hidden 里永不出现 settings
-      order = order.filter(function (k, i) { return order.indexOf(k) === i; });
-      // 老存档缺新上架图标（如消消乐）时，按默认清单位置插回，而不是甩到末尾挤进 Dock
+    // v2 / 老数组格式 → 迁移到 v3
+    var order = null, hidden = [];
+    if (raw && Array.isArray(raw.order)) { order = raw.order; hidden = Array.isArray(raw.hidden) ? raw.hidden : []; }
+    else if (Array.isArray(raw)) {
+      order = APP_KEYS.slice();
+      hidden = APP_KEYS.filter(function (k) { return k !== 'settings' && raw.indexOf(k) < 0; });
+    }
+    if (order) {
+      // 去重 + 校验；老存档缺新上架图标（消消乐/国际象棋）时按默认清单位置插回，而非甩到末尾
+      order = order.filter(function (k, i) { return appsValidKey(k) && order.indexOf(k) === i; });
       APP_KEYS.forEach(function (k, di) { if (order.indexOf(k) < 0) order.splice(Math.min(di, order.length), 0, k); });
-      var hidden = Array.isArray(raw.hidden) ? raw.hidden.filter(function (k) { return k !== 'settings' && APP_KEYS.indexOf(k) > -1; }) : [];
-      return { order: order, hidden: hidden };
+      hidden = hidden.filter(function (k) { return appsValidKey(k) && k !== 'settings'; });
+      // 归属按 manifest 的 g 字段判定，不依赖固定下标（21/22 枚、dock 位置变化都兼容）
+      // dock[0] 固定留空给 settings（由 appsSanitize 填），故 dock 项从槽位 1 起放
+      var home = [], dock = [], origin = {}, i, k, dockSlot = 1;
+      for (i = 0; i < order.length; i++) {
+        k = order[i];
+        if (k === 'settings') continue;
+        var isDock = APP_BY[k] && APP_BY[k].g === 'dock';
+        if (isDock) {
+          if (hidden.indexOf(k) > -1) origin[k] = { zone: 'dock', slot: dockSlot }; else dock[dockSlot] = k;
+          dockSlot++;
+        } else {
+          if (hidden.indexOf(k) > -1) origin[k] = { zone: 'home', slot: home.length }; else home.push(k);
+        }
+      }
+      var st = appsSanitize(home, dock, hidden, origin);
+      appsWriteState(st);   // 迁移结果落盘，之后只读 v3
+      return st;
     }
     return appsDefaultState();
   }
   function appsWriteState(st) {
     try {
       localStorage.setItem(APPS_KEY, JSON.stringify({
-        v: 2,
-        order: st.order.slice(),
-        hidden: st.hidden.filter(function (k) { return k !== 'settings'; })
+        v: 3, home: st.home.slice(), dock: st.dock.slice(),
+        hidden: st.hidden.slice(), origin: st.origin || {}
       }));
     } catch (e) {}
+  }
+  // 隐藏：从所在段移除、记 origin；Dock 项隐藏则留空槽
+  function appsHide(st, k) {
+    if (k === 'settings' || st.hidden.indexOf(k) > -1) return false;
+    var o = null;
+    var di = st.dock.indexOf(k);
+    if (di > -1) { o = { zone: 'dock', slot: di }; st.dock[di] = null; }
+    else { var hi = st.home.indexOf(k); if (hi > -1) { o = { zone: 'home', slot: hi }; st.home.splice(hi, 1); } }
+    if (!o) return false;
+    st.hidden.push(k); st.origin[k] = o;
+    return true;
+  }
+  // 恢复：优先回 origin（原槽空则归位、否则找 Dock 空槽），都不行则回主屏
+  function appsShow(st, k) {
+    var hi = st.hidden.indexOf(k);
+    if (hi < 0) return false;
+    st.hidden.splice(hi, 1);
+    var o = st.origin[k]; delete st.origin[k];
+    if (o && o.zone === 'dock') {
+      if (o.slot < st.dock.length && st.dock[o.slot] == null) { st.dock[o.slot] = k; return true; }
+      var empty = st.dock.indexOf(null);
+      if (empty > -1) { st.dock[empty] = k; return true; }
+    }
+    st.home.push(k);
+    return true;
   }
   function appsResetState() { try { localStorage.removeItem(APPS_KEY); } catch (e) {} }
 
@@ -7265,8 +7345,8 @@
     b.appendChild(im);
     return b;
   }
-  // 按全序重建主屏与 Dock（前 18 主屏 / 后 4 Dock，hidden 不渲染），并同步设置页两组开关格与关于页计数。
-  // 点击仍走 document 级委托（按 data-* 属性），重建节点不影响分发。
+  // 按 home/dock 两段重建（v3）：隐藏项彻底不渲染 —— 主屏自然挤位、Dock 留空槽 apps-slot。
+  // 并同步设置页两组开关格与关于页计数。点击仍走 document 级委托（按 data-* 属性），重建节点不影响分发。
   function appsApply(st) {
     st = st || appsReadState();
     var grid = document.querySelector('.home .grid'), dock = document.querySelector('.dockbar');
@@ -7274,33 +7354,46 @@
     if (!grid.__rebuild) { appsCaptureSources(); grid.__rebuild = true; }
     grid.textContent = '';
     dock.textContent = '';
-    st.order.forEach(function (k, i) {
-      if (st.hidden.indexOf(k) > -1) return;
-      var a = APP_BY[k];
-      if (!a) return;
-      var node = i < APPS_HOME_N ? appsHomeNode(a) : appsDockNode(a);
+    // 主屏：home 数组顺序渲染，隐藏项不在其中 → 自动挤位
+    st.home.forEach(function (k) {
+      var a = APP_BY[k]; if (!a) return;
+      var node = appsHomeNode(a);
       if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
-      (i < APPS_HOME_N ? grid : dock).appendChild(node);
+      grid.appendChild(node);
     });
-    // 设置页两组开关格同步归组与顺序（跨区拖拽后「设置」会归到主屏组、被换下来的归到 Dock 组）
+    // Dock：4 槽，有 key 渲染图标、null 渲染空槽（虚线占位、可拖入）
+    st.dock.forEach(function (k) {
+      if (k == null) {
+        var slot = document.createElement('div');
+        slot.className = 'apps-slot'; slot.setAttribute('data-appsslot', '1');
+        dock.appendChild(slot);
+        return;
+      }
+      var a = APP_BY[k]; if (!a) return;
+      var node = appsDockNode(a);
+      if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
+      dock.appendChild(node);
+    });
+    // 设置页两组开关格同步归组：home→主屏组，dock→Dock 组；hidden 项留在原位不动（便于单独恢复）
     var gHome = document.querySelector('#scr-settings .se-apps-grid[data-appsgrp="home"]');
     var gDock = document.querySelector('#scr-settings .se-apps-grid[data-appsgrp="dock"]');
     if (gHome && gDock) {
-      st.order.forEach(function (k, i) {
+      st.dock.forEach(function (k) {
+        if (k == null) return;
         var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
-        if (b) (i < APPS_HOME_N ? gHome : gDock).appendChild(b);
+        if (b) gDock.appendChild(b);
+      });
+      st.home.forEach(function (k) {
+        var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
+        if (b) gHome.appendChild(b);
       });
     }
-    // 关于页「主屏图标」计数 = 主屏可见数（随隐藏与跨区拖拽变化）
+    // 关于页「主屏图标」计数 = 主屏可见数
     var iconsEl = document.querySelector('#scr-settings .se-about-icons');
-    if (iconsEl) {
-      var n = 0;
-      for (var i = 0; i < APPS_HOME_N && i < st.order.length; i++) if (st.hidden.indexOf(st.order[i]) < 0) n++;
-      iconsEl.textContent = n + ' 枚';
-    }
+    if (iconsEl) iconsEl.textContent = st.home.length + ' 枚';
   }
-  /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按进入编辑抖动，拖动换位；
-     同区（主屏内 / Dock 内）实时插入重排，跨区（主屏↔Dock）松手交换位置（数量保持 20+4）。
+  /* ---------- 主屏/Dock 图标拖动排序（2026-12-17，v3 2026-12-18 改 iOS 手感）：长按进入编辑抖动；
+     同区实时插入重排；跨区（主屏↔Dock）为移入/移出（Dock 空槽可填、图标可拿下），不对调。
      松手即写存档；点空白处退出编辑态。 ---------- */
   var appsEditing = false, appsDrag = null, appsPress = null, appsSuppressClick = false;
 
@@ -7311,9 +7404,18 @@
   function appsIconEl(t) {
     return t && t.closest ? t.closest('.home .app, .dockbar > button') : null;
   }
-  // 手指命中判定：按图标矩形包含判断（排除正在拖的源图标），比 elementFromPoint 更稳
+  // 主屏空白判定：落在 .home 内、但不在任何图标/Dock/可交互控件上（图标间隙、下方空区）
+  function appsHomeBlank(t) {
+    if (!t || !t.closest) return false;
+    var home = document.querySelector('.home');
+    if (!home || !home.contains(t)) return false;
+    if (t.closest('.app, button, a, input, select, textarea, [data-act], [data-qr], [data-fxapp], [data-setg], [data-seapp], [data-fr], [data-sewall], [data-appsall], .dockbar')) return false;
+    return true;
+  }
+  // 手指命中判定：按图标矩形包含判断（排除正在拖的源图标），比 elementFromPoint 更稳。
+  // 含 Dock 空槽（apps-slot）作为可落入目标；隐藏项已不渲染，自然不会被命中。
   function appsIconAt(x, y) {
-    var els = [].slice.call(document.querySelectorAll('.home .app, .dockbar > button'));
+    var els = [].slice.call(document.querySelectorAll('.home .app, .dockbar > button, .dockbar .apps-slot'));
     for (var i = 0; i < els.length; i++) {
       if (els[i].classList.contains('apps-src')) continue;
       var r = els[i].getBoundingClientRect();
@@ -7321,6 +7423,16 @@
     }
     return null;
   }
+  // 落点是否在主屏空白区（Dock 顶部以上、且不在任何图标/空槽上）——用于「Dock 图标拖到主屏空白→移出排最后」
+  function appsHomeBlankAt(x, y) {
+    var home = document.querySelector('.home'), dock = document.querySelector('.dockbar');
+    if (!home) return false;
+    var hr = home.getBoundingClientRect();
+    var dockTop = dock ? dock.getBoundingClientRect().top : Infinity;
+    return x >= hr.left && x <= hr.right && y >= hr.top && y < dockTop;
+  }
+  // 落点归属：'home' / 'dock'，空槽也是 'dock'
+  function appsZoneOf(el) { return el && el.classList.contains('app') ? 'home' : 'dock'; }
   function appsEditTip() {
     var e = document.getElementById('appsEditTip');
     if (!e) {
@@ -7347,6 +7459,20 @@
   function appsClearDrop() {
     [].slice.call(document.querySelectorAll('.apps-drop')).forEach(function (x) { x.classList.remove('apps-drop'); });
   }
+  // 拖拽期提示（主屏编辑态下设置页不可见，不能复用 initSettings 内的局部 toast）
+  var appsDragToastEl = null, appsDragToastTm = 0;
+  function appsDragToast(msg) {
+    if (!appsDragToastEl) {
+      appsDragToastEl = document.createElement('div');
+      appsDragToastEl.className = 'apps-edit-tip';
+      document.body.appendChild(appsDragToastEl);
+    }
+    appsDragToastEl.style.top = 'calc(54px + env(safe-area-inset-top))';  // 错开编辑提示条，避免两条叠一起
+    appsDragToastEl.textContent = msg;
+    appsDragToastEl.classList.add('show');
+    clearTimeout(appsDragToastTm);
+    appsDragToastTm = setTimeout(function () { appsDragToastEl.classList.remove('show'); }, 1900);
+  }
   function appsStartDrag(el, x, y) {
     if (appsDrag) return;
     var k = appsKeyOf(el);
@@ -7364,24 +7490,40 @@
     appsDrag = { k: k, ghost: ghost, ox: x - r.left, oy: y - r.top, st: appsReadState(), changed: false, dropOver: null };
     el.classList.add('apps-src');
   }
+  // 拖动源所在段：'home' / 'dock'
+  function appsSrcZone(st, k) { return st.dock.indexOf(k) > -1 ? 'dock' : 'home'; }
   function appsDragMove(x, y) {
     var d = appsDrag;
     if (!d) return;
-    d.ghost.style.transform = 'translate(' + (x - d.ox - parseFloat(d.ghost.style.left)) + 'px,' + (y - d.oy - parseFloat(d.ghost.style.top)) + 'px) scale(1.12)';
+    d.ghost.style.transform = 'translate(' + (x - d.ox - parseFloat(d.ghost.style.left)) + 'px,' + (y - d.oy - parseFloat(d.ghost.style.top)) + 'px)';
     var over = appsIconAt(x, y);
-    var k2 = over && appsKeyOf(over);
-    if (!k2 || k2 === d.k) { appsClearDrop(); d.dropOver = null; return; }
-    var di = d.st.order.indexOf(d.k), ti = d.st.order.indexOf(k2);
-    if (di < 0 || ti < 0) return;
-    if ((di < APPS_HOME_N) === (ti < APPS_HOME_N)) {
-      // 同区：实时插入重排（把拖动的 key 挪到目标位置）
+    if (!over || over.classList.contains('apps-ghost')) { appsClearDrop(); d.dropOver = null; return; }
+    var zone = appsZoneOf(over);
+    var srcZone = appsSrcZone(d.st, d.k);
+    if (zone === srcZone) {
+      // 同段：实时挤位重排。目标可能是图标或空槽。
       appsClearDrop(); d.dropOver = null;
-      d.st.order.splice(di, 1);
-      d.st.order.splice(ti, 0, d.k);
-      d.changed = true;
-      appsApply(d.st);
+      if (zone === 'home') {
+        var hi = d.st.home.indexOf(d.k), ht = d.st.home.indexOf(over && appsKeyOf(over));
+        if (hi > -1 && ht > -1 && hi !== ht) {
+          d.st.home.splice(hi, 1); d.st.home.splice(ht, 0, d.k);
+          d.changed = true; appsApply(d.st);
+        }
+      } else {
+        // Dock 内：只在两个非空槽之间换位（空槽留给跨段移入）
+        var k2 = appsKeyOf(over);
+        var di = d.st.dock.indexOf(d.k), ti = k2 ? d.st.dock.indexOf(k2) : -1;
+        if (di > -1 && ti > -1 && di !== ti) {
+          d.st.dock[di] = k2; d.st.dock[ti] = d.k;
+          d.changed = true; appsApply(d.st);
+        }
+      }
     } else {
-      // 跨区：不高亮实时换，只标记目标格，松手时交换位置
+      // 跨段：只高亮目标，松手时执行移入/移出，避免中间态抖动
+      if (zone === 'dock') {
+        var kslot = appsKeyOf(over);
+        if (kslot && d.st.dock.indexOf(kslot) > -1) { appsClearDrop(); d.dropOver = null; return; } // 满槽不可落入
+      }
       if (d.dropOver !== over) { appsClearDrop(); over.classList.add('apps-drop'); d.dropOver = over; }
     }
   }
@@ -7393,12 +7535,46 @@
     if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
     if (x != null && y != null) {
       var over = appsIconAt(x, y);
-      var k2 = over && appsKeyOf(over);
-      if (k2 && k2 !== d.k) {
-        var di = d.st.order.indexOf(d.k), ti = d.st.order.indexOf(k2);
-        if (di > -1 && ti > -1 && ((di < APPS_HOME_N) !== (ti < APPS_HOME_N))) {
-          var tmp = d.st.order[di]; d.st.order[di] = d.st.order[ti]; d.st.order[ti] = tmp;
-          d.changed = true;
+      if (over) {
+        var zone = appsZoneOf(over);
+        var srcZone = appsSrcZone(d.st, d.k);
+        if (zone !== srcZone) {
+          if (srcZone === 'home' && zone === 'dock') {
+            // 主屏 → Dock：仅空槽可移入（满槽需先移出一个）
+            var kslot = appsKeyOf(over);
+            if (!kslot || d.st.dock.indexOf(kslot) < 0) {
+              var empty = [].slice.call(document.querySelectorAll('.dockbar > *')).indexOf(over);
+              var hi = d.st.home.indexOf(d.k);
+              if (hi > -1 && empty > -1) {
+                d.st.home.splice(hi, 1);
+                d.st.dock[empty] = d.k;
+                d.changed = true;
+              }
+            } else {
+              appsDragToast('Dock 已满，请先移出一个图标');
+            }
+          } else if (srcZone === 'dock' && zone === 'home') {
+            // Dock → 主屏：移出到目标位置（挤位），Dock 留空槽
+            var di = d.st.dock.indexOf(d.k);
+            var ht = d.st.home.indexOf(appsKeyOf(over));
+            if (di > -1) {
+              d.st.dock[di] = null;
+              if (ht > -1) d.st.home.splice(ht, 0, d.k); else d.st.home.push(d.k);
+              d.changed = true;
+            }
+          }
+        }
+        // 同段位移已在 appsDragMove 实时完成并记入 d.changed
+      } else {
+        // 落在空白处：Dock 图标拖到主屏空白 → 移出、自动排到主屏末尾（Dock 留空槽）
+        var srcZone = appsSrcZone(d.st, d.k);
+        if (srcZone === 'dock' && appsHomeBlankAt(x, y)) {
+          var di = d.st.dock.indexOf(d.k);
+          if (di > -1) {
+            d.st.dock[di] = null;
+            d.st.home.push(d.k);
+            d.changed = true;
+          }
         }
       }
     }
@@ -7409,7 +7585,23 @@
     document.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       var el = appsIconEl(e.target);
-      if (!el) return;
+      if (!el) {
+        // 主屏空白处长按 → 进入编辑态（整理图标），但不起拖；滚动/其它控件不拦截
+        if (appsEditing) return;
+        if (appsPress) { clearTimeout(appsPress.timer); appsPress = null; }
+        if (appsHomeBlank(e.target)) {
+          appsPress = {
+            blank: true, x: e.clientX, y: e.clientY,
+            timer: setTimeout(function () {
+              var p = appsPress; appsPress = null;
+              if (!p) return;
+              appsEnterEdit();
+              appsSuppressClick = true;   // 抬手后的 click 不触发空白退出
+            }, 450)
+          };
+        }
+        return;
+      }
       if (appsEditing) { e.preventDefault(); appsStartDrag(el, e.clientX, e.clientY); return; }
       if (appsPress) { clearTimeout(appsPress.timer); appsPress = null; }
       appsPress = {
@@ -7444,10 +7636,15 @@
     document.addEventListener('dragstart', function (e) {
       if (appsEditing || appsIconEl(e.target)) e.preventDefault();
     });
-    // 编辑态：点图标不打开 App、点空白退出编辑；长按/拖拽抬手后的那次 click 也拦掉
+    // 编辑态：点图标不打开 App、点空白退出编辑；长按/拖拽抬手后的那次 click 也拦掉。
+    // 放行：点 Dock 的「设置」图标 / 设置页内部控件 —— 先退出编辑态再让事件正常分发，
+    // 否则拖完图标停在编辑态时，设置页里的「恢复默认设置」等按钮会被无差别吞掉。
     document.addEventListener('click', function (e) {
       if (appsSuppressClick) { appsSuppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
       if (!appsEditing) return;
+      var setIcon = e.target.closest && e.target.closest('.dockbar [data-act="settings"]');
+      var inSettings = e.target.closest && e.target.closest('#scr-settings');
+      if (setIcon || inSettings) { appsExitEdit(); return; }
       e.preventDefault(); e.stopPropagation();
       if (!appsIconEl(e.target)) appsExitEdit();
     }, true);
@@ -7575,6 +7772,13 @@
     return '<div class="scr se" id="scr-settings">' + nav('主屏', '设置') +
       '<div class="scr-body se-body">' +
         // 顶部导航栏已有居中标题「设置」，正文不再重复大标题（圣上 2026-12-17 反馈）
+        '<p class="se-sec">一键清爽</p>' +
+        '<section class="se-card se-fresh">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>一键清爽模式</b><small>开启后隐藏教程视频、通讯录、公众号、视频号、文档五枚图标，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意图标。关闭清爽则把这些项一并打开。</small></div>' +
+            '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="一键清爽模式" data-fr></button>' +
+          '</div>' +
+        '</section>' +
         '<p class="se-sec">壁纸</p>' +
         '<section class="se-card">' +
           '<div class="se-prevs" aria-hidden="true">' +
@@ -7694,6 +7898,13 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    // 清爽开关独立状态
+    var frBtn = el.querySelector('[data-fr]');
+    if (frBtn) {
+      var fr = frOn();
+      frBtn.classList.toggle('on', fr);
+      frBtn.setAttribute('aria-checked', fr ? 'true' : 'false');
+    }
     var wxCfg = wxRead();
     [].slice.call(el.querySelectorAll('[data-sewx]')).forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-sewx') === wxCfg.city.id);
@@ -7754,6 +7965,22 @@
     }
     el.addEventListener('click', function (e) {
       var b;
+      // 一键清爽：一次性把五枚图标与 Safari 默认站点拨到目标态，不锁定，用户仍可单独调整
+      if (e.target.closest('[data-fr]')) {
+        var on = !frOn();
+        var ast = appsReadState();
+        FR_TARGETS.forEach(function (k) { if (on) appsHide(ast, k); else appsShow(ast, k); });
+        appsWriteState(ast);
+        appsApply();
+        var cs = stRead();
+        if (!!cs.fxBlank !== on) fxResetPending = true;   // 默认站点档位变了，下次打开 Safari 按新设置重建
+        cs.fxBlank = on;
+        stWrite(cs);
+        frSet(on);
+        stUI();
+        toast(on ? '已开启清爽模式' : '已关闭清爽模式');
+        return;
+      }
       if ((b = e.target.closest('[data-sewall]'))) { sel(b.getAttribute('data-sewall')); return; }
       if (e.target.closest('[data-secus="chg"]')) { pick(); return; }
       if (e.target.closest('[data-secus="rm"]')) {
@@ -7809,9 +8036,8 @@
       if ((b = e.target.closest('[data-seapp]'))) {
         var ak = b.getAttribute('data-seapp');
         if (ak === 'settings') { toast('「设置」固定显示，不能隐藏'); return; }
-        var ast = appsReadState(), ah = ast.hidden.indexOf(ak);
-        var turningOn = ah > -1;
-        if (turningOn) ast.hidden.splice(ah, 1); else ast.hidden.push(ak);
+        var ast = appsReadState(), turningOn = ast.hidden.indexOf(ak) > -1;
+        if (turningOn) appsShow(ast, ak); else appsHide(ast, ak);
         appsWriteState(ast); appsApply(); stUI();
         var nm = '';
         APP_MANIFEST.forEach(function (a) { if (a.k === ak) nm = a.n; });
@@ -7819,11 +8045,13 @@
         return;
       }
       if (e.target.closest('[data-appsall]')) {
-        var ast2 = appsReadState(); ast2.hidden = []; appsWriteState(ast2); appsApply(); stUI(); toast('已显示全部图标'); return;
+        var ast2 = appsReadState(); ast2.hidden.slice().forEach(function (k) { appsShow(ast2, k); });
+        appsWriteState(ast2); appsApply(); stUI(); toast('已显示全部图标'); return;
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
         stWrite({ wall: 'aurora', fxBlank: false });
+        frSet(false);   // 恢复默认：清爽标记同步清掉，避免开关显示与实际不符
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
         appsResetState();   // 主屏/Dock 图标恢复默认顺序并全部显示

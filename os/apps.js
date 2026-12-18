@@ -1372,6 +1372,8 @@
     open: function (id, pos) {
       var app = APPS[id];
       if (!app) return;
+      // 记一笔「最近打开」（Dock 右侧最近区用）；dock.js 的 recordRecent 内部已去重，重复调用无害
+      if (window.XZDock && typeof window.XZDock.recordRecent === 'function') window.XZDock.recordRecent(id);
       // 系统设置「Safari ▸ 关闭默认站点」：开启后（html[data-fx-blank="1"]）打开 Safari 只给空白新标签页，
       // 与点「新窗口」同款（freshBrowserHtml），仍用键 fx 保持单窗口语义
       if (id === 'fx' && !pos && document.documentElement.getAttribute('data-fx-blank') === '1') {

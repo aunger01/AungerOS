@@ -2438,6 +2438,17 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
 
 /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按抖动 → 拖动换位，点空白退出 ---------- */
 .home .app, .dockbar > button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+/* Dock 空槽（v3 模型）：隐藏 Dock 图标后留下，常态即显虚线框提示可拖入；
+   仅作 appsIconAt 落点，pointer-events:none 令其不截获点击。主屏隐藏项彻底不渲染、自然挤位。 */
+.dockbar .apps-slot {
+  flex: 0 0 66px; width: 66px; height: 66px; position: relative; pointer-events: none;
+}
+.dockbar .apps-slot::before {
+  content: ''; position: absolute; inset: 8px;
+  border: 1.5px dashed rgba(255,255,255,.5); border-radius: 20%;
+  opacity: .75; transition: opacity .15s, border-color .15s;
+}
+body.apps-editing .dockbar .apps-slot::before { opacity: 1; border-color: rgba(255,255,255,.85); }
 @keyframes appsJiggle {
   0% { transform: rotate(-1.8deg); }
   50% { transform: rotate(1.8deg); }
@@ -2455,13 +2466,15 @@ body.apps-editing .dockbar > button:nth-child(even) {
 }
 body.apps-editing .home .app.apps-src,
 body.apps-editing .dockbar > button.apps-src { opacity: 0.26; animation-play-state: paused; pointer-events: none; }
+/* 落点高亮：不再放大图标（圣上 2026-12-18 反馈 Dock 拖动时图标变大），改柔和描边 */
 body.apps-editing .home .app.apps-drop,
 body.apps-editing .dockbar > button.apps-drop {
-  transform: scale(1.16);
+  transform: none;
   animation: none;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.85));
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.65));
 }
+.dockbar > button.apps-drop img { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
 .apps-ghost {
   position: fixed; z-index: 999; margin: 0;
   pointer-events: none;
@@ -2471,7 +2484,9 @@ body.apps-editing .dockbar > button.apps-drop {
   opacity: 0.95;
   filter: drop-shadow(0 14px 22px rgba(10, 5, 40, 0.45));
   transform-origin: 50% 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
+.apps-ghost img { width: 100%; height: 100%; object-fit: contain; }
 .apps-ghost .lb { opacity: 0.95; }
 .apps-edit-tip {
   position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top));
