@@ -6138,6 +6138,461 @@
     newGame(true);
   }
 
+  /* ---------- 连连看（手机端；慢玩无计时，点两张相同图案、连线拐弯 ≤2 次即可消掉；存档键 xz.lianlian.ios.v1 只记关卡进度）
+     图案用 12 种水果 emoji（象牙麻将牌式圆角牌面）；棋盘用 (rows+2)×(cols+2) 的「环」表示，最外一圈恒为空可绕行盘外。
+     引擎 LlkEngine：findPath（0/1/2 拐点，route1 + 从起点沿行列展开一层）、findPair（全盘可连对）、makeBoard / shuffleTiles（洗牌后保证至少有一对可连）。 ---------- */
+  var LLK_TILES = ['🍎', '🍊', '🍋', '🍇', '🍉', '🍓', '🍑', '🍒', '🥝', '🍍', '🥥', '🍌'];
+  function llkSpec(l) {
+    var n = Math.max(1, l | 0);
+    var cfg = [
+      { rows: 8, cols: 6, kinds: 6 },    // 48 张 · 24 对
+      { rows: 8, cols: 7, kinds: 7 },    // 56 张 · 28 对
+      { rows: 8, cols: 8, kinds: 8 },    // 64 张 · 32 对
+      { rows: 9, cols: 8, kinds: 9 },    // 72 张 · 36 对
+      { rows: 10, cols: 8, kinds: 10 }   // 80 张 · 40 对（之后保持 8×10，图案种类逐步加到 12）
+    ];
+    if (n <= cfg.length) return cfg[n - 1];
+    return { rows: 10, cols: 8, kinds: Math.min(12, 11 + Math.floor((n - 6) / 2)) };
+  }
+  var LlkEngine = (function () {
+    // 盘面用 (rows+2)×(cols+2) 的「环」表示：最外一圈恒为空（-1），连线可以绕出盘外；内部 1..rows / 1..cols 放图案编号 0..kinds-1
+    var GAP = 0.32;   // 绕盘外路线离棋盘边缘的偏移量（单位：格）
+    function makeGrid(rows, cols) {
+      var W = cols + 2, H = rows + 2, g = new Array(W * H);
+      for (var i = 0; i < g.length; i++) g[i] = -1;
+      return g;
+    }
+    function shuffleArr(a, rnd) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(rnd() * (i + 1)), t = a[i];
+        a[i] = a[j]; a[j] = t;
+      }
+    }
+    // 同行/同列两点之间（不含两端）是否全是空格
+    function segClear(g, W, r1, c1, r2, c2) {
+      var i;
+      if (r1 === r2) {
+        var a = Math.min(c1, c2), b = Math.max(c1, c2);
+        for (i = a + 1; i < b; i++) if (g[r1 * W + i] >= 0) return false;
+        return true;
+      }
+      if (c1 === c2) {
+        var x = Math.min(r1, r2), y = Math.max(r1, r2);
+        for (i = x + 1; i < y; i++) if (g[i * W + c1] >= 0) return false;
+        return true;
+      }
+      return false;
+    }
+    // 0 或 1 个拐点的路线：返回折点数组 [[r,c],...]（含首尾），连不上返回 null
+    function route1(g, W, r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return null;
+      if (r1 === r2 && segClear(g, W, r1, c1, r2, c2)) return [[r1, c1], [r2, c2]];
+      if (c1 === c2 && segClear(g, W, r1, c1, r2, c2)) return [[r1, c1], [r2, c2]];
+      if (r1 !== r2 && c1 !== c2) {
+        if (g[r1 * W + c2] < 0 && segClear(g, W, r1, c1, r1, c2) && segClear(g, W, r1, c2, r2, c2)) return [[r1, c1], [r1, c2], [r2, c2]];
+        if (g[r2 * W + c1] < 0 && segClear(g, W, r1, c1, r2, c1) && segClear(g, W, r2, c1, r2, c2)) return [[r1, c1], [r2, c1], [r2, c2]];
+      }
+      return null;
+    }
+    // 两格之间能否连上（同种图案、≤2 个拐点、可绕盘外一圈）；返回起点→拐点→终点的坐标数组，否则 null
+    function findPath(g, rows, cols, r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return null;
+      var W = cols + 2;
+      var va = g[r1 * W + c1], vb = g[r2 * W + c2];
+      if (va < 0 || vb < 0 || va !== vb) return null;
+      var p = route1(g, W, r1, c1, r2, c2);
+      if (p) return p;
+      var c, r, sub;
+      // 第一段在 a 所在行横着走到空格 p，再由 p 用 ≤1 拐点连到 b（合计 ≤2 拐点）
+      for (c = 0; c <= cols + 1; c++) {
+        if (c === c1 || g[r1 * W + c] >= 0) continue;
+        if (!segClear(g, W, r1, c1, r1, c)) continue;
+        sub = route1(g, W, r1, c, r2, c2);
+        if (sub) return [[r1, c1]].concat(sub);
+      }
+      // 第一段在 a 所在列竖着走到空格 p
+      for (r = 0; r <= rows + 1; r++) {
+        if (r === r1 || g[r * W + c1] >= 0) continue;
+        if (!segClear(g, W, r1, c1, r, c1)) continue;
+        sub = route1(g, W, r, c1, r2, c2);
+        if (sub) return [[r1, c1]].concat(sub);
+      }
+      return null;
+    }
+    // 全盘找一对可连的同种图案：{a:{r,c}, b:{r,c}, path} 或 null
+    function findPair(g, rows, cols) {
+      var W = cols + 2, r, c, i, j, p, list = [];
+      for (r = 1; r <= rows; r++) {
+        for (c = 1; c <= cols; c++) {
+          if (g[r * W + c] >= 0) list.push({ r: r, c: c, v: g[r * W + c] });
+        }
+      }
+      for (i = 0; i < list.length; i++) {
+        for (j = i + 1; j < list.length; j++) {
+          if (list[i].v !== list[j].v) continue;
+          p = findPath(g, rows, cols, list[i].r, list[i].c, list[j].r, list[j].c);
+          if (p) return { a: { r: list[i].r, c: list[i].c }, b: { r: list[j].r, c: list[j].c }, path: p };
+        }
+      }
+      return null;
+    }
+    // 开局：每种图案成对放入，洗匀后要求至少有一对可连
+    function makeBoard(rows, cols, kinds, rnd) {
+      rnd = rnd || Math.random;
+      var W = cols + 2, pairs = (rows * cols) / 2, pool = [], p, t, r, c, g;
+      for (p = 0; p < pairs; p++) { var k = p % kinds; pool.push(k, k); }
+      for (t = 0; t < 80; t++) {
+        shuffleArr(pool, rnd);
+        g = makeGrid(rows, cols);
+        for (r = 1; r <= rows; r++) for (c = 1; c <= cols; c++) g[r * W + c] = pool[(r - 1) * cols + (c - 1)];
+        if (findPair(g, rows, cols)) return g;
+      }
+      return g;
+    }
+    // 重排剩余图案（位置不变、只换图案），要求重排后至少有一对可连；成功返回 true，全失败（极少）返回 false 并还原
+    function shuffleTiles(g, rows, cols, rnd) {
+      rnd = rnd || Math.random;
+      var W = cols + 2, pos = [], vals = [], r, c, t, i, j;
+      for (r = 1; r <= rows; r++) for (c = 1; c <= cols; c++) {
+        if (g[r * W + c] >= 0) { pos.push(r * W + c); vals.push(g[r * W + c]); }
+      }
+      if (vals.length < 2) return false;
+      var saved = vals.slice();
+      for (t = 0; t < 120; t++) {
+        shuffleArr(vals, rnd);
+        for (i = 0; i < pos.length; i++) g[pos[i]] = vals[i];
+        if (findPair(g, rows, cols)) return true;
+      }
+      for (j = 0; j < pos.length; j++) g[pos[j]] = saved[j];
+      return false;
+    }
+    return { GAP: GAP, makeGrid: makeGrid, makeBoard: makeBoard, findPath: findPath, findPair: findPair, shuffleTiles: shuffleTiles };
+  })();
+
+  function lianlianScr() {
+    return '<div class="scr lianlian" id="scr-lianlian">' + nav('主屏', '连连看') +
+      '<div class="scr-body llk-body">' +
+        '<div class="g-app llk-app">' +
+          '<div class="llk-top">' +
+            '<span class="llk-pill">第 <b class="llk-lv">1</b> 关</span>' +
+            '<span class="llk-pill">剩余 <b class="llk-left">0</b> 对</span>' +
+            '<span class="llk-pill">已连 <b class="llk-done">0</b> 对</span>' +
+          '</div>' +
+          '<div class="llk-meta"><span class="llk-hint">点两张相同图案，拐弯不超过两次就能连掉</span><span class="llk-total">共 <b>0</b> 对</span></div>' +
+          '<div class="llk-board-wrap"><div class="llk-stage">' +
+            '<div class="llk-board"><div class="llk-grid"></div></div>' +
+            '<svg class="llk-lines" aria-hidden="true"></svg>' +
+          '</div>' +
+            '<div class="llk-over g-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts"><button type="button" class="g-btn llk-next">下一关</button><button type="button" class="g-btn g-again">再玩一次</button></div>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="llk-acts">' +
+            '<button type="button" class="g-btn llk-hint-btn">提示</button>' +
+            '<button type="button" class="g-btn llk-shuf-btn">重排</button>' +
+            '<button type="button" class="g-btn g-new llk-new">重开本关</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initLianlian() {
+    var el = document.getElementById('scr-lianlian');
+    if (!el || el.__llkInited) return;
+    el.__llkInited = true;
+
+    var KEY = 'xz.lianlian.ios.v1', GAP = LlkEngine.GAP;
+    var HINT0 = '点两张相同图案，拐弯不超过两次就能连掉';
+    var app = el.querySelector('.llk-app'), wrapEl = el.querySelector('.llk-board-wrap');
+    var gridEl = el.querySelector('.llk-grid'), svgEl = el.querySelector('.llk-lines');
+    var lvEl = el.querySelector('.llk-lv'), leftEl = el.querySelector('.llk-left'), doneEl = el.querySelector('.llk-done'), totalEl = el.querySelector('.llk-total b');
+    var hintEl = el.querySelector('.llk-hint');
+    var overlay = el.querySelector('.llk-over'), overTitle = overlay.querySelector('.g-over-title'), overSub = overlay.querySelector('.g-over-sub');
+    var nextBtn = el.querySelector('.llk-next'), againBtn = overlay.querySelector('.g-again');
+    var hintBtn = el.querySelector('.llk-hint-btn'), shufBtn = el.querySelector('.llk-shuf-btn'), newBtn = el.querySelector('.llk-new');
+
+    var lv = 1, savedLv = 1, cleared = 0, rows = 8, cols = 6, kinds = 6, W = 10;
+    var g = null, pairsTotal = 0, pairsLeft = 0;
+    var sel = null;            // 已选中的内层坐标 {r,c}
+    var cells = [];            // 环坐标 → 按钮元素（cells[r*W+c]）
+    var busy = false, over = false;
+    var gen = 0, timers = [], hintTimer = 0, tipTimer = 0;
+
+    // ---------- 存储 ----------
+    function readSave() {
+      try {
+        var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+        return { lv: Math.max(1, o.lv | 0 || 1), cleared: Math.max(0, o.cleared | 0 || 0) };
+      } catch (e) { return { lv: 1, cleared: 0 }; }
+    }
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify({ lv: savedLv, cleared: cleared })); } catch (e) {}
+    }
+
+    // ---------- 计时器（重开/换关时统一清掉，旧回调凭 gen 失效） ----------
+    function later(fn, ms) {
+      var g0 = gen;
+      var id = setTimeout(function () { if (g0 === gen) fn(); }, ms);
+      timers.push(id);
+    }
+    function clearTimers() {
+      for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+      timers = [];
+      gen++;
+    }
+    function flashHint(t) {
+      hintEl.textContent = t; hintEl.classList.add('hot');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () {
+        hintEl.classList.remove('hot');
+        if (!over) hintEl.textContent = HINT0;
+      }, 1500);
+    }
+
+    // ---------- 棋盘自适应：格径取可用宽高的较小者，范围 22~56px ----------
+    function measure() {
+      var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      var s = Math.floor(Math.min(w / (cols + 2 * GAP), h / (rows + 2 * GAP)));
+      if (s < 22) s = 22;
+      if (s > 56) s = 56;
+      app.style.setProperty('--llk-cell', s + 'px');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(wrapEl);
+    else window.addEventListener('resize', measure);
+
+    // ---------- 建盘 ----------
+    function buildDom() {
+      gridEl.innerHTML = '';
+      gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      gridEl.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
+      cells = new Array(W * (rows + 2));
+      var frag = document.createDocumentFragment();
+      for (var r = 1; r <= rows; r++) {
+        for (var c = 1; c <= cols; c++) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'llk-cell';
+          b.setAttribute('data-r', r); b.setAttribute('data-c', c);
+          b.setAttribute('aria-label', '第 ' + r + ' 行第 ' + c + ' 列');
+          b.innerHTML = '<span class="llk-t"></span>';
+          cells[r * W + c] = b;
+          frag.appendChild(b);
+        }
+      }
+      gridEl.appendChild(frag);
+      svgEl.setAttribute('viewBox', (-GAP) + ' ' + (-GAP) + ' ' + (cols + 2 * GAP) + ' ' + (rows + 2 * GAP));
+      svgEl.innerHTML = '';
+    }
+    function updateTop() {
+      lvEl.textContent = lv;
+      leftEl.textContent = pairsLeft;
+      doneEl.textContent = pairsTotal - pairsLeft;
+      totalEl.textContent = pairsTotal;
+    }
+
+    // ---------- 选中 / 提示高亮 ----------
+    function clearSel() {
+      if (sel) {
+        var b = cells[sel.r * W + sel.c];
+        if (b) b.classList.remove('sel');
+      }
+      sel = null;
+    }
+    function setSel(p) {
+      clearSel();
+      if (p) {
+        sel = p;
+        var b = cells[p.r * W + p.c];
+        if (b) b.classList.add('sel');
+      }
+    }
+    function clearTips() {
+      clearTimeout(tipTimer);
+      var t = el.querySelectorAll('.llk-cell.tip');
+      for (var i = 0; i < t.length; i++) t[i].classList.remove('tip');
+    }
+
+    // ---------- 连线 ----------
+    // 环坐标 → 连线坐标（单位：格；棋盘内格心在 c-0.5，最外圈绕行线在 -GAP / cols+GAP）
+    function pxOf(c) { return c === 0 ? -GAP : c === cols + 1 ? cols + GAP : c - 0.5; }
+    function pyOf(r) { return r === 0 ? -GAP : r === rows + 1 ? rows + GAP : r - 0.5; }
+    function drawPath(path) {
+      var pts = [];
+      for (var i = 0; i < path.length; i++) pts.push(pxOf(path[i][1]) + ',' + pyOf(path[i][0]));
+      svgEl.innerHTML = '<polyline class="llk-line" pathLength="1" points="' + pts.join(' ') + '"/>';
+    }
+
+    // ---------- 消除一对 ----------
+    function onMatch(r1, c1, r2, c2, path) {
+      var ia = r1 * W + c1, ib = r2 * W + c2;
+      var ba = cells[ia], bb = cells[ib];
+      g[ia] = -1; g[ib] = -1;
+      pairsLeft--;
+      setSel(null);
+      busy = true;
+      drawPath(path);
+      updateTop();
+      later(function () {
+        if (ba) ba.classList.add('pop');
+        if (bb) bb.classList.add('pop');
+      }, 190);
+      later(function () {
+        svgEl.innerHTML = '';
+        busy = false;
+        afterMatch();
+      }, 470);
+    }
+    function afterMatch() {
+      if (pairsLeft <= 0) { settleWin(); return; }
+      if (!LlkEngine.findPair(g, rows, cols)) {
+        doShuffle();
+        flashHint('没有能连的图案了，已自动重排');
+      }
+    }
+    function doShuffle() {
+      clearSel();
+      clearTips();
+      LlkEngine.shuffleTiles(g, rows, cols, Math.random);
+      var r, c, i, b, k;
+      for (r = 1; r <= rows; r++) {
+        for (c = 1; c <= cols; c++) {
+          i = r * W + c; b = cells[i];
+          if (!b || g[i] < 0) continue;
+          b.firstChild.textContent = LLK_TILES[g[i]];
+          b.classList.remove('sel', 'shake', 'tip');
+          b.classList.add('in');
+        }
+      }
+      later(function () {
+        var ins = el.querySelectorAll('.llk-cell.in');
+        for (k = 0; k < ins.length; k++) ins[k].classList.remove('in');
+      }, 260);
+    }
+
+    // ---------- 过关 ----------
+    function settleWin() {
+      over = true; busy = false;
+      cleared = Math.max(cleared, lv);
+      savedLv = Math.max(savedLv, lv + 1);
+      persist();
+      overlay.classList.remove('lose', 'in');
+      overlay.classList.add('win');
+      overTitle.textContent = '过关！';
+      overSub.textContent = '第 ' + lv + ' 关 · 一共连了 ' + pairsTotal + ' 对 · ' + kinds + ' 种图案';
+      overlay.hidden = false;
+      void overlay.offsetWidth;
+      overlay.classList.add('in');
+      hintBtn.disabled = true; shufBtn.disabled = true;
+      hintEl.classList.remove('hot');
+      hintEl.textContent = '过关啦，点「下一关」继续';
+      updateTop();
+    }
+
+    function startLevel(l) {
+      clearTimers();
+      clearTimeout(hintTimer);
+      clearTimeout(tipTimer);
+      lv = Math.max(1, l | 0);
+      var spec = llkSpec(lv);
+      rows = spec.rows; cols = spec.cols; kinds = spec.kinds; W = cols + 2;
+      pairsTotal = (rows * cols) / 2; pairsLeft = pairsTotal;
+      sel = null; busy = false; over = false;
+      g = LlkEngine.makeBoard(rows, cols, kinds, Math.random);
+      app.style.setProperty('--llk-cols', cols);
+      app.style.setProperty('--llk-rows', rows);
+      overlay.hidden = true; overlay.className = 'llk-over g-over';
+      hintBtn.disabled = false; shufBtn.disabled = false;
+      hintEl.textContent = HINT0; hintEl.classList.remove('hot');
+      buildDom();
+      for (var r = 1; r <= rows; r++) {
+        for (var c = 1; c <= cols; c++) {
+          var b = cells[r * W + c];
+          b.firstChild.textContent = LLK_TILES[g[r * W + c]];
+          b.classList.add('in');
+        }
+      }
+      later(function () {
+        var ins = el.querySelectorAll('.llk-cell.in');
+        for (var i = 0; i < ins.length; i++) ins[i].classList.remove('in');
+      }, 300);
+      updateTop();
+      measure();
+    }
+
+    // ---------- 交互：点两张相同的图案 ----------
+    gridEl.addEventListener('click', function (e) {
+      if (busy || over) return;
+      var b = e.target.closest('.llk-cell');
+      if (!b) return;
+      var r = +b.getAttribute('data-r'), c = +b.getAttribute('data-c');
+      var i = r * W + c;
+      if (!(g[i] >= 0)) return;
+      if (!sel) { setSel({ r: r, c: c }); return; }
+      if (sel.r === r && sel.c === c) { clearSel(); return; }
+      var ia = sel.r * W + sel.c;
+      if (g[ia] !== g[i]) { setSel({ r: r, c: c }); return; }   // 不同图案：改选新点的这张
+      var path = LlkEngine.findPath(g, rows, cols, sel.r, sel.c, r, c);
+      if (!path) {
+        // 同种图案但被挡住：两张一起轻抖，保留原选中，让玩家换一张搭档再试
+        var ba = cells[ia];
+        b.classList.add('shake'); if (ba) ba.classList.add('shake');
+        flashHint('这两张连不上，换一条路试试');
+        later(function () {
+          b.classList.remove('shake'); if (ba) ba.classList.remove('shake');
+        }, 320);
+        return;
+      }
+      clearTips();
+      onMatch(sel.r, sel.c, r, c, path);
+    });
+
+    hintBtn.addEventListener('click', function () {
+      if (busy || over) return;
+      clearTips();
+      var pr = LlkEngine.findPair(g, rows, cols);
+      if (!pr) { doShuffle(); flashHint('没有能连的图案了，已自动重排'); return; }
+      var ba = cells[pr.a.r * W + pr.a.c], bb = cells[pr.b.r * W + pr.b.c];
+      if (ba) ba.classList.add('tip');
+      if (bb) bb.classList.add('tip');
+      flashHint('试试发光的这两张');
+      tipTimer = setTimeout(function () { clearTips(); }, 2200);
+    });
+    shufBtn.addEventListener('click', function () {
+      if (busy || over) return;
+      doShuffle();
+      flashHint('已重排剩下的图案');
+    });
+    newBtn.addEventListener('click', function () {
+      startLevel(lv);
+      flashHint('重新开始本关，慢慢来');
+    });
+    nextBtn.addEventListener('click', function () {
+      if (!over) return;
+      startLevel(lv + 1);
+    });
+    againBtn.addEventListener('click', function () {
+      if (!over) return;
+      startLevel(lv);
+    });
+
+    if (window.MutationObserver) {
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) { wasOpen = true; measure(); }
+        else if (!isOpen) wasOpen = false;
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+
+    var sv = readSave();
+    savedLv = sv.lv; cleared = sv.cleared || 0;
+    startLevel(savedLv);
+  }
+
+
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -7157,7 +7612,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-07';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-08';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -7172,7 +7627,7 @@
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
 
-  /* ---------- 主屏图标显隐（2026-12-17）：24 枚（主屏 20 + Dock 4）可单独开关，设置锁定。
+  /* ---------- 主屏图标显隐（2026-12-17）：25 枚（主屏 21 + Dock 4）可单独开关，设置锁定。
      存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
      key 用各图标唯一属性值；attr 指明用哪个 data-* 在 DOM 上定位（act/qr/fxapp）。 ---------- */
   var APPS_KEY = 'xz.settings.ios.v1.apps';
@@ -7193,6 +7648,7 @@
     { k: 'match3', attr: 'act', v: 'match3', n: '消消乐', i: 'os/icons/match3.svg', g: 'grid' },
     { k: 'chess', attr: 'act', v: 'chess', n: '国际象棋', i: 'os/icons/chess.svg', g: 'grid' },
     { k: 'xiangqi', attr: 'act', v: 'xiangqi', n: '中国象棋', i: 'os/icons/xiangqi.svg', g: 'grid' },
+    { k: 'lianlian', attr: 'act', v: 'lianlian', n: '连连看', i: 'os/icons/lianlian.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -7207,7 +7663,7 @@
   APP_MANIFEST.forEach(function (a) { APP_BY[a.k] = a; });
   /* 存档 xz.settings.ios.v1.apps（v3，2026-12-18 改 iOS 原生手感）：
      {v:3, home:[主屏可见 key 有序], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}}
-     三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi）；settings 固定 dock[0]、永不隐藏。
+     三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian，共 25 枚）；settings 固定 dock[0]、永不隐藏。
      隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调。
      归属由 manifest 的 g 字段决定，与总数无关；老格式 v2 与更早数组格式在 appsReadState 里自动迁移并落盘。 */
   var APPS_DOCK_N = 4;
@@ -7857,8 +8313,8 @@
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
-          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">20 枚</b></div>' +
-          '<div class="se-arow"><span>内置小游戏</span><b>12 个</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">21 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>13 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
@@ -8289,7 +8745,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -8302,6 +8758,7 @@
   initMatch3();
   initChess();
   initXiangqi();
+  initLianlian();
   initNotes();
   initClock();
   initSettings();

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="llbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e8f0"/><stop offset="0.55" stop-color="#d4dae5"/><stop offset="1" stop-color="#c3cad7"/></linearGradient>
+    <linearGradient id="lltile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset="0.6" stop-color="#fbf6ea"/><stop offset="1" stop-color="#ecdfc4"/></linearGradient>
+    <filter id="llsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.6" stdDeviation="2.8" flood-color="#2a3346" flood-opacity="0.3"/></filter>
+    <clipPath id="llclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#llclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#llbg)"/>
+    <rect x="18" y="18" width="156" height="70" fill="#ffffff" opacity="0.16"/>
+    <!-- 四张象牙牌 -->
+    <g filter="url(#llsh)">
+      <rect x="41" y="41" width="46" height="46" rx="13" fill="url(#lltile)"/>
+      <rect x="105" y="41" width="46" height="46" rx="13" fill="url(#lltile)"/>
+      <rect x="41" y="105" width="46" height="46" rx="13" fill="url(#lltile)"/>
+      <rect x="105" y="105" width="46" height="46" rx="13" fill="url(#lltile)"/>
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="1.4">
+      <rect x="42.6" y="42.6" width="42.8" height="42.8" rx="11.6"/>
+      <rect x="106.6" y="42.6" width="42.8" height="42.8" rx="11.6"/>
+      <rect x="42.6" y="106.6" width="42.8" height="42.8" rx="11.6"/>
+      <rect x="106.6" y="106.6" width="42.8" height="42.8" rx="11.6"/>
+    </g>
+    <!-- 苹果（左上） -->
+    <g>
+      <circle cx="64" cy="69" r="12" fill="#e8544f"/>
+      <circle cx="60.5" cy="65" r="3.4" fill="#ffffff" opacity="0.45"/>
+      <path d="M64 57c0-3 1.6-5.2 4-6.2" fill="none" stroke="#7a5230" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M65 56c3-4.6 8.6-4.6 10-4-1 4.4-5.4 5.8-10 4z" fill="#58b56b"/>
+    </g>
+    <!-- 柠檬（右上） -->
+    <g transform="rotate(-18 128 65)">
+      <ellipse cx="128" cy="65" rx="13.5" ry="9.6" fill="#f5c443"/>
+      <ellipse cx="123.5" cy="61.5" rx="4.6" ry="2.4" fill="#ffffff" opacity="0.5"/>
+    </g>
+    <path d="M137 58c2.2-.6 3.6-.2 4.4 1M119 72c-2.2.6-3.6.2-4.4-1" fill="none" stroke="#e0a52e" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- 苹果（左下，与左上成对，由蓝线连起来） -->
+    <g>
+      <circle cx="64" cy="133" r="12" fill="#e8544f"/>
+      <circle cx="60.5" cy="129" r="3.4" fill="#ffffff" opacity="0.45"/>
+      <path d="M64 121c0-3 1.6-5.2 4-6.2" fill="none" stroke="#7a5230" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M65 120c3-4.6 8.6-4.6 10-4-1 4.4-5.4 5.8-10 4z" fill="#58b56b"/>
+    </g>
+    <!-- 葡萄（右下） -->
+    <g fill="#8a63d2">
+      <circle cx="121.5" cy="124.5" r="6.2"/>
+      <circle cx="134.5" cy="124.5" r="6.2"/>
+      <circle cx="128" cy="133" r="6.2"/>
+      <circle cx="128" cy="116.5" r="5.4"/>
+      <circle cx="124" cy="115" r="1.8" fill="#ffffff" opacity="0.5"/>
+      <path d="M128 110c2-3.4 5.4-3.8 7.6-3.2-1 3.2-3.8 4.6-7.6 3.2z" fill="#58b56b"/>
+    </g>
+    <!-- 连线：左列两张同款苹果相连（示意「点两张相同的牌即可连」） -->
+    <!-- 注意：竖线包围盒宽度为 0，不能挂百分比区域的滤镜（会被裁成空区域看不见），这里只用白描边打底 -->
+    <g>
+      <path d="M64 80V110" fill="none" stroke="#ffffff" stroke-width="8.6" stroke-linecap="round" opacity="0.92"/>
+      <path d="M64 80V110" fill="none" stroke="#3a6ed2" stroke-width="5.4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

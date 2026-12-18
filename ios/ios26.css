@@ -1802,9 +1802,18 @@
   .scr.sudoku .g-btn { min-height: 42px; font-size: 14px; }
 }
 
-/* 矮屏（如 375×667 / 320×568）：主屏行距略收紧，新增 AI 图标后的第五排少滚动就能看到 */
+/* 矮屏（如 375×667）：主屏 21 枚起第 6 排，行距与图标各收一档，让末排仍不被 Dock 遮住 */
 @media (max-height: 700px) {
-  .home .grid { gap: 18px 10px; }
+  .home .grid { gap: 12px 10px; }
+  .app img.ic { width: 64px; height: 64px; }
+  .app .lb { font-size: 11px; }
+}
+
+/* 更矮的屏（如 360×640）：第 6 排再收一档（320×568 另有下方窄屏档更小） */
+@media (max-height: 640px) {
+  .home .grid { gap: 10px 10px; }
+  .app img.ic { width: 52px; height: 52px; }
+  .app .lb { font-size: 10.5px; }
 }
 
 /* ============================================================
@@ -2429,11 +2438,11 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
   .scr.se .se-app-n { font-size: 11px; }
 }
 
-/* ---------- 主屏：17 枚图标五排，矮窄屏（如 320×568）收小一档，保证末排「设置」不被 Dock 遮 ---------- */
+/* ---------- 主屏：21 枚图标六排，矮窄屏（如 320×568）再收小一档，保证第六排仍不被 Dock 遮 ---------- */
 @media (max-width: 350px) and (max-height: 640px) {
-  .home .grid { gap: 14px 8px; }
-  .app img.ic { width: 56px; height: 56px; }
-  .app .lb { font-size: 11px; }
+  .home .grid { gap: 10px 8px; }
+  .app img.ic { width: 50px; height: 50px; }
+  .app .lb { font-size: 10.5px; }
 }
 
 /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按抖动 → 拖动换位，点空白退出 ---------- */
@@ -2924,4 +2933,136 @@ body.apps-editing .dockbar > button.apps-drop {
   .scr.xiangqi .xq-segb { min-width: 42px; font-size: 12px; padding: 7px 0; }
   .scr.xiangqi .xq-status { padding: 9px 9px; font-size: 12px; gap: 5px; }
   .scr.xiangqi .xq-hint { font-size: 11px; }
+}
+
+/* ============================================================
+   小游戏 连连看（ios/apps.js lianlianScr/initLianlian）——手机全屏版
+   点两张相同水果牌，连线拐弯 ≤2 次即可消掉（可绕盘外一圈）；慢玩无计时，提示 / 重排不限次
+   格径 --llk-cell 由 JS 按可用空间计算（22~56px），版面规格对齐消消乐
+   ============================================================ */
+.scr.lianlian { background: linear-gradient(180deg, #f6f8fc 0%, #eef1f8 100%); }
+.scr.lianlian .llk-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.lianlian .llk-app {
+  --llk-cell: 40px; --llk-cols: 6; --llk-rows: 8; --llk-gap: 0.32;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 17px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.lianlian .llk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-bottom: 2px; }
+.scr.lianlian .llk-pill {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 11px 13px;
+  border-radius: 21px; background: rgba(58, 74, 108, 0.09);
+  font-size: 13px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.lianlian .llk-pill b { color: #262b36; font-size: 15px; font-variant-numeric: tabular-nums; }
+.scr.lianlian .llk-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 4px 4px; min-height: 22px; }
+.scr.lianlian .llk-hint { font-size: 12px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color 0.2s ease; }
+.scr.lianlian .llk-hint.hot { color: #3a528c; }
+.scr.lianlian .llk-total { flex: none; font-size: 11px; font-weight: 600; color: #9aa2b1; white-space: nowrap; }
+.scr.lianlian .llk-total b { color: #6b7385; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 2px; }
+/* 盘面：棋盘四周留 0.32 格给「绕盘外」的连线；棋盘底板蓝灰，牌面象牙色 */
+.scr.lianlian .llk-board-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.scr.lianlian .llk-stage {
+  position: relative; flex: none;
+  width: calc(var(--llk-cell) * (var(--llk-cols) + var(--llk-gap) * 2));
+  height: calc(var(--llk-cell) * (var(--llk-rows) + var(--llk-gap) * 2));
+}
+.scr.lianlian .llk-board {
+  position: absolute; inset: calc(var(--llk-cell) * var(--llk-gap)); border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, #dfe6f2 0%, #d0daea 100%);
+  box-shadow: inset 0 2px 6px rgba(40, 60, 100, 0.16), 0 1px 3px rgba(40, 55, 90, 0.14);
+}
+.scr.lianlian .llk-grid { position: absolute; inset: 0; display: grid; touch-action: manipulation; }
+.scr.lianlian .llk-cell {
+  position: relative; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0;
+  background: transparent; cursor: pointer; outline: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+/* 牌面：象牙色圆角麻将牌（上亮下暗 + 底部厚度），中央一枚彩色水果 emoji */
+.scr.lianlian .llk-t {
+  position: absolute; inset: 2px; border-radius: 22%; display: grid; place-items: center;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+  font-size: calc(var(--llk-cell) * 0.56); line-height: 1; font-weight: 400;
+  background: linear-gradient(180deg, #fffefb 0%, #fbf6ea 55%, #f0e6d0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 0 rgba(150, 120, 70, 0.24), 0 1.5px 2px rgba(60, 50, 30, 0.24);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+  will-change: transform; pointer-events: none;
+}
+.scr.lianlian .llk-cell.sel .llk-t {
+  transform: translateY(-4%) scale(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 0 rgba(150, 120, 70, 0.24), 0 0 0 2.5px rgba(58, 86, 150, 0.72), 0 3px 6px rgba(40, 55, 90, 0.28);
+}
+.scr.lianlian .llk-cell.tip .llk-t { animation: llk-tip 0.75s ease-in-out infinite; }
+@keyframes llk-tip {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 2.5px rgba(240, 170, 50, 0.9), 0 0 10px 2px rgba(245, 185, 70, 0.55); transform: translateY(-3%) scale(1.04); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 3px rgba(240, 170, 50, 0.55), 0 0 4px 0 rgba(245, 185, 70, 0.3); transform: none; }
+}
+.scr.lianlian .llk-cell.shake .llk-t { animation: llk-shake 0.26s ease; }
+@keyframes llk-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.scr.lianlian .llk-cell.pop .llk-t { animation: llk-pop 0.24s ease forwards; pointer-events: none; }
+@keyframes llk-pop {
+  0% { transform: scale(1); opacity: 1; }
+  35% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 3px rgba(240, 170, 50, 0.75), 0 2px 5px rgba(40, 55, 90, 0.25); }
+  100% { transform: scale(0.25) rotate(10deg); opacity: 0; }
+}
+.scr.lianlian .llk-cell.in .llk-t { animation: llk-in 0.22s ease both; }
+@keyframes llk-in { from { transform: scale(0.72); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 连线层：铺满整块舞台（含绕盘外的留白），不拦截触控 */
+.scr.lianlian .llk-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
+.scr.lianlian .llk-line {
+  fill: none; stroke: #3a6ed2; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 1.6px rgba(30, 60, 140, 0.4));
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: llk-draw 0.15s ease-out forwards, llk-fade 0.18s ease-in 0.27s forwards;
+}
+@keyframes llk-draw { to { stroke-dashoffset: 0; } }
+@keyframes llk-fade { to { opacity: 0; } }
+/* 结算遮罩：盖住棋盘区域（.llk-board-wrap 内，不随小盘面裁切卡片） */
+.scr.lianlian .llk-over {
+  position: absolute; inset: 4px; border-radius: 20px; z-index: 7;
+  background: rgba(232, 237, 247, 0.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.lianlian .llk-over[hidden] { display: none; }
+.scr.lianlian .llk-over.in .g-over-card { animation: llk-card 0.22s ease; }
+@keyframes llk-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.lianlian .g-over-card {
+  width: min(86%, 276px); padding: 20px 14px 16px; border-radius: 20px; background: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04); text-align: center; box-sizing: border-box;
+}
+.scr.lianlian .g-over-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #262b36; }
+.scr.lianlian .llk-over.win .g-over-title { color: #2f7d5b; }
+.scr.lianlian .g-over-sub { margin: 0 0 16px; font-size: 13px; color: #6b7488; line-height: 1.55; min-height: 20px; }
+.scr.lianlian .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.lianlian .g-over-acts .g-btn { flex: none; padding: 0 20px; min-height: 42px; font-size: 14px; }
+/* 底部按钮：提示 / 重排 / 重开本关（主按钮蓝色渐变，同消消乐） */
+.scr.lianlian .llk-acts { display: flex; gap: 8px; margin-top: 10px; flex: none; }
+.scr.lianlian .g-btn {
+  flex: 1; min-height: 46px; padding: 0 6px; border: 0; border-radius: 13px;
+  background: rgba(58, 74, 108, 0.12); color: #262b36;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.lianlian .g-btn:active { transform: scale(0.97); }
+.scr.lianlian .g-btn.g-new, .scr.lianlian .llk-next {
+  background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff;
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scr.lianlian .g-btn.g-new:active, .scr.lianlian .llk-next:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.lianlian .llk-next[hidden] { display: none; }
+.scr.lianlian .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
+.scr.lianlian .g-btn[disabled]:active { transform: none; }
+/* 窄屏（≤350px，如 320 宽旧机）：胶囊/提示/按钮各收一档，把宽度留给棋盘 */
+@media (max-width: 350px) {
+  .scr.lianlian .llk-pill { padding: 10px 9px; font-size: 12px; gap: 4px; }
+  .scr.lianlian .llk-pill b { font-size: 13px; }
+  .scr.lianlian .llk-hint { font-size: 11px; }
+  .scr.lianlian .llk-acts .g-btn { font-size: 14px; }
 }
