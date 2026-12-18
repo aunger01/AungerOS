@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="xqbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6e8ee"/><stop offset="0.55" stop-color="#d5d9e2"/><stop offset="1" stop-color="#c3c9d5"/></linearGradient>
+    <linearGradient id="xqwood" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#f3d9a8"/><stop offset="0.55" stop-color="#e8c486"/><stop offset="1" stop-color="#d6a866"/></linearGradient>
+    <radialGradient id="xqdisc" cx="0.35" cy="0.28" r="0.85"><stop offset="0" stop-color="#fffdf6"/><stop offset="0.42" stop-color="#fbf0d5"/><stop offset="0.75" stop-color="#efd6a6"/><stop offset="1" stop-color="#dcb77a"/></radialGradient>
+    <filter id="xqsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3a2410" flood-opacity="0.38"/></filter>
+    <clipPath id="xqclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+    <clipPath id="xqbdclip"><rect x="26" y="26" width="140" height="140" rx="30"/></clipPath>
+  </defs>
+  <g clip-path="url(#xqclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#xqbg)"/>
+    <rect x="18" y="18" width="156" height="62" fill="#ffffff" opacity="0.16"/>
+    <g clip-path="url(#xqbdclip)">
+      <rect x="26" y="26" width="140" height="140" fill="url(#xqwood)"/>
+      <g fill="none" stroke="#7d5a30" stroke-opacity="0.62" stroke-width="2" stroke-linecap="round">
+        <path d="M42 42H150M42 69H150M42 123H150M42 150H150"/>
+        <path d="M42 42V150M150 42V150"/>
+        <path d="M69 42V82M69 110V150M96 42V82M96 110V150M123 42V82M123 110V150"/>
+        <rect x="42" y="42" width="108" height="108" rx="3" stroke-width="2.4"/>
+      </g>
+    </g>
+    <g filter="url(#xqsh)">
+      <circle cx="96" cy="96" r="41" fill="url(#xqdisc)"/>
+      <circle cx="96" cy="96" r="41" fill="none" stroke="#b08a52" stroke-width="2.4" stroke-opacity="0.85"/>
+      <circle cx="96" cy="96" r="34" fill="none" stroke="#c03a2e" stroke-width="2.4" stroke-opacity="0.85"/>
+    </g>
+    <text x="96" y="96" dy=".36em" text-anchor="middle" font-family="KaiTi,STKaiti,'Kaiti SC',Songti SC,SimSun,serif" font-size="46" font-weight="700" fill="#c03a2e">帅</text>
+  </g>
+</svg>
