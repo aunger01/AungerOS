@@ -7612,7 +7612,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-08';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-10';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -7661,23 +7661,90 @@
   var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
   var APP_BY = {};
   APP_MANIFEST.forEach(function (a) { APP_BY[a.k] = a; });
-  /* 存档 xz.settings.ios.v1.apps（v3，2026-12-18 改 iOS 原生手感）：
-     {v:3, home:[主屏可见 key 有序], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}}
-     三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian，共 25 枚）；settings 固定 dock[0]、永不隐藏。
-     隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调。
-     归属由 manifest 的 g 字段决定，与总数无关；老格式 v2 与更早数组格式在 appsReadState 里自动迁移并落盘。 */
+  /* ---------- 存档 xz.settings.ios.v1.apps（v5，2026-12-18 主屏分屏改为按机型动态容量）：
+     {v:5, home:[[第 1 屏 key…], [第 2 屏 key…], …], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}, pg:上次停留页(0 起), cap:分页时每屏格数}
+     主屏恒 4 列，行数按本机可用高度实算（appsPageCap，4~7 行）：小屏 5 行 = 20 枚、大屏 6 行 = 24 枚、再大 7 行 = 28 枚；每屏最多 cap 枚，可少于 cap（尾页被拖空自动收回，至少保留一屏）；
+     home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian，共 25 枚）；settings 固定 dock[0]、永不隐藏。
+     隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调；主屏内跨屏拖拽为移入目标屏。
+     v4（固定 20 一屏）/ v3（home 扁平数组）/ v2（order 全序）/ 更早数组格式在 appsReadState 里自动打平、按当前容量重切并落盘；
+     v5 若存的 cap 与本机实算不符（换机型 / 横竖屏 / 拆折叠屏），同样按新容量重排（顺序不变，超出的顺延，空页收回）。 */
   var APPS_DOCK_N = 4;
+  var APPS_PAGE_ROWS_MIN = 4, APPS_PAGE_ROWS_MAX = 7;   // 每屏行数上下限（列固定 4）
+  var appsCapCache = { key: '', cap: 20 };
+  // 每屏容量（格）= 4 列 × 行数；行数 = 可用高度能放下的整行数（行高取实测 .app 高度，行距取实测 grid row-gap）
+  // 整屏高用 100vh 探测元素（iOS Safari 取大视口，不随地址栏伸缩来回抖；底部 130px 留白足够吸收工具栏）
+  function appsPageCap() {
+    var home = document.querySelector('.home');
+    if (!home) return 20;
+    var vhProbe = document.getElementById('appsCapVh');
+    if (!vhProbe) {
+      vhProbe = document.createElement('div'); vhProbe.id = 'appsCapVh'; vhProbe.setAttribute('aria-hidden', 'true');
+      vhProbe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:100vh;visibility:hidden;pointer-events:none;';
+      (document.body || home).appendChild(vhProbe);
+    }
+    var padProbe = document.getElementById('appsCapPad');
+    if (!padProbe) {
+      padProbe = document.createElement('section'); padProbe.id = 'appsCapPad'; padProbe.className = 'home-page'; padProbe.setAttribute('aria-hidden', 'true');
+      padProbe.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:0;visibility:hidden;pointer-events:none;';
+      (document.body || home).appendChild(padProbe);
+    }
+    var vh = vhProbe.offsetHeight || window.innerHeight || 0;
+    var pc = getComputedStyle(padProbe);
+    var padT = parseFloat(pc.paddingTop) || 0, padB = parseFloat(pc.paddingBottom) || 0;
+    var app = home.querySelector('.app');
+    var appH = (app && app.offsetHeight) || 82;
+    var grid = home.querySelector('.home-page .grid') || home.querySelector('.grid');
+    var gap = grid ? (parseFloat(getComputedStyle(grid).rowGap) || 0) : 26;
+    var key = vh + '|' + padT + '|' + padB + '|' + appH + '|' + gap;
+    if (key === appsCapCache.key) return appsCapCache.cap;
+    var avail = Math.max(0, vh - padT - padB);
+    var rows = Math.floor((avail + gap) / (appH + gap));
+    if (!isFinite(rows)) rows = 5;
+    rows = Math.max(APPS_PAGE_ROWS_MIN, Math.min(APPS_PAGE_ROWS_MAX, rows));
+    appsCapCache.key = key; appsCapCache.cap = rows * 4;
+    return appsCapCache.cap;
+  }
   function appsValidKey(k) { return APP_KEYS.indexOf(k) > -1; }
+  // 扁平数组 → 每 cap 枚切一屏（空也留一屏）
+  function appsChunk(flat, cap) {
+    cap = cap || appsPageCap();
+    var pages = [];
+    for (var i = 0; i < flat.length; i += cap) pages.push(flat.slice(i, i + cap));
+    if (!pages.length) pages.push([]);
+    return pages;
+  }
+  // 首页数组打平（v5/v4 二维页数组或 v3 一维数组都吃）
+  function appsFlattenPages(home) {
+    var flat = [];
+    if (!Array.isArray(home)) return flat;
+    if (home.length && Array.isArray(home[0])) home.forEach(function (p) { if (Array.isArray(p)) flat = flat.concat(p); });
+    else flat = home.slice();
+    return flat;
+  }
+  function appsCountHome(st) {
+    var n = 0;
+    (st.home || []).forEach(function (p) { n += p.length; });
+    return n;
+  }
+  function appsLocate(st, k) {
+    for (var p = 0; p < (st.home || []).length; p++) {
+      var i = st.home[p].indexOf(k);
+      if (i > -1) return { p: p, i: i };
+    }
+    return null;
+  }
   function appsDefaultState() {
     var home = [], dock = [];
     APP_MANIFEST.forEach(function (a) { if (a.g === 'dock') dock.push(a.k); else home.push(a.k); });
     while (dock.length < APPS_DOCK_N) dock.push(null);
     if (dock.length > APPS_DOCK_N) home = home.concat(dock.splice(APPS_DOCK_N));
-    return { v: 3, home: home, dock: dock.slice(0, APPS_DOCK_N), hidden: [], origin: {} };
+    return { v: 5, home: appsChunk(home), dock: dock.slice(0, APPS_DOCK_N), hidden: [], origin: {}, pg: 0, cap: appsPageCap() };
   }
-  // 归一化：保证每 key 恰好落一段、settings 固定 dock[0]、dock 恒 4 槽；信任传入三段，只做合法校验与补漏
-  function appsSanitize(home, dock, hidden, origin) {
-    var used = {}, outHome = [], outDock = [null, null, null, null], outHidden = [], outOrigin = {};
+  // 归一化：保证每 key 恰好落一段、settings 固定 dock[0]、dock 恒 4 槽、主屏每屏 ≤ cap 枚且非空（至少 1 屏）；
+  // 信任传入分屏（保留各屏边界），只做合法校验与补漏。
+  function appsSanitize(home, dock, hidden, origin, pg, cap) {
+    cap = cap || appsPageCap();
+    var used = {}, outPages = [], outDock = [null, null, null, null], outHidden = [], outOrigin = {};
     outDock[0] = 'settings'; used['settings'] = 1;
     if (dock) for (var i = 1; i < APPS_DOCK_N; i++) {
       var dk = dock[i];
@@ -7686,23 +7753,71 @@
     if (hidden) hidden.forEach(function (k) {
       if (appsValidKey(k) && k !== 'settings' && !used[k]) { outHidden.push(k); used[k] = 1; }
     });
-    if (home) home.forEach(function (k) {
-      if (appsValidKey(k) && k !== 'settings' && !used[k]) { outHome.push(k); used[k] = 1; }
+    if (Array.isArray(home) && home.length && Array.isArray(home[0])) {
+      // v5/v4：home 是二维页数组 —— 逐页保留边界；单页超 cap 自动向后顺延成新页
+      home.forEach(function (arr, pi) {
+        var target = (pi === 0) ? [] : null;
+        if (target) outPages.push(target);
+        (Array.isArray(arr) ? arr : []).forEach(function (k) {
+          if (!(appsValidKey(k) && k !== 'settings' && !used[k])) return;
+          used[k] = 1;
+          if (!target || target.length >= cap) { target = []; outPages.push(target); }
+          target.push(k);
+        });
+      });
+      if (!outPages.length) outPages.push([]);
+    } else if (Array.isArray(home) && home.length) {
+      // v3：home 是一维数组 —— 每 cap 枚切一屏
+      var cur = [];
+      outPages.push(cur);
+      home.forEach(function (k) {
+        if (!(appsValidKey(k) && k !== 'settings' && !used[k])) return;
+        used[k] = 1;
+        if (cur.length >= cap) { cur = []; outPages.push(cur); }
+        cur.push(k);
+      });
+    } else outPages.push([]);
+    // 缺失的 key（新上架图标 / 损档）：补到末页末尾，满 cap 则续新页
+    APP_KEYS.forEach(function (k) {
+      if (used[k] || k === 'settings') return;
+      used[k] = 1;
+      var last = outPages[outPages.length - 1];
+      if (last.length >= cap) { last = []; outPages.push(last); }
+      last.push(k);
     });
-    APP_KEYS.forEach(function (k) { if (!used[k] && k !== 'settings') { outHome.push(k); used[k] = 1; } });
+    // 去掉空页（至少留 1 屏）
+    for (var q = outPages.length - 1; q >= 0; q--) if (!outPages[q].length && outPages.length > 1) outPages.splice(q, 1);
+    if (!outPages.length) outPages.push([]);
     if (origin) outHidden.forEach(function (k) {
       var o = origin[k];
-      if (o && (o.zone === 'home' || o.zone === 'dock')) outOrigin[k] = { zone: o.zone, slot: o.slot | 0 };
+      if (o && (o.zone === 'home' || o.zone === 'dock')) outOrigin[k] = { zone: o.zone, slot: o.slot | 0, page: o.page | 0 };
     });
-    return { v: 3, home: outHome, dock: outDock, hidden: outHidden, origin: outOrigin };
+    return { v: 5, home: outPages, dock: outDock, hidden: outHidden, origin: outOrigin, pg: Math.max(0, Math.min(outPages.length - 1, pg | 0)), cap: cap };
   }
   function appsReadState() {
     var raw;
     try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
-    if (raw && raw.v === 3 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
-      return appsSanitize(raw.home, raw.dock, raw.hidden, raw.origin);
+    var cap = appsPageCap();
+    if (raw && raw.v === 5 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
+      if ((raw.cap | 0) === cap) return appsSanitize(raw.home, raw.dock, raw.hidden, raw.origin, raw.pg, cap);
+      // 机型 / 视口容量变了（换机、横竖屏、折叠屏展开）：顺序打平按新容量重切并落盘（大屏合并、小屏顺延）
+      var s5 = appsSanitize(appsChunk(appsFlattenPages(raw.home), cap), raw.dock, raw.hidden, raw.origin, raw.pg, cap);
+      appsWriteState(s5);
+      return s5;
     }
-    // v2 / 老数组格式 → 迁移到 v3
+    if (raw && raw.v === 4 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
+      // v4（固定 20 一屏）→ v5：顺序打平按本机实算容量重切（6 行机型上原 20+1 两屏会并成一屏 21 枚）
+      var s4 = appsSanitize(appsChunk(appsFlattenPages(raw.home), cap), raw.dock, raw.hidden, raw.origin, raw.pg, cap);
+      appsWriteState(s4);
+      return s4;
+    }
+    if (raw && raw.v === 3 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
+      // v3（主屏一维数组）→ v5：按本机容量切屏，迁移结果落盘
+      var s3 = appsSanitize(appsChunk(raw.home, cap), raw.dock, raw.hidden, raw.origin, 0, cap);
+      appsWriteState(s3);
+      return s3;
+    }
+    // v2 / 老数组格式 → v5（先归成 v3 的扁平 home + dock，再由 appsSanitize 切屏）
     var order = null, hidden = [];
     if (raw && Array.isArray(raw.order)) { order = raw.order; hidden = Array.isArray(raw.hidden) ? raw.hidden : []; }
     else if (Array.isArray(raw)) {
@@ -7728,8 +7843,8 @@
           if (hidden.indexOf(k) > -1) origin[k] = { zone: 'home', slot: home.length }; else home.push(k);
         }
       }
-      var st = appsSanitize(home, dock, hidden, origin);
-      appsWriteState(st);   // 迁移结果落盘，之后只读 v3
+      var st = appsSanitize(appsChunk(home, cap), dock, hidden, origin, 0, cap);
+      appsWriteState(st);   // 迁移结果落盘，之后只读 v5
       return st;
     }
     return appsDefaultState();
@@ -7737,10 +7852,36 @@
   function appsWriteState(st) {
     try {
       localStorage.setItem(APPS_KEY, JSON.stringify({
-        v: 3, home: st.home.slice(), dock: st.dock.slice(),
-        hidden: st.hidden.slice(), origin: st.origin || {}
+        v: 5,
+        home: (st.home || []).map(function (p) { return p.slice(); }),
+        dock: st.dock.slice(),
+        hidden: st.hidden.slice(),
+        origin: st.origin || {},
+        pg: Math.max(0, st.pg | 0),
+        cap: appsPageCap()
       }));
     } catch (e) {}
+  }
+  // 收掉空页（至少留 1 屏）并把停留页夹回有效范围
+  function appsTrim(st) {
+    for (var i = st.home.length - 1; i >= 0; i--) if (!st.home[i].length && st.home.length > 1) st.home.splice(i, 1);
+    if (!st.home.length) st.home.push([]);
+    st.pg = Math.max(0, Math.min(st.home.length - 1, st.pg | 0));
+  }
+  // 往某页插入一枚：指定页夹回有效范围；页内超 cap 枚时把多出的向后续页顺延（必要时续新页）
+  function appsInsert(st, k, page, idx) {
+    if (!st.home.length) st.home.push([]);
+    var cap = appsPageCap();
+    var p = Math.max(0, Math.min(st.home.length - 1, page | 0));
+    var at = (idx == null || idx < 0 || idx > st.home[p].length) ? st.home[p].length : idx;
+    st.home[p].splice(at, 0, k);
+    var cur = p;
+    while (st.home[cur].length > cap) {
+      var carry = st.home[cur].pop();
+      if (cur + 1 >= st.home.length) st.home.push([]);
+      st.home[cur + 1].unshift(carry);
+      cur++;
+    }
   }
   // 隐藏：从所在段移除、记 origin；Dock 项隐藏则留空槽
   function appsHide(st, k) {
@@ -7748,12 +7889,15 @@
     var o = null;
     var di = st.dock.indexOf(k);
     if (di > -1) { o = { zone: 'dock', slot: di }; st.dock[di] = null; }
-    else { var hi = st.home.indexOf(k); if (hi > -1) { o = { zone: 'home', slot: hi }; st.home.splice(hi, 1); } }
+    else {
+      var loc = appsLocate(st, k);
+      if (loc) { o = { zone: 'home', page: loc.p, slot: loc.i }; st.home[loc.p].splice(loc.i, 1); appsTrim(st); }
+    }
     if (!o) return false;
     st.hidden.push(k); st.origin[k] = o;
     return true;
   }
-  // 恢复：优先回 origin（原槽空则归位、否则找 Dock 空槽），都不行则回主屏
+  // 恢复：优先回 origin（Dock 原槽空则归位、否则找 Dock 空槽）；都不行则回主屏末页末尾（超 cap 续新页）
   function appsShow(st, k) {
     var hi = st.hidden.indexOf(k);
     if (hi < 0) return false;
@@ -7764,7 +7908,9 @@
       var empty = st.dock.indexOf(null);
       if (empty > -1) { st.dock[empty] = k; return true; }
     }
-    st.home.push(k);
+    if (!st.home.length) st.home.push([]);
+    var last = st.home[st.home.length - 1];
+    if (last.length >= appsPageCap()) st.home.push([k]); else last.push(k);
     return true;
   }
   function appsResetState() { try { localStorage.removeItem(APPS_KEY); } catch (e) {} }
@@ -7801,22 +7947,103 @@
     b.appendChild(im);
     return b;
   }
-  // 按 home/dock 两段重建（v3）：隐藏项彻底不渲染 —— 主屏自然挤位、Dock 留空槽 apps-slot。
+  // 主屏分屏（2026-12-18 v4）：.home 内横向分页容器 .home-pages（每页一个 section.home-page > .grid）+ 页码点 .home-dots。
+  // 滑动翻页用原生横向滚动 + scroll-snap 吸合；拖动换页由拖拽逻辑调 appsScrollToPage / appsApply(st, page)。
+  function appsPageEl() { return document.querySelector('.home .home-pages'); }
+  function appsPageW() {
+    var p = appsPageEl();
+    return (p && p.clientWidth) || window.innerWidth || 1;
+  }
+  // 当前停留在第几屏（0 起）：按滚动位置就近取整
+  function appsScrollPage() {
+    var p = appsPageEl();
+    if (!p) return 0;
+    var n = p.children.length || 1;
+    return Math.max(0, Math.min(n - 1, Math.round(p.scrollLeft / appsPageW())));
+  }
+  function appsScrollToPage(page) {
+    var p = appsPageEl();
+    if (!p) return;
+    var n = p.children.length || 1;
+    var left = Math.max(0, Math.min(n - 1, page | 0)) * appsPageW();
+    var reduce = false;
+    try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduce || !p.scrollTo) { p.scrollLeft = left; return; }
+    try { p.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { p.scrollLeft = left; }
+  }
+  // 画页码点：只有 1 屏时整体隐去；当前屏的点高亮
+  function appsPaintDots(page) {
+    var home = document.querySelector('.home');
+    if (!home) return;
+    var dots = home.querySelector('.home-dots'), p = home.querySelector('.home-pages');
+    if (!dots || !p) return;
+    var n = p.children.length;
+    dots.hidden = n < 2;
+    if (dots.children.length !== n) {
+      dots.textContent = '';
+      for (var i = 0; i < n; i++) dots.appendChild(document.createElement('i'));
+    }
+    for (var j = 0; j < n; j++) dots.children[j].className = j === page ? 'on' : '';
+  }
+  // 记住停留页：滑动停下后写入存档 pg（拖拽中由拖拽结束统一写）
+  var appsPgTm = 0;
+  function appsSavePage(page) {
+    clearTimeout(appsPgTm);
+    appsPgTm = setTimeout(function () {
+      var s = appsReadState();
+      if ((s.pg | 0) !== page) { s.pg = page; appsWriteState(s); }
+    }, 160);
+  }
+  function appsAboutText(st) {
+    return appsCountHome(st) + ' 枚' + (st.home.length > 1 ? ' · ' + st.home.length + ' 页' : '');
+  }
+
+  // 按 home 分屏 / dock 两段重建（v4）：隐藏项彻底不渲染 —— 主屏自然挤位、Dock 留空槽 apps-slot。
+  // keepPage 指定重建后停在第几屏；不指定则尽量保持原滚动位置（拖拽中以 d.page 为准）。
   // 并同步设置页两组开关格与关于页计数。点击仍走 document 级委托（按 data-* 属性），重建节点不影响分发。
-  function appsApply(st) {
+  function appsApply(st, keepPage) {
     st = st || appsReadState();
-    var grid = document.querySelector('.home .grid'), dock = document.querySelector('.dockbar');
-    if (!grid || !dock) return;
-    if (!grid.__rebuild) { appsCaptureSources(); grid.__rebuild = true; }
-    grid.textContent = '';
-    dock.textContent = '';
-    // 主屏：home 数组顺序渲染，隐藏项不在其中 → 自动挤位
-    st.home.forEach(function (k) {
-      var a = APP_BY[k]; if (!a) return;
-      var node = appsHomeNode(a);
-      if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
-      grid.appendChild(node);
+    var home = document.querySelector('.home'), dock = document.querySelector('.dockbar');
+    if (!home || !dock) return;
+    if (!home.__rebuild) { appsCaptureSources(); home.__rebuild = true; }
+    var pagesEl = home.querySelector('.home-pages');
+    var justBuilt = false;
+    if (!pagesEl) {
+      justBuilt = true;
+      home.textContent = '';
+      pagesEl = document.createElement('div');
+      pagesEl.className = 'home-pages';
+      var dots = document.createElement('div');
+      dots.className = 'home-dots'; dots.hidden = true; dots.setAttribute('aria-hidden', 'true');
+      home.appendChild(pagesEl); home.appendChild(dots);
+      pagesEl.addEventListener('scroll', function () {
+        if (appsDrag) { appsPaintDots(appsScrollPage()); return; }
+        var p = appsScrollPage();
+        appsPaintDots(p);
+        appsSavePage(p);
+      }, { passive: true });
+    }
+    // 首次建页（刷新/重开）按存档恢复上次停留页；之后重建尽量保持当前滚动位置（拖拽中以 d.page 为准）
+    var prevPage = justBuilt ? (st.pg | 0) : Math.round(pagesEl.scrollLeft / appsPageW());
+    if (appsDrag && appsDrag.page != null) prevPage = appsDrag.page;
+    var wantPage = (typeof keepPage === 'number') ? keepPage : prevPage;
+    pagesEl.textContent = '';
+    // 主屏：每屏一个独立宫格（隐藏项不在其中 → 自动挤位）；每屏最多 20 枚
+    (st.home.length ? st.home : [[]]).forEach(function (list, pi) {
+      var sec = document.createElement('section');
+      sec.className = 'home-page'; sec.setAttribute('data-hp', pi);
+      var grid = document.createElement('div');
+      grid.className = 'grid';
+      list.forEach(function (k) {
+        var a = APP_BY[k]; if (!a) return;
+        var node = appsHomeNode(a);
+        if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
+        grid.appendChild(node);
+      });
+      sec.appendChild(grid);
+      pagesEl.appendChild(sec);
     });
+    dock.textContent = '';
     // Dock：4 槽，有 key 渲染图标、null 渲染空槽（虚线占位、可拖入）
     st.dock.forEach(function (k) {
       if (k == null) {
@@ -7839,19 +8066,27 @@
         var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
         if (b) gDock.appendChild(b);
       });
-      st.home.forEach(function (k) {
-        var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
-        if (b) gHome.appendChild(b);
+      st.home.forEach(function (pg) {
+        pg.forEach(function (k) {
+          var b = document.querySelector('#scr-settings .se-app[data-seapp="' + k + '"]');
+          if (b) gHome.appendChild(b);
+        });
       });
     }
-    // 关于页「主屏图标」计数 = 主屏可见数
+    // 关于页「主屏图标」计数 = 主屏可见数（多屏时附页数）
     var iconsEl = document.querySelector('#scr-settings .se-about-icons');
-    if (iconsEl) iconsEl.textContent = st.home.length + ' 枚';
+    if (iconsEl) iconsEl.textContent = appsAboutText(st);
+    // 回到目标屏（重建后 scrollLeft 归 0，这里立刻摆正，不做动画）
+    var last = Math.max(0, Math.min(st.home.length - 1, wantPage | 0));
+    pagesEl.scrollLeft = last * appsPageW();
+    appsPaintDots(last);
   }
-  /* ---------- 主屏/Dock 图标拖动排序（2026-12-17，v3 2026-12-18 改 iOS 手感）：长按进入编辑抖动；
-     同区实时插入重排；跨区（主屏↔Dock）为移入/移出（Dock 空槽可填、图标可拿下），不对调。
+  /* ---------- 主屏/Dock 图标拖动排序（2026-12-17；v3 2026-12-18 改 iOS 手感；v4 同日增主屏分屏）：
+     长按进入编辑抖动；同屏实时挤位重排；跨区（主屏↔Dock）为移入/移出（Dock 空槽可填、图标可拿下），不对调；
+     主屏图标拖到左/右屏幕边缘停约 0.6 秒自动翻屏，最末屏右缘停住拖出新一屏；松手落在哪屏就挤进哪屏，空屏自动收回；
      松手即写存档；点空白处退出编辑态。 ---------- */
   var appsEditing = false, appsDrag = null, appsPress = null, appsSuppressClick = false;
+  var APPS_EDGE = 30, APPS_DWELL = 600;   // 边缘翻屏感应带（px）与停留时长（ms）
 
   function appsKeyOf(el) {
     if (!el || !el.getAttribute) return '';
@@ -7894,7 +8129,7 @@
     if (!e) {
       e = document.createElement('div');
       e.id = 'appsEditTip'; e.className = 'apps-edit-tip';
-      e.textContent = '拖动图标调整位置 · 点空白处完成';
+      e.textContent = '拖动排序 · 拖到屏幕边缘翻页 · 点空白完成';
       document.body.appendChild(e);
     }
     return e;
@@ -7943,66 +8178,145 @@
     ghost.style.left = r.left + 'px';
     ghost.style.top = r.top + 'px';
     document.body.appendChild(ghost);
-    appsDrag = { k: k, ghost: ghost, ox: x - r.left, oy: y - r.top, st: appsReadState(), changed: false, dropOver: null };
+    var page = appsScrollPage();
+    var st = appsReadState();
+    st.pg = page;
+    appsDrag = { k: k, ghost: ghost, ox: x - r.left, oy: y - r.top, st: st, changed: false, dropOver: null, page: page, lastX: x, lastY: y, edgeDir: 0, edgeTm: 0 };
     el.classList.add('apps-src');
   }
   // 拖动源所在段：'home' / 'dock'
   function appsSrcZone(st, k) { return st.dock.indexOf(k) > -1 ? 'dock' : 'home'; }
+  // 边缘感应方向：1 右缘 / -1 左缘 / 0 不在边缘带
+  function appsEdgeDirAt(x) {
+    var W = window.innerWidth || 1;
+    if (x >= W - APPS_EDGE) return 1;
+    if (x <= APPS_EDGE) return -1;
+    return 0;
+  }
+  function appsEdgeStop(d) {
+    if (d.edgeTm) { clearTimeout(d.edgeTm); d.edgeTm = 0; }
+    d.edgeDir = 0;
+  }
+  // 拖拽翻屏：dir=1 翻到下一屏（已在末屏则新建一屏并翻过去）；dir=-1 翻回上一屏。返回是否翻成
+  function appsDragFlip(d, dir) {
+    var st = d.st, cur = d.page | 0, n = st.home.length;
+    if (dir === 1) {
+      if (cur >= n - 1) {
+        if (!st.home[cur].length) return false;   // 末屏已是空屏：不再续空屏
+        st.home.push([]);                          // 末屏右缘停住 → 拖出新一屏（iOS 式）
+        d.page = cur + 1;
+        appsClearDrop(); d.dropOver = null;
+        appsApply(st, d.page);
+        return true;
+      }
+      d.page = cur + 1;
+    } else {
+      if (cur <= 0) return false;
+      d.page = cur - 1;
+    }
+    appsClearDrop(); d.dropOver = null;
+    appsScrollToPage(d.page);
+    return true;
+  }
+  // 贴边停留计时：到点翻屏；翻成后若指针仍贴边则继续计时（可连翻 / 连新建）
+  function appsEdgeArm(d, dir) {
+    d.edgeDir = dir;
+    d.edgeTm = setTimeout(function () {
+      d.edgeTm = 0;
+      if (appsDrag !== d) return;
+      if (appsEdgeDirAt(d.lastX) !== dir) { d.edgeDir = 0; return; }
+      if (appsDragFlip(d, dir)) {
+        if (appsEdgeDirAt(d.lastX) === dir) appsEdgeArm(d, dir); else d.edgeDir = 0;
+      } else d.edgeDir = 0;
+    }, APPS_DWELL);
+  }
+  function appsEdgeCheck(d, x) {
+    if (appsSrcZone(d.st, d.k) !== 'home') { appsEdgeStop(d); return; }   // 只有主屏图标拖拽才翻屏
+    var dir = appsEdgeDirAt(x);
+    if (!dir) { appsEdgeStop(d); return; }
+    if (d.edgeDir === dir && d.edgeTm) return;
+    appsEdgeStop(d);
+    appsEdgeArm(d, dir);
+  }
   function appsDragMove(x, y) {
     var d = appsDrag;
     if (!d) return;
+    d.lastX = x; d.lastY = y;
     d.ghost.style.transform = 'translate(' + (x - d.ox - parseFloat(d.ghost.style.left)) + 'px,' + (y - d.oy - parseFloat(d.ghost.style.top)) + 'px)';
     var over = appsIconAt(x, y);
-    if (!over || over.classList.contains('apps-ghost')) { appsClearDrop(); d.dropOver = null; return; }
-    var zone = appsZoneOf(over);
+    if (over && over.classList.contains('apps-ghost')) over = null;
+    var zone = over ? appsZoneOf(over) : '';
+    // 主屏图标只认当前停留屏上的（平滑翻屏途中邻屏图标可能半露在视口，避免误判落点）
+    if (over && zone === 'home') {
+      var tl0 = appsLocate(d.st, appsKeyOf(over));
+      if (!tl0 || tl0.p !== d.page) { over = null; zone = ''; }
+    }
+    if (!over) { appsClearDrop(); d.dropOver = null; appsEdgeCheck(d, x); return; }
     var srcZone = appsSrcZone(d.st, d.k);
     if (zone === srcZone) {
-      // 同段：实时挤位重排。目标可能是图标或空槽。
-      appsClearDrop(); d.dropOver = null;
       if (zone === 'home') {
-        var hi = d.st.home.indexOf(d.k), ht = d.st.home.indexOf(over && appsKeyOf(over));
-        if (hi > -1 && ht > -1 && hi !== ht) {
-          d.st.home.splice(hi, 1); d.st.home.splice(ht, 0, d.k);
-          d.changed = true; appsApply(d.st);
+        var tk = appsKeyOf(over);
+        var sloc = appsLocate(d.st, d.k), tloc = appsLocate(d.st, tk);
+        if (sloc && tloc && tloc.p === sloc.p) {
+          // 同屏：实时挤位重排
+          appsClearDrop(); d.dropOver = null;
+          if (sloc.i !== tloc.i) {
+            var pg = d.st.home[sloc.p];
+            pg.splice(sloc.i, 1); pg.splice(tloc.i, 0, d.k);
+            d.changed = true; appsApply(d.st, d.page);
+          }
+        } else if (sloc && tloc) {
+          // 跨屏：只高亮落点，松手时移入目标屏对应位置
+          if (d.dropOver !== over) { appsClearDrop(); over.classList.add('apps-drop'); d.dropOver = over; }
         }
       } else {
         // Dock 内：只在两个非空槽之间换位（空槽留给跨段移入）
+        appsClearDrop(); d.dropOver = null;
         var k2 = appsKeyOf(over);
         var di = d.st.dock.indexOf(d.k), ti = k2 ? d.st.dock.indexOf(k2) : -1;
         if (di > -1 && ti > -1 && di !== ti) {
           d.st.dock[di] = k2; d.st.dock[ti] = d.k;
-          d.changed = true; appsApply(d.st);
+          d.changed = true; appsApply(d.st, d.page);
         }
       }
     } else {
       // 跨段：只高亮目标，松手时执行移入/移出，避免中间态抖动
       if (zone === 'dock') {
         var kslot = appsKeyOf(over);
-        if (kslot && d.st.dock.indexOf(kslot) > -1) { appsClearDrop(); d.dropOver = null; return; } // 满槽不可落入
+        if (kslot && d.st.dock.indexOf(kslot) > -1) { appsClearDrop(); d.dropOver = null; appsEdgeCheck(d, x); return; } // 满槽不可落入
       }
       if (d.dropOver !== over) { appsClearDrop(); over.classList.add('apps-drop'); d.dropOver = over; }
     }
+    appsEdgeCheck(d, x);
   }
   function appsEndDrag(x, y) {
     var d = appsDrag;
     if (!d) return;
     appsDrag = null;
+    appsEdgeStop(d);
     appsClearDrop();
     if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    var curPage = Math.max(0, Math.min(d.st.home.length - 1, d.page | 0));
     if (x != null && y != null) {
       var over = appsIconAt(x, y);
+      if (over && over.classList.contains('apps-ghost')) over = null;
+      var srcZone = appsSrcZone(d.st, d.k);
+      // 主屏落点只认当前停留屏（平滑翻屏收尾时邻屏图标可能半露在视口）
+      if (over && appsZoneOf(over) === 'home') {
+        var tlChk = appsLocate(d.st, appsKeyOf(over));
+        if (!tlChk || tlChk.p !== curPage) over = null;
+      }
       if (over) {
         var zone = appsZoneOf(over);
-        var srcZone = appsSrcZone(d.st, d.k);
         if (zone !== srcZone) {
           if (srcZone === 'home' && zone === 'dock') {
             // 主屏 → Dock：仅空槽可移入（满槽需先移出一个）
             var kslot = appsKeyOf(over);
             if (!kslot || d.st.dock.indexOf(kslot) < 0) {
               var empty = [].slice.call(document.querySelectorAll('.dockbar > *')).indexOf(over);
-              var hi = d.st.home.indexOf(d.k);
-              if (hi > -1 && empty > -1) {
-                d.st.home.splice(hi, 1);
+              var sloc0 = appsLocate(d.st, d.k);
+              if (sloc0 && empty > -1) {
+                d.st.home[sloc0.p].splice(sloc0.i, 1);
                 d.st.dock[empty] = d.k;
                 d.changed = true;
               }
@@ -8010,32 +8324,51 @@
               appsDragToast('Dock 已满，请先移出一个图标');
             }
           } else if (srcZone === 'dock' && zone === 'home') {
-            // Dock → 主屏：移出到目标位置（挤位），Dock 留空槽
+            // Dock → 主屏：移出并挤到目标图标位置（Dock 留空槽）
             var di = d.st.dock.indexOf(d.k);
-            var ht = d.st.home.indexOf(appsKeyOf(over));
+            var tl = appsLocate(d.st, appsKeyOf(over));
             if (di > -1) {
               d.st.dock[di] = null;
-              if (ht > -1) d.st.home.splice(ht, 0, d.k); else d.st.home.push(d.k);
+              if (tl) appsInsert(d.st, d.k, tl.p, tl.i); else appsInsert(d.st, d.k, curPage, null);
               d.changed = true;
             }
           }
+        } else if (srcZone === 'home' && zone === 'home') {
+          // 同在主屏但跨屏（翻到另一屏后落在其图标上）：从原屏移出、挤到目标位置
+          var sk = appsLocate(d.st, d.k), tk = appsLocate(d.st, appsKeyOf(over));
+          if (sk && tk && sk.p !== tk.p) {
+            d.st.home[sk.p].splice(sk.i, 1);
+            appsInsert(d.st, d.k, tk.p, tk.i);
+            d.changed = true;
+          }
         }
-        // 同段位移已在 appsDragMove 实时完成并记入 d.changed
+        // 同区同位位移（同屏挤位 / Dock 内换位）已在 appsDragMove 实时完成并记入 d.changed
       } else {
-        // 落在空白处：Dock 图标拖到主屏空白 → 移出、自动排到主屏末尾（Dock 留空槽）
-        var srcZone = appsSrcZone(d.st, d.k);
         if (srcZone === 'dock' && appsHomeBlankAt(x, y)) {
-          var di = d.st.dock.indexOf(d.k);
-          if (di > -1) {
-            d.st.dock[di] = null;
-            d.st.home.push(d.k);
+          // Dock → 主屏空白：移出到当前屏末尾
+          var di2 = d.st.dock.indexOf(d.k);
+          if (di2 > -1) {
+            d.st.dock[di2] = null;
+            appsInsert(d.st, d.k, curPage, null);
+            d.changed = true;
+          }
+        } else if (srcZone === 'home') {
+          // 主屏图标落在当前屏空白（可能已翻到别屏）：从原屏移出、排到当前屏末尾
+          var sl2 = appsLocate(d.st, d.k);
+          if (sl2 && sl2.p !== curPage) {
+            d.st.home[sl2.p].splice(sl2.i, 1);
+            appsInsert(d.st, d.k, curPage, null);
             d.changed = true;
           }
         }
       }
     }
-    if (d.changed) appsWriteState(d.st);
-    appsApply();
+    appsTrim(d.st);
+    // 停留页落在图标最终所在屏（拖到 Dock 则留在当前翻到的屏）
+    var fl = appsLocate(d.st, d.k);
+    d.st.pg = fl ? fl.p : Math.max(0, Math.min(d.st.home.length - 1, curPage));
+    appsWriteState(d.st);
+    appsApply(d.st, d.st.pg);
   }
   function appsBindDnD() {
     document.addEventListener('pointerdown', function (e) {
@@ -8105,6 +8438,22 @@
       if (!appsIconEl(e.target)) appsExitEdit();
     }, true);
   }
+
+  // 视口容量看守（v5）：换机型 / 旋转 / 折叠屏展开等令实算容量变化时，按新容量重排并重绘（顺序不变）。
+  // 尚无存档时不动作（首次落盘的默认排布本就按当前容量算）。
+  var appsCapTm = 0;
+  function appsSyncCap() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
+    if (!raw || !raw.v) return;
+    var cap = appsPageCap();
+    if (raw.v === 5 && (raw.cap | 0) === cap) return;
+    if (raw.v !== 5 && raw.v !== 4 && raw.v !== 3 && !raw.order && !Array.isArray(raw)) return;
+    var st = appsReadState();   // 内部已按新容量重切并写回
+    if (!appsDrag) appsApply(st);
+  }
+  window.addEventListener('resize', function () { clearTimeout(appsCapTm); appsCapTm = setTimeout(appsSyncCap, 260); });
+  window.addEventListener('orientationchange', function () { clearTimeout(appsCapTm); appsCapTm = setTimeout(appsSyncCap, 320); });
 
   // 供仿 Safari 读取：打开时是否只给一张空白新标签页
   function stFxBlank() { return !!stRead().fxBlank; }
@@ -8392,7 +8741,7 @@
       toastTm = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
     }
     var iconsEl = el.querySelector('.se-about-icons');
-    if (iconsEl) iconsEl.textContent = document.querySelectorAll('.home .app').length + ' 枚';
+    if (iconsEl) iconsEl.textContent = appsAboutText(appsReadState());
 
     // 预览里的时间与锁屏一致（24 小时制 + 日期星期）
     function tickPrev() {

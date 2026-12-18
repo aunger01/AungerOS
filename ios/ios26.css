@@ -2445,6 +2445,39 @@ html[data-ios-wall="custom"] { --ios-scrim: linear-gradient(180deg, rgba(8, 10, 
   .app .lb { font-size: 10.5px; }
 }
 
+/* ---------- 主屏分屏（2026-12-18 v4）：横向滑动翻页 + 页码点；每屏 4 列 × 5 排最多 20 枚 ---------- */
+/* .home 退成纯定位容器（原 padding 交给每屏 .home-page）；早于 JS 重建时静态 .grid 仍按原边距显示 */
+.home { padding: 0; overflow: hidden; }
+.home > .grid { padding: calc(20px + env(safe-area-inset-top)) 24px 130px; box-sizing: border-box; }
+.home-pages {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain; touch-action: pan-x;
+  scrollbar-width: none;
+}
+.home-pages::-webkit-scrollbar { display: none; }
+.home-page {
+  flex: 0 0 100%; width: 100%; height: 100%; box-sizing: border-box;
+  padding: calc(20px + env(safe-area-inset-top)) 24px 130px;
+  overflow: hidden; position: relative;
+  scroll-snap-align: start; scroll-snap-stop: always;
+}
+.home-page .grid { position: relative; z-index: 2; }
+/* 页码点：Dock 上方居中，当前屏高亮；只有一屏时整排隐去 */
+.home-dots {
+  position: absolute; left: 0; right: 0; bottom: calc(110px + env(safe-area-inset-bottom));
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  z-index: 12; pointer-events: none;
+}
+.home-dots[hidden] { display: none; }
+.home-dots i {
+  display: block; width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.38);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.home-dots i.on { background: #fff; transform: scale(1.15); }
+
 /* ---------- 主屏/Dock 图标拖动排序（2026-12-17）：长按抖动 → 拖动换位，点空白退出 ---------- */
 .home .app, .dockbar > button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
 /* Dock 空槽（v3 模型）：隐藏 Dock 图标后留下，常态即显虚线框提示可拖入；
@@ -2463,7 +2496,8 @@ body.apps-editing .dockbar .apps-slot::before { opacity: 1; border-color: rgba(2
   50% { transform: rotate(1.8deg); }
   100% { transform: rotate(-1.8deg); }
 }
-body.apps-editing { touch-action: none; overscroll-behavior: none; }
+/* 编辑态不再整体 touch-action:none（图标自身已是 none，空白处仍可左右滑翻屏看别页） */
+body.apps-editing { overscroll-behavior: none; }
 body.apps-editing .home .app,
 body.apps-editing .dockbar > button {
   animation: appsJiggle 0.28s infinite ease-in-out;
