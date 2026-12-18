@@ -54,8 +54,8 @@ CONVENTIONS.md          双端开发规范与源码导读（电脑端/手机端�
 index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
 desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
 mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
-manifest.json           PWA manifest（icons 用 *-v2.png；description 文案也要与新标签一致；theme_color/background_color 为三端共用兜底色 `#1e2a6e`，start_url 保持 `/` 靠 index.html 按 UA 分流）
-apple-touch-icon-v2.png **当前生效**的主屏图标（无 alpha，见 §11）
+manifest.json           PWA manifest（icons 用 *-v3.png；description 文案也要与新标签一致；theme_color/background_color 为三端共用兜底色 `#1e2a6e`，start_url 保持 `/` 靠 index.html 按 UA 分流）
+apple-touch-icon-v3.png **当前生效**的主屏图标（无 alpha，见 §11）；v2 为旧版（黄 A 浅底），保留不引用
 apple-touch-icon.png / apple-touch-icon-precomposed.png  历史遗留，勿当现行图标改；head 与 manifest 均不引用
 favicon.ico             站点根 favicon（与 site/favicon.ico 是两个文件）
 image-slot.js           上游 omelette 脚手架的 `<image-slot>` 组件，桌面页加载，保持原样别接业务
@@ -651,8 +651,8 @@ window.addEventListener('message', onToolMsg);
 配套：
 
 - `functions/index.js` 用 `env.ASSETS.fetch()` 取目标页正文后 **200 直出**，异常才 `Response.redirect(...,302)` 兜底；
-- `manifest.json` 的 icons 全部指向 `os/icons/aunger-{192,512}-v2.png`，MIME 见 §5.3；
-- 三个页面 head 统一 `<link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />`，**不要**再加 `sizes` 与 `apple-touch-icon-precomposed`（旧 WebKit 会误判跳过）。
+- `manifest.json` 的 icons 全部指向 `os/icons/aunger-{192,512,1024}-v3.png`，MIME 见 §5.3；
+- 三个页面 head 统一 `<link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />`，**不要**再加 `sizes` 与 `apple-touch-icon-precomposed`（旧 WebKit 会误判跳过）。
 
 排查顺序：图标本身是否 RGB 无透明 → URL 是否干净 → 入口是否 200 → manifest MIME → 最后才怀疑 iOS 缓存（**已添加的书签不会自动刷新，必须删掉重加**）。
 
