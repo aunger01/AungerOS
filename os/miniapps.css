@@ -1858,3 +1858,86 @@
 /* 结算遮罩盖住整张牌桌 */
 .so-over { position: absolute; inset: 0; z-index: 60; border-radius: 14px; background: rgba(246, 247, 250, 0.82); }
 .so-over[hidden] { display: none; }
+
+/* ============================================================
+   小游戏 推箱子（os/sokoban.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   16 关手工小图，方向键 / WASD 或点击玩家相邻格移动，箱子推到绿点过关；
+   冷灰蓝底板 + 暖米色地板 + 橙木箱（箱子归位变绿），与手机端同一套视觉
+   ============================================================ */
+.window.app-sokoban { overflow: hidden; background: #f6f7fa; }
+.window.app-sokoban .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-sokoban .win-title { color: #262b36; font-weight: 600; }
+.window.app-sokoban .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-sokoban .g-app { width: 460px; height: 600px; flex: none; position: relative; }
+.sb-brand { font-size: 25px; letter-spacing: -0.6px; }
+.sb-pills { display: flex; align-items: center; gap: 6px; }
+.sb-pill {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 10px;
+  border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 600; color: #6b7385; white-space: nowrap; line-height: 1;
+}
+.sb-pill b { color: #262b36; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sb-bar { margin: 8px 0 10px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.sb-sel {
+  padding: 5px 6px; border: 0; border-radius: 8px; background: rgba(58, 74, 108, 0.09);
+  color: #262b36; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;
+  max-width: 118px;
+}
+.sb-sel:hover { background: rgba(58, 74, 108, 0.15); }
+.sb-bar .g-hint { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sb-hint { font-weight: 600; color: #6b7385; transition: color 0.2s ease; }
+.sb-hint.hot { color: #3a528c; }
+.sb-board-wrap {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.sb-board {
+  display: grid; gap: 2px; padding: 8px; border-radius: 16px;
+  background: linear-gradient(180deg, #dfe6f2 0%, #cdd8ea 100%);
+  box-shadow: inset 0 2px 7px rgba(40, 60, 100, 0.18), 0 1px 3px rgba(40, 55, 90, 0.14);
+}
+.sb-c { position: relative; box-sizing: border-box; width: var(--sb-cell); height: var(--sb-cell); border-radius: 5px; }
+.sb-floor { cursor: pointer; background: linear-gradient(180deg, #fffdf7 0%, #eee2c9 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(150,120,70,0.18); }
+.sb-wall { background: linear-gradient(180deg, #8b96ab 0%, #626d84 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), inset 0 -2px 0 rgba(20,30,55,0.2); }
+.sb-goal { position: absolute; inset: 31%; border: 2.5px solid #53a882; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5); }
+.sb-box {
+  position: absolute; inset: 4%; border-radius: 5px; pointer-events: none;
+  background: linear-gradient(180deg, #e9a566 0%, #d0803f 55%, #a95c2a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 190, 0.85), inset 0 -2px 0 rgba(90, 45, 18, 0.3), 0 2px 3px rgba(70, 45, 25, 0.3);
+}
+.sb-box::before, .sb-box::after {
+  content: ''; position: absolute; left: 12%; right: 12%; top: 48%; height: 2px;
+  background: rgba(120, 60, 25, 0.55); transform-origin: center;
+}
+.sb-box::before { transform: rotate(45deg); }
+.sb-box::after { transform: rotate(-45deg); }
+.sb-box-on {
+  background: linear-gradient(180deg, #9bd39c 0%, #67a878 55%, #478765 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -2px 0 rgba(30,80,50,0.28), 0 0 0 2px rgba(83,168,130,0.5), 0 2px 3px rgba(30,70,50,0.25);
+}
+.sb-box-on::before, .sb-box-on::after { background: rgba(30, 85, 55, 0.42); }
+.sb-player {
+  position: absolute; inset: 12% 18% 6%; border-radius: 42% 42% 36% 36%; pointer-events: none;
+  background: linear-gradient(180deg, #5f8aca 0%, #3d629f 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 3px rgba(35,55,95,0.35);
+}
+.sb-player::before {
+  content: ''; position: absolute; left: 4%; right: 4%; top: -18%; height: 46%;
+  border-radius: 50% 50% 3px 3px;
+  background: linear-gradient(180deg, #ffd85e 0%, #e9a521 100%);
+  box-shadow: 0 1px 1px rgba(120,75,10,0.35);
+}
+.sb-player::after {
+  content: ''; position: absolute; left: 26%; top: 41%; width: 12%; height: 12%; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1.5px rgba(40,60,100,0.35), 10px 0 0 #fff, 10px 0 0 1.5px rgba(40,60,100,0.35);
+}
+.sb-over { border-radius: 14px; }
+.sb-over.win .g-over-title { color: #2f7d5b; }
+.sb-over .sb-next {
+  background: linear-gradient(180deg, #7e95be, #607aa8); color: #fff;
+  box-shadow: 0 1px 2px rgba(66, 92, 142, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.sb-over .sb-next:hover { background: linear-gradient(180deg, #8ba1c8, #6d86b3); }

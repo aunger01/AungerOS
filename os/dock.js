@@ -33,6 +33,7 @@
     { id: 'gomoku', name: '五子棋', tip: '五子棋', group: 'mini', icon: 'os/icons/gomoku.svg?v=20261216-3', kind: 'app' },
     { id: 'catchcat', name: '围住小猫', tip: '围住小猫', group: 'mini', icon: 'os/icons/catchcat.svg?v=20261216-5', kind: 'app' },
     { id: 'sudoku', name: '数独', tip: '数独', group: 'mini', icon: 'os/icons/sudoku.svg?v=20261216-7', kind: 'app' },
+    { id: 'sokoban', name: '推箱子', tip: '推箱子', group: 'mini', icon: 'os/icons/sokoban.svg?v=20261218-1', kind: 'app' },
     { id: 'solitaire', name: '纸牌', tip: '纸牌', group: 'mini', icon: 'os/icons/solitaire.svg?v=20261216-12', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg?v=20261215-21', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg?v=20261215-24', kind: 'app' },
