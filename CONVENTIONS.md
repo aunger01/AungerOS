@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-18（手机端资源戳 `ios/ios.css?v=20261217-6`、`ios26.css?v=20261218-13`、`ios/apps.js?v=20261218-13`；桌面端 `os/os.css?v=20261218-09`、`os/miniapps.css?v=20261218-09`、`os/apps.js?v=20261218-09`、`os/launchpad.js?v=20261218-09`、`os/dock.js?v=20261218-10`、`os/wallpaper.js?v=20261215-28`；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-18（手机端资源戳 `ios/ios.css?v=20261217-6`、`ios26.css?v=20261218-13`、`ios/apps.js?v=20261218-13`；桌面端 `os/os.css?v=20261218-11`、`os/miniapps.css?v=20261218-11`、`os/apps.js?v=20261218-11`、`os/launchpad.js?v=20261218-11`、`os/dock.js?v=20261218-11`、`os/wallpaper.js?v=20261215-28`；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -90,7 +90,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 1. **`os/launchpad.js`**：顶部 `APPS` 数组是启动台应用清单（`id / name / icon / 标记位如 calc:true`）；`launch()` 按标记分派到 `openXxx()`；`lazyScript(file, flag, api, arg)` 动态插 `<script src="…?v=V">` 完成懒加载（`V` 是该文件顶部的版本常量）；对外暴露 `XZLaunchpad.openApp(id, arg)`——**Dock、菜单栏、桌面小组件都走这个统一入口**开应用。
 2. **`os/dock.js`**：`ITEMS` 是 Dock 候选总表（`id/name/tip/group/icon/kind`），`DEFAULT` 是默认的 9 个（启动台、终端、访达、Safari、通讯录 │ 豆包、元宝搜索、视频号、公众号；2026-12-17 下架 MonkeyCode 后由 10 变 9）；`read()` 读 `xz.settings.v1.dock`（缺省/损坏回退默认，且强制补回 `launchpad`）；用 `--dk` CSS 变量按数量缩放图标（≤10 个 64px，多 1 个 −4px，最小 40px，上限 16 个）；对外 `window.XZDock`，监听 `xz-settings` 重绘。
-3. **`os/settings.js`**：`XZSettings.open(tab)` 打开 760×560 的设置窗口；左栏五项导航：`look`（外观：深浅色、壁纸、自定义壁纸）/ `desk`（时钟秒、Dock 自动隐藏、Dock 图标 25 项开关）/ `widgets`（桌面小组件开关与位置复位）/ `safari`（关闭默认站点）/ `about`（计数、资源版本、恢复默认）。读写都走本文件里的 `read()/save()/apply()/sync(el)`，状态存 `localStorage['xz.settings.v1']`，写 `html[data-*]` 驱动 CSS，并派发 `xz-settings` 事件；重启恢复靠首帧内联脚本 + 各模块读同一份存储。
+3. **`os/settings.js`**：`XZSettings.open(tab)` 打开 760×560 的设置窗口；左栏五项导航：`look`（外观：深浅色、壁纸、自定义壁纸）/ `desk`（时钟秒、Dock 自动隐藏、Dock 图标 26 项开关）/ `widgets`（桌面小组件开关与位置复位）/ `safari`（关闭默认站点）/ `about`（计数、资源版本、恢复默认）。读写都走本文件里的 `read()/save()/apply()/sync(el)`，状态存 `localStorage['xz.settings.v1']`，写 `html[data-*]` 驱动 CSS，并派发 `xz-settings` 事件；重启恢复靠首帧内联脚本 + 各模块读同一份存储。
 4. **小工具（`os/<name>.js`，全局 `XZ<Name>`）**：清一色同一套路——
    ```js
    (function () {

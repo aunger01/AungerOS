@@ -2055,3 +2055,143 @@
 }
 .llk-over .llk-next:hover { background: linear-gradient(180deg, #8ba1c8, #6d86b3); }
 .llk-over .llk-next:active { background: linear-gradient(180deg, #6f86b1, #54709e); }
+
+/* ============================================================
+   小游戏 黑白棋（os/othello.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   8×8 绿毡棋盘 + 立体棋子，你执黑先下、电脑执白（简单 / 普通 / 困难三档）；
+   规则卡「怎么玩」首次进入自动弹出，可随时重看；悔棋 / 新对局
+   ============================================================ */
+.window.app-othello { overflow: hidden; background: #f6f7fa; }
+.window.app-othello .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-othello .win-title { color: #262b36; font-weight: 600; }
+.window.app-othello .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-othello .g-app { width: 460px; height: 600px; flex: none; position: relative; --ot-cell: 50px; }
+.ot-brand { font-size: 25px; letter-spacing: -0.6px; }
+.ot-pills { display: flex; align-items: center; gap: 6px; }
+.ot-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.ot-pill b { color: #262b36; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 13px; text-align: center; }
+.ot-mini { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 -1px 2px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.2); }
+.ot-mini.b { background: radial-gradient(circle at 36% 30%, #5a6472, #141a22 70%); }
+.ot-mini.w { background: radial-gradient(circle at 36% 30%, #fff, #cfd6e0 78%); }
+
+.ot-bar { margin: 8px 0 4px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.ot-bar .g-btn { flex: none; padding: 5px 10px; white-space: nowrap; }
+.ot-diffwrap {
+  display: flex; gap: 3px; flex: none; margin-right: auto;
+  background: rgba(58, 74, 108, 0.08); padding: 3px; border-radius: 12px;
+}
+.ot-diff {
+  border: 0; padding: 5px 10px; border-radius: 9px; background: transparent;
+  font: inherit; font-size: 11.5px; font-weight: 700; color: #7a8292; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ot-diff:hover { color: #46506a; }
+.ot-diff.on { background: #fff; color: #2f5ea8; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.16); }
+
+/* 提示行：左提示语 + 右行棋状态，独占一行，不被按钮挤压 */
+.ot-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; flex: none; min-height: 16px; }
+.ot-hint {
+  flex: 1; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  font-size: 11.5px; font-weight: 600; color: #6b7385; white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.ot-hint.hot { color: #3a528c; }
+.ot-turn { flex: none; font-size: 11.5px; font-weight: 700; color: #2f5ea8; white-space: nowrap; }
+
+/* 棋盘：绿毡底 + 深色格线，格子尺寸由 JS 写 --ot-cell */
+.ot-board-wrap {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.ot-board {
+  display: grid; gap: 1px; padding: 8px; border-radius: 16px;
+  background: linear-gradient(180deg, #2f7d5b 0%, #1c5c40 100%);
+  box-shadow: inset 0 2px 8px rgba(0, 30, 15, 0.35), 0 2px 6px rgba(40, 55, 90, 0.22);
+}
+.ot-c {
+  box-sizing: border-box; width: var(--ot-cell); height: var(--ot-cell); border-radius: 2px;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(8, 34, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex; align-items: center; justify-content: center;
+}
+.ot-c.can { cursor: pointer; }
+.ot-disc {
+  width: 84%; height: 84%; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transform-style: preserve-3d;
+}
+.ot-disc.b { background: radial-gradient(circle at 36% 28%, #6b7686, #2b323d 46%, #0b0f16 100%); }
+.ot-disc.w { background: radial-gradient(circle at 36% 28%, #ffffff, #f2f4f8 50%, #c6ced9 100%); }
+.ot-dot {
+  width: 26%; height: 26%; border-radius: 50%; pointer-events: none;
+  background: rgba(127, 224, 176, 0.72); box-shadow: 0 0 0 3px rgba(127, 224, 176, 0.22);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.ot-c.can:hover .ot-dot { transform: scale(1.5); background: rgba(152, 240, 192, 0.95); }
+.ot-c.ot-flip .ot-disc { animation: ot-flip 0.36s cubic-bezier(0.3, 0.8, 0.4, 1); }
+@keyframes ot-flip {
+  0% { transform: rotateY(90deg) scale(0.82); }
+  55% { transform: rotateY(20deg) scale(1.04); }
+  100% { transform: rotateY(0) scale(1); }
+}
+
+/* 结算遮罩（盖住棋盘区） */
+.ot-over { border-radius: 14px; background: rgba(232, 237, 247, 0.84); }
+.ot-over .g-over-title.ot-win { color: #2f7d5b; }
+.ot-over .g-over-title.ot-lose { color: #b4563f; }
+.ot-over .g-over-sub { line-height: 1.55; min-height: 18px; }
+.ot-over .ot-again {
+  background: linear-gradient(180deg, #7e95be, #607aa8); color: #fff;
+  box-shadow: 0 1px 2px rgba(66, 92, 142, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.ot-over .ot-again:hover { background: linear-gradient(180deg, #8ba1c8, #6d86b3); }
+.ot-over .ot-again:active { background: linear-gradient(180deg, #6f86b1, #54709e); }
+
+/* 「怎么玩」规则卡：盖住整个 .g-app（含顶栏），首次进入自动弹 */
+.ot-help[hidden] { display: none; }
+.ot-help {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box;
+  background: rgba(18, 28, 48, 0.46);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+.ot-help-card {
+  position: relative; width: 100%; max-width: 346px; max-height: 100%; overflow-y: auto;
+  box-sizing: border-box; padding: 18px 16px 16px; border-radius: 18px; background: #fff;
+  box-shadow: 0 10px 32px rgba(25, 35, 65, 0.3);
+}
+.ot-help.in .ot-help-card { animation: ot-card 0.22s ease; }
+@keyframes ot-card { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.ot-help-t { margin: 0 28px 4px; font-size: 19px; font-weight: 800; color: #262b36; text-align: center; }
+.ot-help-sub { margin: 0 0 12px; font-size: 11.5px; color: #6e7482; text-align: center; }
+.ot-help-x {
+  position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(58, 74, 108, 0.08);
+  color: #6b7385; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.ot-help-x:hover { background: rgba(58, 74, 108, 0.15); }
+.ot-rules { margin: 0 0 12px; padding: 0 0 0 20px; font-size: 12.5px; line-height: 1.65; color: #3c4557; }
+.ot-rules li { margin-bottom: 6px; }
+.ot-rules b { color: #2f5ea8; font-weight: 700; }
+.ot-ex { margin: 2px 0 14px; padding: 10px 10px 9px; border-radius: 12px; background: #f4f7fb; }
+.ot-ex-line { display: flex; align-items: center; gap: 8px; }
+.ot-ex-line + .ot-ex-line { margin-top: 6px; }
+.ot-ex-lbl { flex: 0 0 42px; font-size: 10.5px; font-weight: 700; color: #7a8292; }
+.ot-ex-strip {
+  display: flex; gap: 3px; padding: 4px; border-radius: 8px;
+  background: linear-gradient(180deg, #2f7d5b 0%, #1c5c40 100%);
+  box-shadow: inset 0 1px 4px rgba(0, 30, 15, 0.3);
+}
+.ot-exc {
+  width: 32px; height: 32px; border-radius: 2px; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.06); box-shadow: inset 0 0 0 1px rgba(0, 40, 20, 0.2);
+}
+.ot-ex-cap { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: #6b7385; }
+.ot-help-ok { display: block; width: 100%; flex: none; padding: 8px 0; font-size: 13px; }
