@@ -2199,7 +2199,7 @@
    内置款只在上下边缘轻微压暗；自选照片（html[data-ios-wall="custom"]）压得重一些，保证白字可读
    ============================================================ */
 :root {
-  --wall-ios-aunger: url("../os/media/wallpaper-mobile-aunger.webp") center / cover no-repeat;
+  --wall-ios-aunger: url("../os/media/wallpaper-mobile-aunger.webp?v=20261218-17") center / cover no-repeat;
   --wall-ios-night: linear-gradient(165deg, #1e2a6e 0%, #4a2d8f 45%, #8d4bb4 75%, #c66bb2 100%);
   --wall-ios-dawn: radial-gradient(120% 60% at 80% 8%, rgba(255, 214, 150, 0.95) 0%, rgba(255, 170, 120, 0) 60%), radial-gradient(120% 70% at 10% 92%, rgba(122, 92, 172, 0.9) 0%, rgba(122, 92, 172, 0) 62%), linear-gradient(165deg, #2b1f4a 0%, #6d3e72 42%, #d97a6c 78%, #f3b27a 100%);
   --wall-ios-aurora: radial-gradient(90% 55% at 18% 12%, rgba(80, 220, 200, 0.6), transparent 62%), radial-gradient(100% 60% at 88% 22%, rgba(140, 110, 255, 0.55), transparent 64%), radial-gradient(95% 60% at 55% 100%, rgba(60, 190, 150, 0.5), transparent 62%), linear-gradient(170deg, #0c1430 0%, #16244a 45%, #0c3a3f 100%);
