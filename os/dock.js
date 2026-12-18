@@ -38,6 +38,7 @@
     { id: 'othello', name: '黑白棋', tip: '黑白棋', group: 'mini', icon: 'os/icons/othello.svg?v=20261218-1', kind: 'app' },
     { id: 'match3', name: '消消乐', tip: '消消乐', group: 'mini', icon: 'os/icons/match3.svg?v=20261218-1', kind: 'app' },
     { id: 'chess', name: '国际象棋', tip: '国际象棋', group: 'mini', icon: 'os/icons/chess.svg?v=20261218-1', kind: 'app' },
+    { id: 'xiangqi', name: '中国象棋', tip: '中国象棋', group: 'mini', icon: 'os/icons/xiangqi.svg?v=20261218-1', kind: 'app' },
     { id: 'solitaire', name: '纸牌', tip: '纸牌', group: 'mini', icon: 'os/icons/solitaire.svg?v=20261216-12', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg?v=20261215-21', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg?v=20261215-24', kind: 'app' },
