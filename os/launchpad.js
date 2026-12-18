@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261218-11';
+  var V = '20261218-12';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -24,6 +24,7 @@
     { sokoban: true, name: '推箱子', icon: 'os/icons/sokoban.svg?v=20261218-1' },
     { lianlian: true, name: '连连看', icon: 'os/icons/lianlian.svg?v=20261218-1' },
     { othello: true, name: '黑白棋', icon: 'os/icons/othello.svg?v=20261218-1' },
+    { match3: true, name: '消消乐', icon: 'os/icons/match3.svg?v=20261218-1' },
     { solitaire: true, name: '纸牌', icon: 'os/icons/solitaire.svg?v=20261216-12' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
     { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
@@ -108,7 +109,7 @@
   // 启动台顺序存档（2026-12-18）：xz.launchpad.order.v1 = key 数组；缺失/损坏/新增图标自动补齐到末尾。
   // 部分应用用 id、部分用布尔标志（calc/notes...），统一用 appKey 生成稳定标识。
   var ORDER_KEY = 'xz.launchpad.order.v1';
-  var FLAGS = ['calc', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'solitaire', 'doodle', 'pp', 'settings'];
+  var FLAGS = ['calc', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'match3', 'solitaire', 'doodle', 'pp', 'settings'];
   function appKey(a) {
     if (a.id) return a.id;
     for (var i = 0; i < FLAGS.length; i++) if (a[FLAGS[i]] === true) return FLAGS[i];
@@ -289,6 +290,7 @@
   function openSokoban() { lazyScript('os/sokoban.js', 'XZGameSokoban', 'XZGameSokoban'); }
   function openLianlian() { lazyScript('os/lianlian.js', 'XZGameLianlian', 'XZGameLianlian'); }
   function openOthello() { lazyScript('os/othello.js', 'XZGameOthello', 'XZGameOthello'); }
+  function openMatch3() { lazyScript('os/match3.js', 'XZGameMatch3', 'XZGameMatch3'); }
   function openSolitaire() { lazyScript('os/solitaire.js', 'XZGameSolitaire', 'XZGameSolitaire'); }
   function openDoodle() { lazyScript('os/doodle.js', 'XZDoodle', 'XZDoodle'); }
   function openPP() { lazyScript('os/photopea.js', 'XZPhotopea', 'XZPhotopea'); }
@@ -309,6 +311,7 @@
     if (id === 'sokoban') { openSokoban(); return; }
     if (id === 'lianlian') { openLianlian(); return; }
     if (id === 'othello') { openOthello(); return; }
+    if (id === 'match3') { openMatch3(); return; }
     if (id === 'solitaire') { openSolitaire(); return; }
     if (id === 'doodle') { openDoodle(); return; }
     if (id === 'pp') { openPP(); return; }
@@ -339,6 +342,7 @@
     if (a.sokoban) { openSokoban(); return; }
     if (a.lianlian) { openLianlian(); return; }
     if (a.othello) { openOthello(); return; }
+    if (a.match3) { openMatch3(); return; }
     if (a.solitaire) { openSolitaire(); return; }
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }

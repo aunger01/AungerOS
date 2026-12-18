@@ -2195,3 +2195,107 @@
 }
 .ot-ex-cap { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: #6b7385; }
 .ot-help-ok { display: block; width: 100%; flex: none; padding: 8px 0; font-size: 13px; }
+
+/* ============================================================
+   小游戏 消消乐（os/match3.js）—— 复用 .g-app/.g-head/.g-btn/.g-over 外壳，
+   8×8 六色软糖三消；步数制关卡（每关 24 步、目标 480 起每关 +180）、无倒计时；
+   鼠标点选或按住拖动交换相邻方块，三连即消、连锁得分翻倍，达标立即过关
+   ============================================================ */
+.window.app-match3 { overflow: hidden; background: #f6f7fa; }
+.window.app-match3 .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-match3 .win-title { color: #262b36; font-weight: 600; }
+.window.app-match3 .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-match3 .g-app { width: 460px; height: 600px; flex: none; position: relative; --m3-cell: 50px; }
+.m3-brand { font-size: 25px; letter-spacing: -0.6px; }
+.m3-pills { display: flex; align-items: center; gap: 6px; }
+.m3-pill {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 10px;
+  border-radius: 20px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.m3-pill b { color: #262b36; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.m3-bar { margin: 8px 0 4px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.m3-bar .g-btn { flex: none; padding: 5px 10px; white-space: nowrap; }
+
+/* 目标进度条：达标后转绿 */
+.m3-goal { display: flex; align-items: center; gap: 10px; margin: 2px 2px 6px; flex: none; }
+.m3-prog { flex: 1; height: 8px; border-radius: 4px; background: rgba(58, 74, 108, 0.1); overflow: hidden; }
+.m3-prog-in {
+  display: block; width: 0; height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, #7c95cf, #4f6fb0); transition: width 0.25s ease;
+}
+.m3-app.done .m3-prog-in { background: linear-gradient(90deg, #6cc79a, #3fa77a); }
+.m3-goal-txt { flex: none; font-size: 11.5px; font-weight: 600; color: #6b7385; white-space: nowrap; }
+.m3-goal-txt b { color: #2b3242; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 提示行：左提示语 + 右本关最佳，独占一行不被按钮挤压 */
+.m3-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; flex: none; min-height: 16px; }
+.m3-hint {
+  overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  font-size: 11.5px; font-weight: 600; color: #6b7385; white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.m3-hint.hot { color: #3a528c; }
+.m3-best { flex: none; font-size: 11.5px; font-weight: 600; color: #8a909d; white-space: nowrap; }
+.m3-best b { color: #6b7385; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+/* 棋盘：8×8 方阵，格径由 JS 写 --m3-cell（32~56px） */
+.m3-board-wrap {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.m3-stage {
+  position: relative; flex: none;
+  width: calc(var(--m3-cell) * 8); height: calc(var(--m3-cell) * 8); border-radius: 16px;
+}
+.m3-board {
+  position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, #edf0f6, #e0e5ef);
+  box-shadow: inset 0 2px 5px rgba(52, 68, 102, 0.12), 0 1px 3px rgba(40, 55, 90, 0.12);
+}
+.m3-grid {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  touch-action: none;
+}
+.m3-cell {
+  position: relative; box-sizing: border-box; min-width: 0; padding: 0; margin: 0; border: 0;
+  background: transparent; cursor: pointer; outline: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+/* 方块：六色软糖（红圆 / 橙星 / 蓝菱 / 紫心 / 青滴 / 绿六边），形状 + 颜色双编码 */
+.m3-t {
+  position: absolute; inset: 2px; border-radius: 9px; display: grid; place-items: center;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(30, 40, 70, 0.12), 0 1px 2px rgba(40, 55, 90, 0.16);
+  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+  will-change: transform; pointer-events: none;
+}
+.m3-t svg { width: 62%; height: 62%; display: block; fill: rgba(255, 255, 255, 0.82); pointer-events: none; }
+.m3-t.c0 { background: linear-gradient(180deg, #f8a29e, #e86866); }
+.m3-t.c1 { background: linear-gradient(180deg, #f9c874, #eda63e); }
+.m3-t.c2 { background: linear-gradient(180deg, #84a9f6, #517fe1); }
+.m3-t.c3 { background: linear-gradient(180deg, #b49ff0, #8a6ddc); }
+.m3-t.c4 { background: linear-gradient(180deg, #73d3e0, #37abbd); }
+.m3-t.c5 { background: linear-gradient(180deg, #82d8a8, #49b57c); }
+/* 选中 / 消除 / 换位 / 无效抖动 / 下落补位 */
+.m3-cell.sel .m3-t {
+  transform: scale(1.08);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), 0 0 0 2.5px rgba(58, 86, 150, 0.55), 0 2px 6px rgba(40, 55, 90, 0.25);
+}
+.m3-cell.pop .m3-t { transform: scale(0.2) rotate(12deg); opacity: 0; }
+.m3-cell.swap .m3-t { transform: scale(0.9); }
+.m3-cell.shake { animation: m3-shake 0.22s ease; }
+@keyframes m3-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.m3-cell.in .m3-t { animation: m3-in 0.19s ease; }
+@keyframes m3-in { from { transform: translateY(-14px) scale(0.88); opacity: 0.35; } to { transform: none; opacity: 1; } }
+
+/* 结算遮罩：只盖棋盘舞台，顶栏与工具条仍可见 */
+.m3-over { border-radius: 16px; background: rgba(232, 237, 247, 0.84); }
+.m3-over .g-over-title.m3-win { color: #2f7d5b; }
+.m3-over .g-over-title.m3-lose { color: #b4563f; }
+.m3-over .g-over-sub { line-height: 1.55; min-height: 18px; }
