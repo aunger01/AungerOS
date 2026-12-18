@@ -3256,3 +3256,153 @@ body.apps-editing .dockbar > button.apps-drop {
   .scr.sokoban .sb-pad-btn { height: 42px; font-size: 20px; }
   .scr.sokoban .g-btn { font-size: 13px; }
 }
+
+/* ===== 黑白棋 / 奥赛罗（手机端）===== */
+.scr.othello .ot-body {
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.othello .g-app {
+  --ot-cell: 38px;
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; height: 100%; min-height: 0; box-sizing: border-box;
+  padding: 14px 8px 10px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 40px rgba(40, 55, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.othello .ot-top { display: flex; align-items: center; gap: 6px; min-height: 42px; flex: none; }
+.scr.othello .ot-score {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 5px;
+  padding: 8px 10px; border-radius: 18px; background: rgba(58, 74, 108, 0.09);
+  font-size: 11px; font-weight: 700; color: #5c6578; white-space: nowrap; line-height: 1;
+}
+.scr.othello .ot-score b { color: #262b36; font-size: 15px; font-variant-numeric: tabular-nums; min-width: 15px; text-align: center; }
+.scr.othello .ot-mini { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 -1px 2px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.2); }
+.scr.othello .ot-mini.b { background: radial-gradient(circle at 36% 30%, #5a6472, #141a22 70%); }
+.scr.othello .ot-mini.w { background: radial-gradient(circle at 36% 30%, #fff, #cfd6e0 78%); }
+.scr.othello .ot-turn {
+  flex: 1; min-width: 0; text-align: center; font-size: 11.5px; font-weight: 600; color: #6b7385;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.scr.othello .ot-turnwho { color: #2f5ea8; }
+.scr.othello .ot-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 6px 4px 4px; min-height: 24px; }
+.scr.othello .ot-hint { font-size: 11px; font-weight: 600; color: #6b7385; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color 0.2s ease; }
+.scr.othello .ot-hint.hot { color: #d2691e; }
+.scr.othello .ot-diffwrap { display: flex; gap: 3px; flex: none; background: rgba(58, 74, 108, 0.08); padding: 3px; border-radius: 12px; }
+.scr.othello .ot-diff {
+  border: 0; padding: 5px 8px; border-radius: 9px; background: transparent;
+  font-size: 10.5px; font-weight: 700; color: #7a8292; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.scr.othello .ot-diff.on { background: #fff; color: #2f5ea8; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.16); }
+.scr.othello .ot-board-wrap {
+  position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; touch-action: manipulation;
+}
+.scr.othello .ot-board {
+  display: grid; gap: 1px; padding: 8px; border-radius: 14px;
+  background: linear-gradient(180deg, #2f7d5b 0%, #1c5c40 100%);
+  box-shadow: inset 0 2px 8px rgba(0, 30, 15, 0.35), 0 2px 5px rgba(40, 55, 90, 0.2);
+}
+.scr.othello .ot-c {
+  width: var(--ot-cell); height: var(--ot-cell); border-radius: 2px;
+  background: rgba(0, 0, 0, 0.06); box-shadow: inset 0 0 0 1px rgba(0, 40, 20, 0.16);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.othello .ot-disc {
+  width: 84%; height: 84%; border-radius: 50%;
+  box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transform-style: preserve-3d;
+}
+.scr.othello .ot-disc.b { background: radial-gradient(circle at 36% 28%, #6b7686, #2b323d 46%, #0b0f16 100%); }
+.scr.othello .ot-disc.w { background: radial-gradient(circle at 36% 28%, #ffffff, #f2f4f8 50%, #c6ced9 100%); }
+.scr.othello .ot-dot { width: 26%; height: 26%; border-radius: 50%; background: rgba(127, 224, 176, 0.72); box-shadow: 0 0 0 3px rgba(127, 224, 176, 0.22); }
+.scr.othello .ot-c.ot-flip .ot-disc { animation: ot-flip 0.36s cubic-bezier(0.3, 0.8, 0.4, 1); }
+@keyframes ot-flip { 0% { transform: rotateY(90deg) scale(0.82); } 55% { transform: rotateY(20deg) scale(1.04); } 100% { transform: rotateY(0) scale(1); } }
+.scr.othello .ot-ctrl { display: flex; gap: 8px; margin-top: 8px; flex: none; }
+.scr.othello .g-btn {
+  flex: 1; min-height: 44px; border: 0; border-radius: 13px; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: #46506a;
+  background: linear-gradient(180deg, #fff, #eef1f7);
+  box-shadow: 0 2px 5px rgba(45, 65, 110, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none; -webkit-user-select: none; outline: none;
+}
+.scr.othello .g-btn:active { transform: scale(0.97); }
+.scr.othello .g-btn.g-new { background: linear-gradient(180deg, #5b74b0, #3a528c); color: #fff; box-shadow: 0 2px 5px rgba(45, 65, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.scr.othello .g-btn.g-new:active { background: linear-gradient(180deg, #5069a3, #31477e); }
+.scr.othello .g-btn[disabled] { opacity: 0.42; box-shadow: none; cursor: default; }
+.scr.othello .g-over[hidden] { display: none; }
+.scr.othello .g-over {
+  position: absolute; inset: 4px; z-index: 5; display: flex; align-items: center; justify-content: center;
+  background: rgba(18, 28, 48, 0.42); border-radius: 16px; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.scr.othello .g-over-card { width: min(300px, 88%); padding: 22px 16px; border-radius: 18px; text-align: center; background: #fff; box-shadow: 0 10px 32px rgba(25, 35, 65, 0.3); }
+.scr.othello .g-over.in .g-over-card { animation: ot-card 0.22s ease; }
+@keyframes ot-card { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.scr.othello .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #262b36; }
+.scr.othello .g-over-title.ot-win { color: #2f7d5b; }
+.scr.othello .g-over-title.ot-lose { color: #b4563f; }
+.scr.othello .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e7482; line-height: 1.55; min-height: 18px; }
+.scr.othello .g-over-acts { display: flex; justify-content: center; gap: 8px; }
+.scr.othello .g-over-acts .g-btn { flex: 0 0 auto; padding: 8px 22px; font-size: 13px; min-height: 42px; }
+@media (max-height: 700px) {
+  .scr.othello .g-app { padding: 10px 6px 8px; }
+  .scr.othello .ot-top { min-height: 36px; }
+  .scr.othello .ot-score { padding: 7px 8px; }
+  .scr.othello .ot-meta { margin: 4px 4px 2px; }
+  .scr.othello .ot-ctrl { margin-top: 6px; }
+}
+@media (max-width: 350px) {
+  .scr.othello .ot-score { font-size: 10px; padding: 7px 6px; gap: 3px; }
+  .scr.othello .ot-score b { font-size: 13px; }
+  .scr.othello .ot-mini { width: 12px; height: 12px; }
+  .scr.othello .ot-turn { font-size: 10px; }
+  .scr.othello .ot-hint { font-size: 10px; }
+  .scr.othello .ot-diff { padding: 5px 6px; font-size: 10px; }
+  .scr.othello .g-btn { font-size: 12px; }
+}
+
+/* ===== 黑白棋「怎么玩」规则卡（首次进入自动弹出，可随时点按钮重看）===== */
+.scr.othello .ot-help[hidden] { display: none; }
+.scr.othello .ot-help {
+  position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
+  padding: 10px; border-radius: 24px; box-sizing: border-box;
+  background: rgba(18, 28, 48, 0.46);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.scr.othello .ot-help-card {
+  position: relative; width: 100%; max-width: 344px; max-height: 100%; overflow-y: auto;
+  box-sizing: border-box; padding: 16px 14px 14px; border-radius: 18px; background: #fff;
+  box-shadow: 0 10px 32px rgba(25, 35, 65, 0.3);
+  -webkit-overflow-scrolling: touch;
+}
+.scr.othello .ot-help.in .ot-help-card { animation: ot-card 0.22s ease; }
+.scr.othello .ot-help-t { margin: 0 28px 4px; font-size: 18px; font-weight: 800; color: #262b36; text-align: center; }
+.scr.othello .ot-help-sub { margin: 0 0 10px; font-size: 11px; color: #6e7482; text-align: center; }
+.scr.othello .ot-help-x {
+  position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(58, 74, 108, 0.08);
+  color: #6b7385; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.scr.othello .ot-rules { margin: 0 0 10px; padding: 0 0 0 18px; font-size: 12px; line-height: 1.6; color: #3c4557; }
+.scr.othello .ot-rules li { margin-bottom: 5px; }
+.scr.othello .ot-rules b { color: #2f5ea8; font-weight: 700; }
+.scr.othello .ot-ex { margin: 2px 0 12px; padding: 9px 9px 8px; border-radius: 12px; background: #f4f7fb; }
+.scr.othello .ot-ex-line { display: flex; align-items: center; gap: 8px; }
+.scr.othello .ot-ex-line + .ot-ex-line { margin-top: 6px; }
+.scr.othello .ot-ex-lbl { flex: 0 0 40px; font-size: 10px; font-weight: 700; color: #7a8292; }
+.scr.othello .ot-ex-strip { display: flex; gap: 3px; padding: 4px; border-radius: 8px; background: linear-gradient(180deg, #2f7d5b 0%, #1c5c40 100%); box-shadow: inset 0 1px 4px rgba(0, 30, 15, 0.3); }
+.scr.othello .ot-exc {
+  width: 30px; height: 30px; border-radius: 2px; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.06); box-shadow: inset 0 0 0 1px rgba(0, 40, 20, 0.16);
+}
+.scr.othello .ot-ex-cap { margin: 7px 0 0; font-size: 10.5px; line-height: 1.55; color: #6b7385; }
+.scr.othello .ot-help-ok { display: block; width: 100%; flex: none; min-height: 42px; }
+@media (max-width: 350px) {
+  .scr.othello .ot-rules { font-size: 11px; padding-left: 16px; }
+  .scr.othello .ot-help-t { font-size: 16px; }
+  .scr.othello .ot-ex-lbl { flex-basis: 36px; font-size: 9px; }
+  .scr.othello .ot-exc { width: 26px; height: 26px; }
+  .scr.othello .ot-ex-cap { font-size: 10px; }
+}

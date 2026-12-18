@@ -6861,6 +6861,365 @@
   }
 
 
+  /* ---------- 黑白棋 / 奥赛罗（手机端；8×8 棋盘，黑先，无计时慢玩；三档人机对战） ----------
+     引擎 OthelloEngine：64 格数组 0 空 / 1 黑 / 2 白；legalMoves 逐格算 8 向可翻子，apply 落子翻子；
+     一方无着法自动 pass、双方无着法终局。AI 三档：简单=1 层贪心（位置分+翻子，轻微随机）、
+     普通=3 层 negamax alpha-beta、困难=4 层 + 经典位置权重表（角 120 / 边 20 / X 位 -30）。
+     存档 xz.othello.ios.v1 = {d:64 字符棋盘, turn, diff, over}；悔棋只在本局内存。 ---------- */
+  var OthelloEngine = (function () {
+    var N = 8;
+    var DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    var WT = [ // 经典奥赛罗位置权重：角最高，角旁 / X 位为负，边为正
+      120,-20, 20,  5,  5, 20,-20,120,
+      -20,-40, -5, -5, -5, -5,-40,-20,
+       20, -5, 15,  3,  3, 15, -5, 20,
+        5, -5,  3,  3,  3,  3, -5,  5,
+        5, -5,  3,  3,  3,  3, -5,  5,
+       20, -5, 15,  3,  3, 15, -5, 20,
+      -20,-40, -5, -5, -5, -5,-40,-20,
+      120,-20, 20,  5,  5, 20,-20,120
+    ];
+    function idx(r, c) { return r * N + c; }
+    function opp(p) { return p === 1 ? 2 : 1; }
+    function initial() {
+      var b = [];
+      for (var i = 0; i < 64; i++) b.push(0);
+      b[idx(3,3)] = 2; b[idx(4,4)] = 2; b[idx(3,4)] = 1; b[idx(4,3)] = 1;
+      return b;
+    }
+    function fromStr(s) {
+      var b = [];
+      for (var i = 0; i < 64; i++) b.push(s && (s.charAt(i) === '1' || s.charAt(i) === '2') ? +s.charAt(i) : 0);
+      return b;
+    }
+    function toStr(b) { return b.join(''); }
+    function flipsAt(b, r, c, p) {
+      if (r < 0 || r >= N || c < 0 || c >= N || b[idx(r,c)] !== 0) return null;
+      var o = opp(p), all = [];
+      for (var d = 0; d < 8; d++) {
+        var dr = DIRS[d][0], dc = DIRS[d][1], rr = r + dr, cc = c + dc, line = [];
+        while (rr >= 0 && rr < N && cc >= 0 && cc < N && b[idx(rr,cc)] === o) { line.push(idx(rr,cc)); rr += dr; cc += dc; }
+        if (line.length && rr >= 0 && rr < N && cc >= 0 && cc < N && b[idx(rr,cc)] === p) all = all.concat(line);
+      }
+      return all.length ? all : null;
+    }
+    function legalMoves(b, p) {
+      var out = [];
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var f = flipsAt(b, r, c, p);
+        if (f) out.push({ r: r, c: c, i: idx(r,c), flips: f });
+      }
+      return out;
+    }
+    function apply(b, r, c, p) {
+      var f = flipsAt(b, r, c, p);
+      if (!f) return null;
+      var nb = b.slice();
+      nb[idx(r,c)] = p;
+      for (var k = 0; k < f.length; k++) nb[f[k]] = p;
+      return nb;
+    }
+    function count(b) {
+      var black = 0, white = 0;
+      for (var i = 0; i < 64; i++) { if (b[i] === 1) black++; else if (b[i] === 2) white++; }
+      return { black: black, white: white };
+    }
+    function terminal(b, p) {
+      var c = count(b), me = p === 1 ? c.black : c.white, op = p === 1 ? c.white : c.black, d = me - op;
+      return d > 0 ? 100000 + d * 100 : (d < 0 ? -100000 + d * 100 : 0);
+    }
+    function evaluate(b, p) {
+      var c = count(b), total = c.black + c.white;
+      if (!legalMoves(b, 1).length && !legalMoves(b, 2).length) return terminal(b, p);
+      var s = 0;
+      for (var i = 0; i < 64; i++) { if (b[i] === p) s += WT[i]; else if (b[i] === opp(p)) s -= WT[i]; }
+      s += (legalMoves(b, p).length - legalMoves(b, opp(p)).length) * 6;
+      var me = p === 1 ? c.black : c.white, op = p === 1 ? c.white : c.black;
+      if (total < 20) s -= (me - op) * 2;
+      return s;
+    }
+    function order(moves) { return moves.sort(function (a, b) { return WT[b.i] - WT[a.i]; }); }
+    function search(b, p, depth, alpha, beta) {
+      var moves = legalMoves(b, p);
+      if (depth <= 0) return evaluate(b, p);
+      if (!moves.length) {
+        if (legalMoves(b, opp(p)).length) return -search(b, opp(p), depth - 1, -beta, -alpha);
+        return terminal(b, p);
+      }
+      order(moves);
+      var best = -Infinity;
+      for (var i = 0; i < moves.length; i++) {
+        var nb = apply(b, moves[i].r, moves[i].c, p);
+        var v = -search(nb, opp(p), depth - 1, -beta, -alpha);
+        if (v > best) best = v;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+      }
+      return best;
+    }
+    function choose(b, p, diff) {
+      var moves = legalMoves(b, p);
+      if (!moves.length) return null;
+      var depth = diff === 1 ? 1 : (diff === 2 ? 3 : 4);
+      var scored = [], alpha = -Infinity;
+      order(moves);
+      for (var i = 0; i < moves.length; i++) {
+        var nb = apply(b, moves[i].r, moves[i].c, p);
+        var v = -search(nb, opp(p), depth - 1, -Infinity, -alpha);
+        scored.push({ m: moves[i], v: v });
+        if (v > alpha) alpha = v;
+      }
+      var pool = diff === 1 ? scored.filter(function (x) { return x.v >= alpha - 12; })
+                            : scored.filter(function (x) { return x.v >= alpha - 1; });
+      return pool[(Math.random() * pool.length) | 0].m;
+    }
+    return { N: N, idx: idx, opp: opp, initial: initial, fromStr: fromStr, toStr: toStr,
+             flipsAt: flipsAt, legalMoves: legalMoves, apply: apply, count: count,
+             evaluate: evaluate, search: search, choose: choose, WT: WT };
+  })();
+
+  function othelloScr() {
+    var diffOpts = [['1', '简单'], ['2', '普通'], ['3', '困难']].map(function (d) {
+      return '<button type="button" class="ot-diff" data-otdiff="' + d[0] + '">' + d[1] + '</button>';
+    }).join('');
+    var exCell = function (c) {
+      return '<span class="ot-exc">' + (c === 'dot' ? '<i class="ot-dot"></i>' : '<i class="ot-disc ' + c + '"></i>') + '</span>';
+    };
+    var exStrip = function (arr) { return '<span class="ot-ex-strip">' + arr.map(exCell).join('') + '</span>'; };
+    return '<div class="scr othello" id="scr-othello">' + nav('主屏', '黑白棋') +
+      '<div class="scr-body ot-body">' +
+        '<div class="g-app ot-app">' +
+          '<div class="ot-top">' +
+            '<span class="ot-score ot-black"><i class="ot-mini b"></i>黑 <b class="ot-bn">2</b></span>' +
+            '<span class="ot-turn">轮到 <b class="ot-turnwho">你（黑）</b></span>' +
+            '<span class="ot-score ot-white"><i class="ot-mini w"></i>白 <b class="ot-wn">2</b></span>' +
+          '</div>' +
+          '<div class="ot-meta"><span class="ot-hint">点绿点落子，夹住的白子会翻过来</span><span class="ot-diffwrap">' + diffOpts + '</span></div>' +
+          '<div class="ot-board-wrap"><div class="ot-board"></div>' +
+            '<div class="ot-over g-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title"></h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts"><button type="button" class="g-btn ot-again">再来一局</button></div>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="ot-ctrl">' +
+            '<button type="button" class="g-btn ot-help-btn">怎么玩</button>' +
+            '<button type="button" class="g-btn ot-undo">悔棋</button>' +
+            '<button type="button" class="g-btn g-new ot-new">新对局</button>' +
+          '</div>' +
+          '<div class="ot-help" hidden>' +
+            '<div class="ot-help-card" role="dialog" aria-modal="true" aria-label="黑白棋怎么玩">' +
+              '<button type="button" class="ot-help-x" aria-label="关闭">×</button>' +
+              '<h3 class="ot-help-t">怎么玩黑白棋</h3>' +
+              '<p class="ot-help-sub">1 分钟看懂，其实很简单</p>' +
+              '<ol class="ot-rules">' +
+                '<li><b>你执黑子先下</b>，电脑执白子。终局时棋盘上谁的子多，谁就赢。</li>' +
+                '<li>每步只能下在<b>绿点</b>上：新下的黑子，要和场上已有的一颗黑子，把<b>一串白子夹在中间</b>（横、竖、斜着夹都行）。</li>' +
+                '<li>落子后，被夹住的白子<b>全部翻成黑子</b>。电脑落子时也会反过来夹你的子，所以要想一想再落。</li>' +
+                '<li>轮到你却没有绿点＝自动跳过；双方都无处可下就结束，<b>子多的一方获胜</b>。</li>' +
+              '</ol>' +
+              '<div class="ot-ex">' +
+                '<div class="ot-ex-line"><span class="ot-ex-lbl">落子前</span>' + exStrip(['b', 'w', 'w', 'dot']) + '</div>' +
+                '<div class="ot-ex-line"><span class="ot-ex-lbl">落子后</span>' + exStrip(['b', 'b', 'b', 'b']) + '</div>' +
+                '<p class="ot-ex-cap">黑子下在右端绿点，把中间两颗白子「夹」住，它们就立刻翻成黑子。</p>' +
+              '</div>' +
+              '<button type="button" class="g-btn g-new ot-help-ok">知道了</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function initOthello() {
+    var el = document.getElementById('scr-othello');
+    if (!el || el.__otInited) return;
+    el.__otInited = true;
+
+    var KEY = 'xz.othello.ios.v1';
+    var SEEN_KEY = 'xz.othello.ios.seen';   // 首次进入游戏自动弹「怎么玩」规则卡，关掉后记 1 不再自动弹
+    var HINT0 = '点绿点落子，夹住的白子会翻过来';
+    var app = el.querySelector('.ot-app'), wrapEl = el.querySelector('.ot-board-wrap'), boardEl = el.querySelector('.ot-board');
+    var bnEl = el.querySelector('.ot-bn'), wnEl = el.querySelector('.ot-wn'), turnEl = el.querySelector('.ot-turnwho');
+    var hintEl = el.querySelector('.ot-hint');
+    var overlay = el.querySelector('.ot-over'), overTitle = overlay.querySelector('.g-over-title'), overSub = overlay.querySelector('.g-over-sub');
+    var againBtn = el.querySelector('.ot-again'), undoBtn = el.querySelector('.ot-undo'), newBtn = el.querySelector('.ot-new');
+    var helpBtn = el.querySelector('.ot-help-btn'), helpBox = el.querySelector('.ot-help'), helpCard = el.querySelector('.ot-help-card');
+    var helpX = el.querySelector('.ot-help-x'), helpOk = el.querySelector('.ot-help-ok');
+    var diffBtns = el.querySelectorAll('[data-otdiff]');
+
+    var b = null, turn = 1, diff = 2, over = false, thinking = false;
+    var hist = [], hintTimer = 0, aiTimer = 0;
+
+    function readSave() {
+      try {
+        var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+        var d = typeof o.d === 'string' && o.d.length === 64 && /^[012]{64}$/.test(o.d) ? o.d : '';
+        var df = [1, 2, 3].indexOf(o.diff | 0) >= 0 ? (o.diff | 0) : 2;
+        return { d: d, turn: o.turn === 2 ? 2 : 1, diff: df };
+      } catch (e) { return { d: '', turn: 1, diff: 2 }; }
+    }
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify({ d: OthelloEngine.toStr(b), turn: turn, diff: diff, over: over })); } catch (e) {}
+    }
+    function flashHint(t) {
+      hintEl.textContent = t; hintEl.classList.add('hot');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () { hintEl.classList.remove('hot'); if (!over) hintEl.textContent = HINT0; }, 1500);
+    }
+    function measure() {
+      if (!b) return;
+      var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      var s = Math.floor(Math.min((w - 16) / 8, (h - 16) / 8));
+      if (s < 28) s = 28;
+      if (s > 64) s = 64;
+      app.style.setProperty('--ot-cell', s + 'px');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(wrapEl);
+    else window.addEventListener('resize', measure);
+
+    function draw(hl) {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = 'repeat(8, var(--ot-cell))';
+      var dots = {};
+      if (!over && !thinking && turn === 1) {
+        var lm = OthelloEngine.legalMoves(b, 1);
+        for (var q = 0; q < lm.length; q++) dots[lm[q].i] = 1;
+      }
+      for (var i = 0; i < 64; i++) {
+        var cell = document.createElement('div');
+        cell.className = 'ot-c';
+        if (b[i] === 1) { var dk = document.createElement('i'); dk.className = 'ot-disc b'; cell.appendChild(dk); }
+        else if (b[i] === 2) { var wh = document.createElement('i'); wh.className = 'ot-disc w'; cell.appendChild(wh); }
+        else if (dots[i]) { var dt = document.createElement('i'); dt.className = 'ot-dot'; cell.appendChild(dt); }
+        if (hl && hl[i]) cell.classList.add('ot-flip');
+        boardEl.appendChild(cell);
+      }
+    }
+    function updateTop() {
+      var c = OthelloEngine.count(b);
+      bnEl.textContent = c.black; wnEl.textContent = c.white;
+      turnEl.textContent = over ? '对局结束' : (thinking ? '电脑思考中…' : (turn === 1 ? '你（黑）' : '电脑（白）'));
+      undoBtn.disabled = hist.length === 0 || over || thinking;
+      for (var i = 0; i < diffBtns.length; i++) diffBtns[i].classList.toggle('on', +diffBtns[i].getAttribute('data-otdiff') === diff);
+    }
+    function newGame() {
+      clearTimeout(aiTimer);
+      b = OthelloEngine.initial(); turn = 1; over = false; thinking = false; hist = [];
+      overlay.hidden = true; overlay.className = 'ot-over g-over';
+      hintEl.textContent = HINT0; hintEl.classList.remove('hot');
+      draw(); updateTop(); measure(); persist();
+    }
+    function finish() {
+      over = true; thinking = false;
+      var c = OthelloEngine.count(b);
+      var res = c.black > c.white ? 'win' : (c.black < c.white ? 'lose' : 'draw');
+      overTitle.textContent = res === 'win' ? '你赢了！' : (res === 'lose' ? '电脑获胜' : '平局');
+      overTitle.className = 'g-over-title ot-' + res;
+      overSub.textContent = '黑 ' + c.black + ' : ' + c.white + ' 白' + (res === 'win' ? '，漂亮的一局！' : (res === 'lose' ? '，再来一局扳回来' : '，旗鼓相当'));
+      overlay.className = 'ot-over g-over in';
+      overlay.hidden = false;
+      updateTop(); persist();
+    }
+    function nextTurn() {
+      turn = OthelloEngine.opp(turn);
+      if (!OthelloEngine.legalMoves(b, turn).length) {
+        if (!OthelloEngine.legalMoves(b, OthelloEngine.opp(turn)).length) { finish(); return; }
+        flashHint((turn === 1 ? '你' : '电脑') + '无处可下，自动跳过');
+        turn = OthelloEngine.opp(turn);
+      }
+      updateTop();
+      if (turn === 2) scheduleAI();
+    }
+    function playMove(m, who) {
+      var hl = {};
+      for (var i = 0; i < m.flips.length; i++) hl[m.flips[i]] = 1;
+      hl[m.i] = 1;
+      if (who === 1) hist.push(OthelloEngine.toStr(b));
+      var firstMove = who === 1 && hist.length === 1;
+      b = OthelloEngine.apply(b, m.r, m.c, who);
+      nextTurn(); draw(hl); persist();   // 先定下最终轮次再绘，合法落点提示才跟着当前行棋方刷新
+      if (firstMove) flashHint('看，被夹住的白子翻成黑子了');
+    }
+    function scheduleAI() {
+      thinking = true; updateTop();
+      clearTimeout(aiTimer);
+      aiTimer = setTimeout(function () {
+        if (over) { thinking = false; return; }
+        var m = OthelloEngine.choose(b, 2, diff);
+        thinking = false;
+        if (!m) { nextTurn(); return; }
+        playMove(m, 2);
+      }, diff === 3 ? 420 : (diff === 2 ? 260 : 160));
+    }
+    boardEl.addEventListener('click', function (e) {
+      if (over || thinking || turn !== 1) return;
+      var cell = e.target.closest && e.target.closest('.ot-c');
+      if (!cell) return;
+      var i = Array.prototype.indexOf.call(boardEl.children, cell);
+      var m = null, lm = OthelloEngine.legalMoves(b, 1);
+      for (var k = 0; k < lm.length; k++) if (lm[k].i === i) { m = lm[k]; break; }
+      if (!m) { flashHint('这里不能落子，要能夹住至少一颗白子'); return; }
+      playMove(m, 1);
+    });
+    undoBtn.addEventListener('click', function () {
+      if (over || thinking || !hist.length) { flashHint('悔棋需电脑走完且至少走过一步'); return; }
+      clearTimeout(aiTimer);
+      b = OthelloEngine.fromStr(hist.pop());
+      turn = 1; over = false; thinking = false;
+      overlay.hidden = true;
+      draw(); updateTop(); persist();
+      flashHint('已悔棋，重新落子吧');
+    });
+    function showHelp() {
+      if (!helpBox) return;
+      helpBox.hidden = false; helpBox.classList.add('in');
+      if (helpCard) helpCard.scrollTop = 0;
+    }
+    function hideHelp(mark) {
+      if (!helpBox) return;
+      helpBox.hidden = true; helpBox.classList.remove('in');
+      if (mark) { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
+    }
+    helpBtn.addEventListener('click', function () { showHelp(); });
+    helpX.addEventListener('click', function () { hideHelp(true); flashHint('绿点就是能落子的地方，点一个试试'); });
+    helpOk.addEventListener('click', function () { hideHelp(true); flashHint('绿点就是能落子的地方，点一个试试'); });
+    helpBox.addEventListener('click', function (e) { if (e.target === helpBox) { hideHelp(true); flashHint('绿点就是能落子的地方，点一个试试'); } });
+    newBtn.addEventListener('click', function () { newGame(); flashHint('新对局开始，黑棋（你）先手'); });
+    againBtn.addEventListener('click', function () { newGame(); });
+    for (var di = 0; di < diffBtns.length; di++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          diff = +btn.getAttribute('data-otdiff');
+          updateTop(); persist();
+          flashHint('难度已切换为「' + btn.textContent + '」，下一手生效');
+        });
+      })(diffBtns[di]);
+    }
+    if (window.MutationObserver) {
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var isOpen = el.classList.contains('open');
+        if (isOpen && !wasOpen) {
+          wasOpen = true; measure();
+          var seen = true; try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
+          if (!seen) showHelp();
+        }
+        else if (!isOpen) wasOpen = false;
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    var sv = readSave();
+    diff = sv.diff;
+    if (sv.d) {
+      b = OthelloEngine.fromStr(sv.d); turn = sv.turn; over = false; thinking = false; hist = [];
+      if (!OthelloEngine.legalMoves(b, 1).length && !OthelloEngine.legalMoves(b, 2).length) b = null;
+    }
+    if (b) { overlay.hidden = true; draw(); updateTop(); measure(); if (turn === 2) scheduleAI(); }
+    else newGame();
+  }
+
+
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -7880,7 +8239,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-11';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261218-13';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -7895,7 +8254,7 @@
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
 
-  /* ---------- 主屏图标显隐（2026-12-17）：26 枚（主屏 22 + Dock 4）可单独开关，设置锁定。
+  /* ---------- 主屏图标显隐（2026-12-17）：27 枚（主屏 23 + Dock 4）可单独开关，设置锁定。
      存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
      key 用各图标唯一属性值；attr 指明用哪个 data-* 在 DOM 上定位（act/qr/fxapp）。 ---------- */
   var APPS_KEY = 'xz.settings.ios.v1.apps';
@@ -7918,6 +8277,7 @@
     { k: 'xiangqi', attr: 'act', v: 'xiangqi', n: '中国象棋', i: 'os/icons/xiangqi.svg', g: 'grid' },
     { k: 'lianlian', attr: 'act', v: 'lianlian', n: '连连看', i: 'os/icons/lianlian.svg', g: 'grid' },
     { k: 'sokoban', attr: 'act', v: 'sokoban', n: '推箱子', i: 'os/icons/sokoban.svg', g: 'grid' },
+    { k: 'othello', attr: 'act', v: 'othello', n: '黑白棋', i: 'os/icons/othello.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -7933,7 +8293,7 @@
   /* ---------- 存档 xz.settings.ios.v1.apps（v5，2026-12-18 主屏分屏改为按机型动态容量）：
      {v:5, home:[[第 1 屏 key…], [第 2 屏 key…], …], dock:[4 槽, 元素为 key 或 null 空槽], hidden:[隐藏 key], origin:{隐藏前归属}, pg:上次停留页(0 起), cap:分页时每屏格数}
      主屏恒 4 列，行数按本机可用高度实算（appsPageCap，4~7 行）：小屏 5 行 = 20 枚、大屏 6 行 = 24 枚、再大 7 行 = 28 枚；每屏最多 cap 枚，可少于 cap（尾页被拖空自动收回，至少保留一屏）；
-     home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian、推箱子 sokoban，共 26 枚）；settings 固定 dock[0]、永不隐藏。
+     home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian、推箱子 sokoban、黑白棋 othello，共 27 枚）；settings 固定 dock[0]、永不隐藏。
      隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调；主屏内跨屏拖拽为移入目标屏。
      v4（固定 20 一屏）/ v3（home 扁平数组）/ v2（order 全序）/ 更早数组格式在 appsReadState 里自动打平、按当前容量重切并落盘；
      v5 若存的 cap 与本机实算不符（换机型 / 横竖屏 / 拆折叠屏），同样按新容量重排（顺序不变，超出的顺延，空页收回）。 */
@@ -8931,8 +9291,8 @@
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
-          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">22 枚</b></div>' +
-          '<div class="se-arow"><span>内置小游戏</span><b>14 个</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">23 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>15 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
@@ -9363,7 +9723,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -9378,6 +9738,7 @@
   initXiangqi();
   initLianlian();
   initSokoban();
+  initOthello();
   initNotes();
   initClock();
   initSettings();
