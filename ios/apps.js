@@ -7236,6 +7236,457 @@
   }
 
 
+  /* ---------- 直升飞机（手机端；改编自 iweb/game-new/yx/zsfj：长按上升、松开下落、双击加速，
+     上下岩壁摆动 + 中间岩石柱障碍，撞毁结算；纯 Canvas 代码绘制不依赖图片；慢玩无计时，
+     存档键 xz.heli.ios.v1 只记最高分） ---------- */
+  function heliScr() {
+    return '<div class="scr heli" id="scr-heli">' + nav('主屏', '直升飞机') +
+      '<div class="scr-body heli-body">' +
+        '<div class="g-app">' +
+          '<div class="g-head">' +
+            '<div class="g-brand">直升飞机</div>' +
+            '<div class="g-scores">' +
+              '<div class="g-score"><span class="g-lab">得分</span><b class="g-score-val">0</b></div>' +
+              '<div class="g-score"><span class="g-lab">最高</span><b class="g-best-val">0</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="h-top">' +
+            '<div class="h-seg" role="group" aria-label="难度">' +
+              '<button type="button" class="h-segb" data-d="1">简单</button>' +
+              '<button type="button" class="h-segb" data-d="2">普通</button>' +
+              '<button type="button" class="h-segb" data-d="3">困难</button>' +
+            '</div>' +
+            '<span class="h-diffhint">难度越高，岩壁越窄、岩石越多</span>' +
+          '</div>' +
+          '<div class="h-level">' +
+            '<span class="h-level-t">第 <b class="h-lv-cur">1</b> / <span class="h-lv-total">10</span> 关</span>' +
+            '<span class="h-level-bar"><i class="h-level-fill"></i></span>' +
+            '<span class="h-level-sub">再躲 <b class="h-lv-need">5</b> 根过关</span>' +
+          '</div>' +
+          '<div class="h-stage">' +
+            '<canvas class="h-canvas"></canvas>' +
+            '<div class="h-lvup" hidden><span class="h-lvup-txt">第 2 关</span></div>' +
+            '<div class="g-over h-over" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title">坠机了</h3><p class="g-over-sub"></p>' +
+              '<div class="g-over-acts">' +
+                '<button type="button" class="g-btn h-again">再飞一次</button>' +
+              '</div>' +
+            '</div></div>' +
+            '<div class="g-over h-win" hidden><div class="g-over-card">' +
+              '<h3 class="g-over-title h-win-title">通关啦！</h3><p class="g-over-sub h-win-sub"></p>' +
+              '<div class="g-over-acts">' +
+                '<button type="button" class="g-btn h-endless">继续挑战</button>' +
+                '<button type="button" class="g-btn h-winagain">再飞一次</button>' +
+              '</div></div>' +
+            '</div>' +
+            '<div class="h-ready" hidden><span class="h-ready-t">按住屏幕让飞机上升</span>' +
+              '<span class="h-ready-s">松开下落 · 双击加速 · 别撞岩壁和岩石</span>' +
+              '<button type="button" class="g-btn h-start">开始飞行</button></div>' +
+          '</div>' +
+          '<div class="g-bar h-bar">' +
+            '<button type="button" class="g-btn h-pause">暂停</button>' +
+            '<button type="button" class="g-btn g-new h-new">重新开始</button>' +
+            '<span class="g-hint">按住上升</span>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function initHeli() {
+    var el = document.getElementById('scr-heli');
+    if (!el || el.__hlInited) return;
+    el.__hlInited = true;
+    var app = el.querySelector('.g-app');
+    var stage = el.querySelector('.h-stage');
+    var canvas = el.querySelector('.h-canvas');
+    var ctx = canvas.getContext('2d');
+    var scoreEl = el.querySelector('.g-score-val');
+    var bestEl = el.querySelector('.g-best-val');
+    var pauseBtn = el.querySelector('.h-pause');
+    var newBtn = el.querySelector('.h-new');
+    var overEl = el.querySelector('.h-over');
+    var overSub = el.querySelector('.g-over-sub');
+    var againBtn = el.querySelector('.h-again');
+    var readyEl = el.querySelector('.h-ready');
+    var startBtn = el.querySelector('.h-start');
+    var lvCurEl = el.querySelector('.h-lv-cur');
+    var lvTotalEl = el.querySelector('.h-lv-total');
+    var lvNeedEl = el.querySelector('.h-lv-need');
+    var lvFillEl = el.querySelector('.h-level-fill');
+    var lvupEl = el.querySelector('.h-lvup');
+    var lvupTxt = el.querySelector('.h-lvup-txt');
+    var winEl = el.querySelector('.h-win');
+    var winSub = el.querySelector('.h-win-sub');
+    var endlessBtn = el.querySelector('.h-endless');
+    var winAgainBtn = el.querySelector('.h-winagain');
+
+    var KEY = 'xz.heli.ios.v1';
+    var ROCK_PER_LV = 5;   // 每躲过 5 根岩石过一关
+    var GOAL_LV = 10;      // 通关目标关卡
+    // 三档难度：只调下落速度 / 岩壁摆动 / 岩石频率与高度；默认简单
+    var DIFFS = [
+      { fall: 0.12, g: 0.00028, lift: -0.0011, amp: 0.035, wall: 0.12, rockGap: 2100, rockH: 0.17, name: '简单' },
+      { fall: 0.16, g: 0.00038, lift: -0.0013, amp: 0.055, wall: 0.16, rockGap: 1600, rockH: 0.22, name: '普通' },
+      { fall: 0.21, g: 0.00052, lift: -0.0015, amp: 0.078, wall: 0.19, rockGap: 1150, rockH: 0.27, name: '困难' }
+    ];
+    var best = 0, diff = 1, maxLv = 1, cleared = false;
+    try {
+      var sv = JSON.parse(localStorage.getItem(KEY) || '{}');
+      best = sv && sv.best > 0 ? sv.best : 0;
+      if (sv && sv.d >= 1 && sv.d <= 3) diff = sv.d;
+      if (sv && sv.maxLv >= 1) maxLv = Math.min(99, sv.maxLv);
+      cleared = !!(sv && sv.cleared);
+    } catch (e) {}
+    bestEl.textContent = best;
+    lvTotalEl.textContent = GOAL_LV;
+    var segEls = [].slice.call(el.querySelectorAll('.h-segb'));
+    function paintSeg() {
+      for (var i = 0; i < segEls.length; i++) segEls[i].classList.toggle('on', (+segEls[i].getAttribute('data-d')) === diff);
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify({ best: best, d: diff, maxLv: maxLv, cleared: cleared })); } catch (e) {} }
+    paintSeg();
+
+    var W = 0, H = 0, dpr = 1;
+    var state = 'ready';        // ready | run | pause | over | win
+    var raf = 0, last = 0, acc = 0;
+    var holding = false, boost = 0;
+    var planeY = 0, planeV = 0, planeAngle = 0, rotor = 0;
+    var tick = 0, score = 0, speed = 0;
+    var wallTop = 0, wallBot = 0, wallPhase = 0;
+    var rocks = [], lastRock = 0;
+    var level = 1, passed = 0, endless = false;   // 关卡 / 本关已躲岩石 / 是否已进无尽
+
+    function paintLevel() {
+      lvCurEl.textContent = level;
+      lvNeedEl.textContent = Math.max(0, ROCK_PER_LV - passed);
+      lvFillEl.style.width = Math.min(100, passed / ROCK_PER_LV * 100) + '%';
+    }
+    function saveBest() {
+      if (score <= best) { save(); return; }
+      best = score; bestEl.textContent = best; save();
+    }
+    function measure() {
+      var w = stage.clientWidth;
+      if (!w) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = w; H = Math.round(w * 1.42);
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!planeY) planeY = H * 0.42;
+      draw();
+    }
+    function reset() {
+      tick = 0; score = 0; speed = 0; acc = 0; last = 0;
+      planeY = H * 0.42; planeV = 0; planeAngle = 0; holding = false; boost = 0;
+      level = 1; passed = 0; endless = false;
+      wallTop = H * 0.06; wallBot = H * DIFFS[diff - 1].wall; wallPhase = 0;
+      rocks = []; lastRock = 0;
+      scoreEl.textContent = '0'; paintLevel();
+    }
+    function start() {
+      if (state === 'run') return;
+      reset(); state = 'run';
+      readyEl.hidden = true; overEl.hidden = true; winEl.hidden = true; lvupEl.hidden = true;
+      pauseBtn.textContent = '暂停';
+      stopLoop(); last = 0; raf = requestAnimationFrame(loop);
+    }
+    function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function togglePause() {
+      if (state === 'run') {
+        state = 'pause'; stopLoop(); pauseBtn.textContent = '继续';
+        holding = false;
+      } else if (state === 'pause') {
+        state = 'run'; pauseBtn.textContent = '暂停'; last = 0; raf = requestAnimationFrame(loop);
+      }
+    }
+    function gameOver() {
+      if (state !== 'run') return;
+      state = 'over'; stopLoop(); holding = false; saveBest();
+      var lvTxt = endless ? '无尽第 ' + level + ' 关' : '第 ' + level + ' 关';
+      overSub.textContent = lvTxt + ' · 得分 ' + score + ' · 最高 ' + best;
+      overEl.classList.remove('in'); void overEl.offsetWidth; overEl.classList.add('in');
+      overEl.hidden = false;
+    }
+    var lvupTimer = 0;
+    function levelUpFlash(n) {
+      lvupTxt.textContent = '第 ' + n + ' 关';
+      lvupEl.classList.remove('in'); void lvupEl.offsetWidth; lvupEl.classList.add('in');
+      lvupEl.hidden = false;
+      clearTimeout(lvupTimer);
+      lvupTimer = setTimeout(function () { lvupEl.hidden = true; }, 1000);
+    }
+    function passRock() {
+      passed++;
+      if (passed >= ROCK_PER_LV) {
+        passed = 0;
+        // 完成第 10 关 → 通关（level 保持 10，文案与关卡号一致）
+        if (level >= GOAL_LV && !endless) {
+          if (level > maxLv) { maxLv = level; save(); }
+          paintLevel(); win(); return;
+        }
+        level++;
+        if (level > maxLv) { maxLv = level; save(); }
+        paintLevel();
+        levelUpFlash(level);
+        return;
+      }
+      paintLevel();
+    }
+    function win() {
+      if (state !== 'run') return;
+      state = 'win'; stopLoop(); holding = false;
+      cleared = true; saveBest();
+      winSub.textContent = '恭喜飞越全部 ' + GOAL_LV + ' 关 · 得分 ' + score + ' · 最高关卡 ' + maxLv;
+      winEl.classList.remove('in'); void winEl.offsetWidth; winEl.classList.add('in');
+      winEl.hidden = false;
+    }
+    // 难度档为基础，关卡每升一级阶梯式加难（封顶，避免不可玩）
+    function getParams() {
+      var D = DIFFS[diff - 1], k = level - 1;
+      return {
+        spdCap: Math.min(0.85, k * 0.085),
+        amp: D.amp + Math.min(0.04, k * 0.004),
+        wall: D.wall + Math.min(0.055, k * 0.006),
+        rockGap: D.rockGap * Math.max(0.55, 1 - k * 0.05),
+        rockH: D.rockH + Math.min(0.08, k * 0.008),
+        fall: D.fall + Math.min(0.06, k * 0.005),
+        g: D.g, lift: D.lift
+      };
+    }
+
+    function step(dt) {
+      var P = getParams();
+      tick += dt; speed = 1 + Math.min(1.0 + P.spdCap, tick / 14000) + P.spdCap;
+      // 上下岩壁摆动（幅度随速度略增，按难度+关卡）
+      wallPhase += dt * 0.0014 * speed;
+      var amp = H * P.amp;
+      wallTop = H * 0.06 + Math.sin(wallPhase) * amp;
+      wallBot = H * P.wall + Math.sin(wallPhase + 1.1) * amp;
+      // 飞机物理：按住上升、松开重力、双击冲量（按难度）
+      var FALL = P.fall, RISE = P.fall * 1.65;
+      var G = P.g, LIFT = P.lift, BOOST_A = P.lift * 1.7;   // 加速度 px/ms²
+      planeV += (holding ? LIFT : G) * dt;
+      if (boost > 0) { planeV += BOOST_A * dt; boost -= dt; }
+      planeV = Math.max(-RISE, Math.min(FALL, planeV));
+      planeY += planeV * dt;
+      planeAngle = Math.max(-28, Math.min(34, planeV * 130));
+      rotor += dt * 0.05;
+      // 岩石柱生成（间隔与高度按难度+关卡）
+      if (tick - lastRock > P.rockGap / speed + 260) {
+        lastRock = tick;
+        var lane = Math.floor(Math.random() * 3);
+        var rh = H * (P.rockH * 0.85 + Math.random() * P.rockH * 0.3);
+        rocks.push({ x: W + 30, lane: lane, h: rh, passed: false });
+      }
+      for (var i = 0; i < rocks.length; i++) rocks[i].x -= 0.11 * H * speed * dt / 1000;
+      // 计分（存活时间）
+      score = Math.floor(tick / 90);
+      scoreEl.textContent = score;
+      // 碰撞：上下岩壁
+      if (planeY - 13 <= wallTop || planeY + 13 >= H - wallBot) { gameOver(); return; }
+      // 碰撞：岩石柱（飞机固定 x = W*0.26）
+      var px = W * 0.26;
+      for (var j = 0; j < rocks.length; j++) {
+        var r = rocks[j];
+        if (px + 15 > r.x - 20 && px - 15 < r.x + 20) {
+          var ry = rockY(r);
+          if (planeY + 13 > ry && planeY - 13 < ry + r.h) { gameOver(); return; }
+        }
+        // 岩石整体越过飞机左缘 → 记一次躲过，累计过关
+        if (!r.passed && r.x + 20 < px - 15) { r.passed = true; passRock(); }
+        if (r.x < -40) rocks.splice(j--, 1);
+      }
+    }
+    function rockY(r) {
+      if (r.lane === 0) return wallTop + 6;
+      if (r.lane === 1) return H / 2 - r.h / 2;
+      return H - wallBot - r.h - 6;
+    }
+    function draw() {
+      if (!W || !H) return;
+      ctx.clearRect(0, 0, W, H);
+      // 天空渐变
+      var sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#dff0fb'); sky.addColorStop(1, '#f3f9fd');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      // 远景云
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      var cloudShift = (tick * 0.02 * speed) % (W + 120);
+      cloud(cloudShift % (W + 120) - 60, H * 0.22, 26);
+      cloud((cloudShift + W * 0.55) % (W + 120) - 60, H * 0.62, 20);
+      // 上下岩壁（带纹理）
+      drawWall(0, wallTop, true);
+      drawWall(H - wallBot, wallBot, false);
+      // 岩石柱
+      for (var i = 0; i < rocks.length; i++) {
+        var r = rocks[i], ry = rockY(r);
+        var rg = ctx.createLinearGradient(r.x - 20, 0, r.x + 20, 0);
+        rg.addColorStop(0, '#b9c2cf'); rg.addColorStop(0.5, '#8e9aab'); rg.addColorStop(1, '#6f7c90');
+        ctx.fillStyle = rg;
+        roundRect(ctx, r.x - 20, ry, 40, r.h, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+        for (var k = 1; k < 5; k++) {
+          ctx.beginPath(); ctx.moveTo(r.x - 12 + (k % 2) * 8, ry + r.h * k / 5);
+          ctx.lineTo(r.x + 12 - (k % 2) * 6, ry + r.h * k / 5 + 6); ctx.stroke();
+        }
+      }
+      // 飞机
+      drawPlane(W * 0.26, planeY);
+      // 得分水印
+      if (state === 'ready') {
+        ctx.fillStyle = 'rgba(47,74,110,0.45)'; ctx.font = '600 13px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('按住起飞', W * 0.26, planeY - 30);
+      }
+    }
+    function cloud(x, y, s) {
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.5, 0, Math.PI * 2);
+      ctx.arc(x + s * 0.55, y - s * 0.2, s * 0.42, 0, Math.PI * 2);
+      ctx.arc(x + s * 1.05, y, s * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    function drawWall(y, h, top) {
+      if (h <= 0) return;
+      var g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, top ? '#7d8a9c' : '#9aa6b6');
+      g.addColorStop(1, top ? '#9aa6b6' : '#7d8a9c');
+      ctx.fillStyle = g; ctx.fillRect(0, y, W, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      var off = (tick * 0.06 * speed) % 30;
+      for (var x = -30 + off; x < W; x += 30) ctx.fillRect(x, y + 3, 3, h - 6);
+      ctx.fillStyle = '#5f6c7e'; ctx.fillRect(0, top ? y + h - 3 : y, W, 3);
+    }
+    function drawPlane(x, y) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(planeAngle * Math.PI / 180);
+      // 尾梁
+      ctx.fillStyle = '#c93d30'; roundRect(ctx, -8, -4, 26, 8, 3); ctx.fill();
+      // 尾桨
+      ctx.strokeStyle = '#3f4a5e'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(18, -10); ctx.lineTo(18, 10); ctx.stroke();
+      // 机身
+      var bg = ctx.createLinearGradient(0, -11, 0, 11);
+      bg.addColorStop(0, '#ff8a72'); bg.addColorStop(1, '#d84736');
+      ctx.fillStyle = bg; roundRect(ctx, -16, -11, 30, 22, 9); ctx.fill();
+      // 舷窗
+      ctx.fillStyle = '#dff2ff'; ctx.beginPath(); ctx.arc(-4, -1, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+      // 主旋翼（随 rotor 轻微摆动）
+      ctx.strokeStyle = '#3f4a5e'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-22, -13 + Math.sin(rotor) * 1.5); ctx.lineTo(10, -13 - Math.sin(rotor) * 1.5); ctx.stroke();
+      ctx.fillStyle = '#5c6980'; ctx.beginPath(); ctx.arc(-6, -13, 3.2, 0, Math.PI * 2); ctx.fill();
+      // 滑橇
+      ctx.strokeStyle = '#3f4a5e'; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.moveTo(-12, 13); ctx.lineTo(-12, 18); ctx.moveTo(6, 13); ctx.lineTo(6, 18);
+      ctx.moveTo(-16, 18); ctx.lineTo(10, 18); ctx.stroke();
+      ctx.restore();
+    }
+    function roundRect(c, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    function loop(ts) {
+      if (state !== 'run') return;
+      if (!el.classList.contains('open')) { togglePause(); return; }  // 离开屏自动暂停
+      if (!last) last = ts;
+      var dt = Math.min(40, ts - last); last = ts;
+      step(dt);
+      if (state !== 'run') return;
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+
+    // 触控：按住上升、松开下落、双击加速（仅单指；阻止滚动与误触）
+    function down(e) {
+      if (!el.classList.contains('open')) return;
+      if (state === 'ready') return;
+      if (state === 'pause') { togglePause(); return; }
+      if (state !== 'run') return;
+      if (e.touches && e.touches.length > 1) return;
+      e.preventDefault(); holding = true;
+    }
+    function up(e) {
+      if (!holding) return;
+      if (e && e.touches && e.touches.length > 1) return;
+      holding = false;
+    }
+    canvas.addEventListener('touchstart', down, { passive: false });
+    canvas.addEventListener('touchend', up, { passive: false });
+    canvas.addEventListener('touchcancel', up, { passive: false });
+    canvas.addEventListener('mousedown', function (e) { down(e); });
+    window.addEventListener('mouseup', up);
+    stage.addEventListener('dblclick', function (e) { if (state === 'run') { e.preventDefault(); boost = 160; } });
+    // 双击触控：两次快速抬起记为加速
+    var lastTap = 0;
+    canvas.addEventListener('touchend', function () {
+      var now = Date.now();
+      if (now - lastTap < 300 && state === 'run') boost = 160;
+      lastTap = now;
+    }, { passive: true });
+
+    for (var si = 0; si < segEls.length; si++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var d = +btn.getAttribute('data-d');
+          if (d === diff) return;
+          diff = d; save(); paintSeg();
+          // 切难度后按新参数重开一局，停在 ready 让用户重新起飞
+          stopLoop(); state = 'ready'; reset(); draw();
+          readyEl.hidden = false; overEl.hidden = true;
+          pauseBtn.textContent = '暂停';
+        });
+      })(segEls[si]);
+    }
+
+    startBtn.addEventListener('click', start);
+    againBtn.addEventListener('click', start);
+    winAgainBtn.addEventListener('click', start);
+    newBtn.addEventListener('click', function () { if (state === 'run' || state === 'pause') stopLoop(); start(); });
+    // 通关后继续挑战：进入无尽模式，关卡继续往上叠（不再弹通关）
+    endlessBtn.addEventListener('click', function () {
+      if (state !== 'win') return;
+      endless = true; winEl.hidden = true; lvupEl.hidden = true;
+      pauseBtn.textContent = '暂停';
+      state = 'run'; last = 0; raf = requestAnimationFrame(loop);
+    });
+    pauseBtn.addEventListener('click', function () {
+      if (state === 'ready') { start(); return; }
+      if (state === 'over' || state === 'win') { start(); return; }
+      togglePause();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && el.classList.contains('open') && state === 'run') togglePause();
+    });
+
+    reset(); draw();
+    readyEl.hidden = false;   // 初始显示开场提示（state 保持 ready，点「开始飞行」才起跑）
+    window.addEventListener('resize', function () { if (el.classList.contains('open')) measure(); });
+    // 首次进入屏时量尺寸（HTML 注入后才拿到真实宽度）
+    var mo = new MutationObserver(function () {
+      if (el.classList.contains('open') && !W) { measure(); mo.disconnect(); }
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+
+    // 仅自动化验收用（URL 带 ?hltest=1）：暴露关卡/状态操控，正常访问不存在该钩子
+    if (/[?&]hltest=1/.test(location.search)) {
+      window.__hlTest = el.__hlTest = {
+        info: function () {
+          return { state: state, level: level, passed: passed, endless: endless, cleared: cleared,
+                   maxLv: maxLv, best: best, diff: diff, score: score,
+                   canvasW: Math.round(canvas.getBoundingClientRect().width), canvasH: Math.round(canvas.getBoundingClientRect().height),
+                   winShown: !winEl.hidden, lvupShown: !lvupEl.hidden,
+                   lvCur: lvCurEl.textContent, lvNeed: lvNeedEl.textContent,
+                   fill: lvFillEl.style.width, winSub: winSub.textContent };
+        },
+        pass: function (n) { for (var i = 0; i < (n || 1) && state === 'run'; i++) passRock(); },
+        crash: function () { gameOver(); }
+      };
+    }
+  }
+
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -8255,7 +8706,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261218-20';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261221-2';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -8294,6 +8745,7 @@
     { k: 'lianlian', attr: 'act', v: 'lianlian', n: '连连看', i: 'os/icons/lianlian.svg', g: 'grid' },
     { k: 'sokoban', attr: 'act', v: 'sokoban', n: '推箱子', i: 'os/icons/sokoban.svg', g: 'grid' },
     { k: 'othello', attr: 'act', v: 'othello', n: '黑白棋', i: 'os/icons/othello.svg', g: 'grid' },
+    { k: 'heli', attr: 'act', v: 'heli', n: '直升飞机', i: 'os/icons/heli.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -9739,7 +10191,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -9755,6 +10207,7 @@
   initLianlian();
   initSokoban();
   initOthello();
+  initHeli();
   initNotes();
   initClock();
   initSettings();

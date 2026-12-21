@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="hlsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f7"/><stop offset="1" stop-color="#a9cbe8"/></linearGradient>
+    <linearGradient id="hlbody" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ff8a72"/><stop offset="0.5" stop-color="#ec5a48"/><stop offset="1" stop-color="#c93d30"/></linearGradient>
+    <linearGradient id="hlglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf8ff"/><stop offset="1" stop-color="#8fd0f0"/></linearGradient>
+    <filter id="hlsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#26405e" flood-opacity="0.3"/></filter>
+    <clipPath id="hlclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#hlclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#hlsky)"/>
+    <path d="M18 132q40-26 80-6t76-2v50H18z" fill="#ffffff" opacity="0.45"/>
+    <circle cx="140" cy="52" r="18" fill="#fff3c4" opacity="0.75"/>
+    <!-- 主旋翼 -->
+    <g filter="url(#hlsh)">
+      <rect x="40" y="54" width="112" height="7" rx="3.5" fill="#3f4a5e"/>
+      <circle cx="96" cy="57.5" r="7" fill="#5c6980"/>
+    </g>
+    <!-- 尾梁 -->
+    <g filter="url(#hlsh)">
+      <path d="M120 92h40a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-40z" fill="url(#hlbody)"/>
+      <path d="M156 92v24" stroke="#3f4a5e" stroke-width="6" stroke-linecap="round"/>
+      <rect x="150" y="80" width="7" height="14" rx="3" fill="#3f4a5e"/>
+    </g>
+    <!-- 机身 -->
+    <g filter="url(#hlsh)">
+      <path d="M52 82q0-22 26-22h34q28 0 34 26l4 24q2 18-18 18H74q-22 0-22-20z" fill="url(#hlbody)"/>
+      <path d="M70 74q0-12 14-12h18q16 0 18 14l2 12H70z" fill="url(#hlglass)"/>
+      <path d="M70 74h52l2 12H70z" fill="#ffffff" opacity="0.25"/>
+    </g>
+    <!-- 滑橇 -->
+    <g filter="url(#hlsh)" stroke="#3f4a5e" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M60 130v14M112 130v14M48 146h76"/>
+    </g>
+    <!-- 螺旋桨动感线 -->
+    <path d="M34 48h20M138 48h20" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+  </g>
+</svg>

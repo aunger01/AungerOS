@@ -961,6 +961,128 @@
 .scr.snake .g-over .g-keep { background: rgba(52, 168, 127, 0.12); color: #234a3a; box-shadow: none; }
 
 /* ============================================================
+   直升飞机（ios/apps.js heliScr）——手机全屏版
+   改编自 iweb/game-new/yx/zsfj；画布自适应、纯代码绘制；
+   按住上升/松开下落/双击加速，撞岩壁或岩石坠机结算。
+   ============================================================ */
+.scr.heli { background: linear-gradient(180deg, #eaf4fb 0%, #dfeef8 100%); }
+.scr.heli .heli-body {
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.heli .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 20px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 40px rgba(40, 82, 120, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.heli .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 14px; }
+.scr.heli .g-brand { font-size: clamp(26px, 8vw, 34px); letter-spacing: -0.5px; color: #2a4a68; font-weight: 800; }
+.scr.heli .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.heli .g-score { min-width: 66px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(72, 138, 194, 0.13); text-align: center; box-sizing: border-box; }
+.scr.heli .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6e8399; font-weight: 700; }
+.scr.heli .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #2a4a68; font-variant-numeric: tabular-nums; }
+/* 难度分段 */
+.scr.heli .h-top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.scr.heli .h-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(58, 74, 108, 0.09); }
+.scr.heli .h-segb {
+  min-width: 52px; padding: 6px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #6e8399; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.heli .h-segb.on { background: #fff; color: #2a4a68; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.18); }
+.scr.heli .h-diffhint { font-size: 10px; color: #9aabbb; }
+/* 关卡进度条 */
+.scr.heli .h-level { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; }
+.scr.heli .h-level-t { flex: none; font-size: 12px; font-weight: 700; color: #2a4a68; white-space: nowrap; }
+.scr.heli .h-level-t b { font-size: 14px; font-weight: 800; color: #3576b4; font-variant-numeric: tabular-nums; }
+.scr.heli .h-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(58, 74, 108, 0.1); box-shadow: inset 0 1px 2px rgba(30, 70, 110, 0.1);
+}
+.scr.heli .h-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #5aa3de, #3f83c4); transition: width 0.18s ease;
+}
+.scr.heli .h-level-sub { flex: none; font-size: 10px; color: #9aabbb; white-space: nowrap; }
+.scr.heli .h-level-sub b { color: #6e8399; font-variant-numeric: tabular-nums; }
+.scr.heli .h-stage {
+  position: relative; width: 100%; margin: 0 auto; border-radius: 15px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 4px rgba(30, 70, 110, 0.16);
+}
+.scr.heli .h-canvas { display: block; width: 100%; }
+/* 过关提示浮层 */
+.scr.heli .h-lvup {
+  position: absolute; top: 16%; left: 50%; z-index: 4; transform: translateX(-50%);
+  pointer-events: none;
+}
+.scr.heli .h-lvup[hidden] { display: none; }
+.scr.heli .h-lvup-txt {
+  display: inline-block; padding: 8px 20px; border-radius: 999px;
+  background: rgba(63, 131, 196, 0.92); color: #fff;
+  font-size: clamp(18px, 6vw, 26px); font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(40, 100, 160, 0.35);
+}
+.scr.heli .h-lvup.in .h-lvup-txt { animation: h-lvpop 1s ease both; }
+@keyframes h-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+.scr.heli .g-bar { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.scr.heli .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(72, 138, 194, 0.14); color: #2a4a68;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.heli .g-btn:active { transform: scale(0.96); background: rgba(72, 138, 194, 0.24); }
+.scr.heli .h-new, .scr.heli .h-over .h-again, .scr.heli .h-ready .h-start {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.heli .h-new:active, .scr.heli .h-again:active, .scr.heli .h-start:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+.scr.heli .g-hint { margin-left: auto; font-size: 10px; color: #9aabbb; }
+/* 结算遮罩 */
+.scr.heli .g-over {
+  position: absolute; inset: 0; border-radius: 15px; z-index: 5;
+  background: rgba(224, 238, 248, 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.heli .g-over[hidden] { display: none; }
+.scr.heli .g-over.in .g-over-card { animation: h-card 0.22s ease; }
+@keyframes h-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.heli .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.heli .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #2a4a68; }
+.scr.heli .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e8399; }
+.scr.heli .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.heli .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+/* 通关遮罩 */
+.scr.heli .h-win-title { color: #3576b4; font-size: 22px; }
+.scr.heli .h-win .h-endless {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.heli .h-win .h-endless:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+/* 开场提示 */
+.scr.heli .h-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(233, 244, 251, 0.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.scr.heli .h-ready[hidden] { display: none; }
+.scr.heli .h-ready-t { font-size: 17px; font-weight: 800; color: #2a4a68; }
+.scr.heli .h-ready-s { font-size: 11px; color: #7d92a6; text-align: center; padding: 0 24px; }
+.scr.heli .h-ready .h-start { margin-top: 10px; }
+
+/* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，
    色板/笔刷窄屏自动换行；逻辑与电脑版一致（存档键独立）。

@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-18（手机端资源戳 `ios/ios.css?v=20261218-16`、`ios26.css?v=20261218-20`、`ios/apps.js?v=20261218-20`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261218-15`、`os/apps.js?v=20261218-15`、`os/launchpad.js?v=20261218-15`、`os/dock.js?v=20261218-15`、`os/wallpaper.js?v=20261218-14`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-21（手机端资源戳 `ios/ios.css?v=20261221-2`、`ios26.css?v=20261221-2`、`ios/apps.js?v=20261221-2`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261218-15`、`os/apps.js?v=20261218-15`、`os/launchpad.js?v=20261218-15`、`os/dock.js?v=20261218-15`、`os/wallpaper.js?v=20261218-14`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -85,7 +85,7 @@ os/                     电脑版脚本、样式、素材
   icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
-ios/apps.js             手机版全部逻辑（单文件：文件 App、多标签浏览器、便签、通讯录、终端、15 个小游戏；见 §8）
+ios/apps.js             手机版全部逻辑（单文件：文件 App、多标签浏览器、便签、通讯录、终端、16 个小游戏；见 §8）
 ios/ios.css             手机端基础样式（锁屏/主屏/App）
 ios/ios26.css           iOS 26 风格追加样式 + 多标签浏览器 `.fx-*` 与便签 `.scr.notes` 全套 + 各手机小游戏样式，**加载顺序固定为 ios.css → ios26.css**，后者覆盖前者
 site/                   安杰主页（单页版，供 Safari 内嵌；也可独立访问）
@@ -485,7 +485,7 @@ var APPS = {
   - **主页工具卡 `postMessage`**：仍走 `fxOpenTool()` 开预览标签并同址复用；IP 检测走 `fxOpenFixed('ip')` 复用固定标签。
   - **验收备忘**：无头环境访问外网受限时，豆包/元宝的 iframe 可能白屏，但标签、图标、计数、历史逻辑仍可断言；tap-out 在跨域 iframe 上收不到是浏览器限制，在标题/原生页面上验证。
 
-### 8.1 手机小游戏（15 个，全屏触控版）
+### 8.1 手机小游戏（16 个，全屏触控版）
 
 全部写在 `ios/apps.js` 单文件里：每屏 `xxxScr()` 模板 + `initXxx()` 逻辑，装载段一次性注入并调用；样式在 `ios26.css` 对应 `.scr.*` 段。主屏 `data-act` → 屏 id：
 
@@ -505,6 +505,7 @@ var APPS = {
 | 中国象棋 | `xiangqi` | `scr-xiangqi` | `initXiangqi()` | `xz.xiangqi.ios.v1`（`{d: 难度 1|2|3}`） |
 | 连连看 | `lianlian` | `scr-lianlian` | `initLianlian()` | `xz.lianlian.ios.v1`（`{lv: 下一关关卡号, cleared: 已通过最高关}`） |
 | 推箱子 | `sokoban` | `scr-sokoban` | `initSokoban()` | `xz.sokoban.ios.v1`（`{lv, cleared, best}`） |
+| 直升飞机 | `heli` | `scr-heli` | `initHeli()` | `xz.heli.ios.v1`（`{best, d: 难度 1|2|3, maxLv: 最高关卡, cleared: 是否通关}`） |
 
 - **统一观感**（2026-12-16 陆续定稿）：浅色苹果风卡片壳；顶栏「用时/步数」胶囊 ＋ 难度分段；棋盘区居中；底部整宽大按钮（新游戏为蓝色渐变主按钮）；**结算遮罩只盖棋盘/舞台**，顶栏与底部按钮仍可点；窄屏 `@media (max-width:350px)` 另收一档。字号与内边距按手指可点性放大，不要照搬桌面小尺寸。
 - **尺寸量算**：`measure()` 读容器 `clientWidth/clientHeight` 写 CSS 变量（围住小猫 `--cc-size/--cc-gap`、数独 `--sd-cell`）或算内联定位，`ResizeObserver` 重算；离屏/转屏自动适配。
@@ -519,6 +520,9 @@ var APPS = {
 - **五子棋层级坑**：网格线层 `z-index:1` 曾压在未设层级的棋子上，已给 `.gm-pieces` 补 `z-index:3`（桌面 `os/miniapps.css` 同源一并修）。
 - **临时态复位**：难度切换、新局、返回、结算都要清掉放大态/选中态/定时器；结算后棋盘点击应无效。
 - **纸牌 solitaire 暂不移植**（2026-12-16 评估后圣上定「先不做」）：竖屏 7 列在 393/375/320 宽下牌面只有 47/44/38px，叠牌露边仅 17/16/13px，中段选牌达不到 44pt 触控标准；玩法虽是点选式无拖拽，但牌面素材约 300KB 还得另做懒加载。桌面版不受影响。
+
+
+- **直升飞机**（2026-12-21 新增，仅手机端；改编自 `iweb/game-new/yx/zsfj`，源码为原生 Canvas + 触控的小游戏；`heliScr()/initHeli()`，`#scr-heli`，类名前缀 `h-`，样式在 `ios26.css`）：玩家飞机固定在画布左侧 26% 处，**按住上升 / 松开下落 / 双击加速**，上下两条岩壁各自正弦摆动、中间随机出现岩石柱（上/中/下三档位置），撞岩壁或岩石即坠机结算；存活时间计分。**三档难度**（简单/普通/困难，默认简单）——只调下落速度 `fall`、重力 `g`/升力 `lift`、岩壁摆动幅度 `amp` 与基础宽度 `wall`、岩石生成间隔 `rockGap` 与高度 `rockH`，顶部难度分段切换即按新参数重开并停在 ready；难度切换与最高分都写存档。**关卡体系**：每躲过 5 根岩石（`ROCK_PER_LV`）过一关，共 10 关（`GOAL_LV`）通关——岩石右缘完全越过飞机左缘即记 `r.passed` 并 `passRock()` 累计，关卡进度条 `.h-level`（当前关/总数 + 进度 + 再躲几根）实时刷新，过关弹「第 N 关」浮层；难度档是「起步难度」，关卡每升一级在 `getParams()` 里阶梯式加难（速度上限 `spdCap` +0.085/关封顶 0.85、岩壁摆动 `amp` +0.004、宽度 `wall` +0.006、岩石间隔 `rockGap` ×(1−0.05) 封顶 0.55、高度 `rockH` +0.008 封顶 0.08），均封顶避免不可玩；完成第 10 关弹通关遮罩（「恭喜飞越全部 10 关」+ 得分 + 最高关卡），两个按钮「继续挑战」（进无尽模式 `endless=true`，关卡继续往上叠、不再弹通关）与「再飞一次」（level 重置 1）；关卡用 `level/passed/endless` 状态，存档扩展 `maxLv`（历史最高关卡）与 `cleared`（通关标记），兼容旧 `{best,d}`。**纯 Canvas 代码绘制**（机身/旋翼/滑橇/岩壁纹理/云/岩石均代码画出，不依赖原版 png/jpg 图片），画布按 `stage.clientWidth` 自适应、宽高比 1.42、dpr≤2 缩放；`visibilitychange` 与离开屏自动暂停（loop 里 `!el.classList.contains('open')` 守卫）；开场提示点「开始飞行」起跑。存档 `xz.heli.ios.v1 = {best, d, maxLv, cleared}`（兼容旧 `{best}` / `{best,d}` 缺字段默认 d=1、maxLv=1、cleared=false）。图标 `os/icons/heli.svg`（自绘直升机）。验收 CDP 真实触控 31/31、0 报错：默认简单档、切困难 `{d:3}` 且写存档、按住上升/松开后重力下落（含惯性上冲再回落）、暂停/继续、长按撞壁坠机结算写 best、再飞一次清零；430/393/375/320 四档画布不溢出、宽高比 1.42；三档难度均可用。关卡验收 CDP 44/44、0 报错（用 URL `?hltest=1` 暴露只读 `window.__hlTest` 钩子：info/pass/crash，正常访问不存在）：躲 4 根不过关/进度 80%、第 5 根过关到 lv2、推进到 lv10 存档 maxLv、第10关躲满触发通关遮罩且 cleared 落盘、继续challenge进无尽到 lv11、坠机结算带「无尽第11关」、再飞一次重置、刷新后 maxLv/cleared 保留、难度切换重置关卡；430/375/320 关卡条不溢出。截图 `_heli_*.png` / `_heli_lv_*.png`（未入库）。
 
 ### 8.2 手机便签（`notesScr()` / `initNotes()`）
 
@@ -552,7 +556,7 @@ var APPS = {
 - **壁纸**（`ios.css` 的 `:root` 默认 `--ios-wall: var(--wall-ios-aunger)` + `--ios-scrim` 蒙层；`ios26.css` 顶部 6 款 `--wall-ios-*` 渐变 + `--wall-ios-aunger` 图片（`url("../os/media/wallpaper-mobile-aunger.webp?v=20261218-17")`）与 `html[data-ios-wall=…]` 覆盖）：内置 **澄蓝 aunger（2026-12-18 新增并设为默认，与电脑端同风格的清透渐变竖屏壁纸 `os/media/wallpaper-mobile-aunger.webp`（同套蓝青色、上浅下深：顶 `#bfe3ff` → 中 `#4aabf4` → 底 `#0f7f93`，1536×2688 WebP 约 21KB），`--ios-wall-edge: #138398`；因顶部浅而锁屏白字/状态栏多，`html[data-ios-wall="aunger"]` 单独给蓝调 `--ios-scrim`（上 `.50→.34→.14→.02→.05→.24` 底，与电脑端锁屏同思路，压深不发灰），其余内置款仍轻压上下边缘）** + 6 款竖屏渐变 `ST_WALLS`：星夜 night、晨曦 dawn、极光 aurora、深海 ocean、薄荷 mint、暮霞 dusk；点选即写入 `wall` 并同时用于锁屏与主屏。**默认改动**（2026-12-17）：`stRead()` 默认值、`stWallName()` 兜底名、custom 照片未读出/移除照片/恢复默认时的回落，2026-12-17 由 `night` 改为 `aurora`，**2026-12-18 起再统一改为 `aunger`（澄蓝）**；因 `night` 原本靠 CSS 默认值生效、没有独立规则，改默认后给 `ios26.css` 补了 `html[data-ios-wall="night"] { --ios-wall: var(--wall-ios-night) }`，否则选星夜会串成极光（踩过）。已存档用户不变，只影响无存档/首次进入/恢复默认。**自选相册照片**：`wall = 'custom'`，图片经 `stPrepare()` 压缩（同桌面：长边 ≤ 2560、WebP q=0.85；≤700KB 且已是 jpeg/webp/gif 原样存保留 GIF 动画；>40MB 拒收）→ `stPut()` 写 `IndexedDB['xz-wall-ios']` 表 `wall` 键 `custom` → `stSetBlob()` 生成 objectURL 写内联 `--ios-wall: url("blob:…") center / cover no-repeat`。`stBootImg()` 刷新时若 `wall=custom` 从 IndexedDB 读回，读不到则回落 `aurora` 并改写存档。`html[data-ios-wall="custom"]` 把 `--ios-scrim` 加重（上 0.34 / 中 0.12 / 下 0.42），白字在亮照片上也清楚；内置款除澄蓝是蓝调压顶/压底外，其余上下边缘仅轻微压暗。移除照片（`stRemove()`）删 IndexedDB 键；若当前正用 custom 则回落 `aurora`；「恢复默认设置」只把 `wall` 改回 `aurora`，**自选照片保留**（提示里说明，可随时切回）。
 - **锁屏 / 主屏两张预览** `.se-prev-lock` / `.se-prev-home`：直接 `background: var(--ios-wall)` 实时反映所选壁纸（含照片与蒙层）；锁屏预览显示当前日期与 `HH:MM`（`tickPrev()` 每 15s 刷新），主屏预览是 12 个占位图标 + 底部 Dock 胶囊。
 - **Safari 浏览器「关闭默认站点」** `.se-tg[data-setg]`：iOS 开关（51×31，`.on` 绿），读写 `xz.settings.ios.v1.fxBlank`，切换后 `fxResetPending = true`，**下次打开 Safari 生效**（见 §8 仿 Safari 的 `fxReset()`）；toast 明确写「已开启/已关闭，下次打开 Safari 生效」。
-- **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 15 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
+- **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 16 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
 - **Safari 顶栏配色**：`.scr.safari` 旧样式（`ios.css` 的「Safari（上线效果）」段）曾把顶栏写死暖米色 `rgba(248,244,235,.94)`、屏底 `#efeae0`，和通用 `.nav` 的冷调玻璃 `color-mix(in srgb, var(--i-bg) 88%, #fff)`（设置、便签等所有屏都用它）明显不一致，实拍偏黄。2026-12-17 删掉这两条覆盖：`.scr.safari` 只保留 `background: var(--i-bg)`，顶栏回归通用 `.nav`；底部 `.fx-bar` 本来就是冷调 `rgba(250,248,252,.9)`＋毛玻璃，不动。以后给 Safari 加样式别再单写顶栏底色。
 - **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；同日**便签**列表页照此删去 `h1.nt-title`（28px，窄屏 25px），只留右上角「共 N 条」，两屏规则一致；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
 - **主屏与 Dock 图标显隐**（2026-12-17，对标桌面程序坞显隐的简化版；2026-12-18 升 v3 三段模型）：27 枚图标（主屏 23 + Dock 4）可在设置页单独开关。`APP_MANIFEST`（`ios/apps.js`）是唯一清单，列全 27 枚（`{k, attr, v, n, i, g, lock?}`；2026-12-18 陆续新增 `match3` 消消乐、`chess` 国际象棋、`xiangqi` 中国象棋、`lianlian` 连连看、`sokoban` 推箱子、`othello` 黑白棋，均 `g:'grid'`，主屏顺序：数独 → 消消乐 → 国际象棋 → 中国象棋 → 连连看 → 推箱子 → 黑白棋 → 豆包 → 元宝搜索 → 便签 → 时钟）。存档 `xz.settings.ios.v1.apps` 为 **v5**（2026-12-18 `1dc6729` 主屏分屏）：`{v:5, home:[[第1屏 key…],[第2屏 key…],…], dock:[4 槽，key 或 null], hidden:[隐藏 key], origin:{key:{zone,slot,page}}, pg:停留页(0 起), cap:每屏格数}`（`appsReadState()/appsWriteState()/appsResetState()`）；每屏 4 列、行数按可用高度实算 4~7 行（`appsPageCap()`：小屏 20、中屏 24、大屏 28 枚/屏）。`appsHide()` 从所在段移除并记 `origin`（Dock 项留空槽），`appsShow()` 优先回原槽、否则追加到末屏末尾；`appsSanitize()` 保证每 key 恰落一段、`settings` 恒在 `dock[0]`、Dock 恒 4 槽、空尾屏收回（至少 1 屏）；老 v4（固定 20 一屏）/ v3（`home` 一维数组）/ v2（`{v:2,order,hidden}`）/ 更早数组格式读取时自动打平、按当前 cap 重切并落盘（换机型/横竖屏/折叠屏导致 cap 变化时同样重排），老存档缺新 key 时补齐（v2 按 manifest 顺序插回、v3/v4/v5 补到末屏末尾；实测 24 key v2 老存档 `lianlian` 紧跟 `xiangqi`、25 key v3 老存档 `sokoban` 补到末屏末尾，隐藏项进 `hidden` 且保留 `origin`）。`appsApply(st?)` 按 `st.home` 分页重建 `.home-pages > .home-page > .grid`（每页一个 section，`.home-dots` 页码点）、按 `st.dock` 重建 `.dockbar`（null 渲染虚线空槽 `.apps-slot`；节点 `appsHomeNode()/appsDockNode()`，首次 apply 前 `appsCaptureSources()` 从静态 DOM 抓带 `?v=` 的资源路径），并同步设置页两组开关格（`data-appsgrp`）与关于页「主屏图标」计数（`st.home.length`）。「设置」`lock:true`：清单、设置页两组渲染（主屏组 / Dock 组，锁定项都显示 🔒 而非开关圈）与点击事件都特判，点了只 toast「「设置」固定显示，不能隐藏」。设置页卡片 `.se-apps`：顶部 `data-appsnum` 计数 `X / 27`、底部 `.se-btn[data-appsall]`「显示全部图标」一键还原；「恢复默认设置」也一并 `appsResetState()`（清存档=全显+默认序）并清掉清爽标记。IIFE 初始化区在 `initSettings()` 后调用 `appsBindDnD()` → `appsApply()`（同步脚本，早于解锁，首帧不闪）。**一键清爽模式**（`xz.fresh.ios.v1 = {on}`，独立 key 只记开关；`FR_TARGETS=['videos','team','wechat','shipinhao','doc']`）：开启时对五枚 `appsHide()` 并写 `fxBlank` 关 Safari 默认站点，关闭时 `appsShow()` 并恢复；不锁定，之后仍可单独拨任意图标。**推箱子验收（2026-12-18）**：CDP 真实触控 0 报错——1/2 关过关路径与存档 `{lv,cleared,best}`；撤销回退步数/推箱且箱位还原、重开清零、刷新续关；提示/阻挡/滑动手势；25 key v2 老存档迁移后 `sokoban` 紧随 `lianlian`；16 关 solver 路径 16/16 全通；六档 22 枚主屏不压 Dock、L1 与 L16 棋盘不裁切不横溢。截图 `_sb_*.png`（未入库）。
