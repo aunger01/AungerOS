@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true">
+  <defs>
+    <linearGradient id="plsky" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#24476f"/>
+      <stop offset="0.55" stop-color="#1c3a60"/>
+      <stop offset="1" stop-color="#122948"/>
+    </linearGradient>
+    <linearGradient id="plbody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fa3bb"/>
+      <stop offset="0.28" stop-color="#f4f8fc"/>
+      <stop offset="0.72" stop-color="#dbe5f0"/>
+      <stop offset="1" stop-color="#879ab2"/>
+    </linearGradient>
+    <linearGradient id="plwing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa0e0"/>
+      <stop offset="1" stop-color="#2f649f"/>
+    </linearGradient>
+    <linearGradient id="plfire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/>
+      <stop offset="0.5" stop-color="#ff9f43"/>
+      <stop offset="1" stop-color="#e8552f" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="plglass" cx="0.38" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#eaf8ff"/>
+      <stop offset="0.5" stop-color="#5fb6ea"/>
+      <stop offset="1" stop-color="#1f6ea8"/>
+    </radialGradient>
+    <filter id="plsh" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#08172c" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="plclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#plclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#plsky)"/>
+    <!-- 星空点缀 -->
+    <g fill="#ffffff">
+      <circle cx="46" cy="52" r="1.6" opacity="0.85"/>
+      <circle cx="140" cy="46" r="1.3" opacity="0.7"/>
+      <circle cx="152" cy="92" r="1.8" opacity="0.8"/>
+      <circle cx="40" cy="120" r="1.2" opacity="0.6"/>
+      <circle cx="128" cy="150" r="1.5" opacity="0.7"/>
+      <circle cx="60" cy="158" r="1.1" opacity="0.55"/>
+    </g>
+    <path d="M18 148q36-20 76-4t80-6v36H18z" fill="#3a6ea5" opacity="0.28"/>
+    <g filter="url(#plsh)">
+      <!-- 尾焰 -->
+      <path d="M89 126 L96 164 L103 126 Z" fill="url(#plfire)"/>
+      <path d="M93 126 L96 152 L99 126 Z" fill="#ffe6a0" opacity="0.9"/>
+      <!-- 水平尾翼 -->
+      <path d="M88 108 L68 138 L74 141 L90 122 Z" fill="#c0412f" stroke="#7d241a" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M104 108 L124 138 L118 141 L102 122 Z" fill="#c0412f" stroke="#7d241a" stroke-width="1.1" stroke-linejoin="round"/>
+      <!-- 主翼 -->
+      <path d="M85 74 L42 112 L48 124 L86 102 Z" fill="url(#plwing)" stroke="#244f7d" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M107 74 L150 112 L144 124 L106 102 Z" fill="url(#plwing)" stroke="#244f7d" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M52 116 L48 124 L86 102 L82 98 Z" fill="#ffffff" opacity="0.12"/>
+      <!-- 机身 -->
+      <path d="M96 40 C101 40 105 50 106 64 L107 96 L108 122 Q96 130 84 122 L85 96 L86 64 C87 50 91 40 96 40 Z"
+            fill="url(#plbody)" stroke="#6c7d92" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M96 42 C99 42 101 50 102 62 L102 96 L96 118 Z" fill="#ffffff" opacity="0.35"/>
+      <!-- 座舱 -->
+      <ellipse cx="96" cy="64" rx="7.5" ry="15" fill="url(#plglass)" stroke="#dff2ff" stroke-width="1.2"/>
+      <path d="M93 54 Q96 50 99 54 L99 60 Q96 57 93 60 Z" fill="#ffffff" opacity="0.65"/>
+      <!-- 机头针 -->
+      <path d="M96 40 L98 52 L94 52 Z" fill="#f4f8fc"/>
+    </g>
+  </g>
+</svg>
