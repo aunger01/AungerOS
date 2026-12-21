@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="dksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f5"/><stop offset="0.62" stop-color="#cdeeff"/><stop offset="1" stop-color="#e9f9ee"/></linearGradient>
+    <linearGradient id="dkbody" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#d2a878"/><stop offset="0.6" stop-color="#b58454"/><stop offset="1" stop-color="#94683e"/></linearGradient>
+    <linearGradient id="dkface" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf3e3"/><stop offset="1" stop-color="#f3dfc0"/></linearGradient>
+    <linearGradient id="dkmane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0614f"/><stop offset="1" stop-color="#c93d30"/></linearGradient>
+    <filter id="dksh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#2c4a36" flood-opacity="0.28"/></filter>
+    <clipPath id="dkclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#dkclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#dksky)"/>
+    <circle cx="142" cy="48" r="16" fill="#fff3c4" opacity="0.85"/>
+    <g fill="#ffffff" opacity="0.8">
+      <ellipse cx="52" cy="64" rx="16" ry="8"/><ellipse cx="64" cy="60" rx="11" ry="8"/>
+      <ellipse cx="150" cy="106" rx="14" ry="7"/><ellipse cx="160" cy="103" rx="9" ry="6"/>
+    </g>
+    <path d="M18 150q44-28 90-8t66-4v44H18z" fill="#a8dcb8"/>
+    <path d="M18 168q52-20 96 0t60-4v28H18z" fill="#86cfa0"/>
+    <!-- 小驴（正面：长耳 + 红鬃毛 + 奶白大嘴 + 咧嘴白牙） -->
+    <g filter="url(#dksh)">
+      <g transform="rotate(-12 74 62)"><ellipse cx="74" cy="52" rx="9.5" ry="24" fill="#b58454"/><ellipse cx="74" cy="54" rx="5" ry="16" fill="#f0b2bd"/></g>
+      <g transform="rotate(12 118 62)"><ellipse cx="118" cy="52" rx="9.5" ry="24" fill="#b58454"/><ellipse cx="118" cy="54" rx="5" ry="16" fill="#f0b2bd"/></g>
+      <ellipse cx="96" cy="58" rx="7" ry="13" fill="url(#dkmane)"/>
+      <ellipse cx="87" cy="60" rx="5.5" ry="11" transform="rotate(-18 87 60)" fill="url(#dkmane)"/>
+      <ellipse cx="105" cy="60" rx="5.5" ry="11" transform="rotate(18 105 60)" fill="url(#dkmane)"/>
+      <path d="M62 166q-6-28 14-36h40q20 8 14 36z" fill="url(#dkbody)"/>
+      <ellipse cx="96" cy="140" rx="17" ry="15" fill="#f7e8cf"/>
+      <ellipse cx="96" cy="92" rx="28" ry="26" fill="url(#dkbody)"/>
+      <ellipse cx="96" cy="106" rx="23" ry="17" fill="url(#dkface)"/>
+      <ellipse cx="88" cy="99" rx="3.2" ry="4" fill="#6b4a2f" transform="rotate(10 88 99)"/>
+      <ellipse cx="104" cy="99" rx="3.2" ry="4" fill="#6b4a2f" transform="rotate(-10 104 99)"/>
+      <path d="M80 108q16 14 32 0q-16 5-32 0z" fill="#6a3d2e"/>
+      <g fill="#ffffff">
+        <rect x="85" y="108" width="4.6" height="5.6" rx="2"/>
+        <rect x="91" y="110" width="4.6" height="5.6" rx="2"/>
+        <rect x="97" y="110" width="4.6" height="5.6" rx="2"/>
+        <rect x="103" y="108" width="4.6" height="5.6" rx="2"/>
+      </g>
+      <ellipse cx="85" cy="84" rx="6.6" ry="8" fill="#ffffff"/>
+      <ellipse cx="107" cy="84" rx="6.6" ry="8" fill="#ffffff"/>
+      <circle cx="86" cy="85" r="4.2" fill="#2e2118"/>
+      <circle cx="106" cy="85" r="4.2" fill="#2e2118"/>
+      <circle cx="84.6" cy="83.2" r="1.5" fill="#ffffff"/>
+      <circle cx="104.6" cy="83.2" r="1.5" fill="#ffffff"/>
+    </g>
+  </g>
+</svg>

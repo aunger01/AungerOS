@@ -1204,6 +1204,136 @@
 .scr.plane .p-ready .p-start { margin-top: 10px; }
 
 /* ============================================================
+   驴子跳（ios/apps.js donkeyScr）——手机全屏版
+   改编自 iweb/game-new/yx/lzt；画布自适应、纯代码绘制；
+   按住屏幕左右半边控制小驴左右移动、自动弹跳往上爬；
+   云朵平台（普通/易碎/移动）+ 弹簧/火箭/气球道具；三档难度 + 关卡制。
+   ============================================================ */
+.scr.donkey { background: linear-gradient(180deg, #e9f6ef 0%, #d7eee1 100%); }
+.scr.donkey .donkey-body {
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.donkey .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 20px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 40px rgba(40, 100, 76, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.donkey .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 14px; }
+.scr.donkey .g-brand { font-size: clamp(26px, 8vw, 34px); letter-spacing: -0.5px; color: #28493f; font-weight: 800; }
+.scr.donkey .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.donkey .g-score { min-width: 66px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(70, 165, 111, 0.13); text-align: center; box-sizing: border-box; }
+.scr.donkey .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6f8a7f; font-weight: 700; }
+.scr.donkey .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #28493f; font-variant-numeric: tabular-nums; }
+/* 难度分段 */
+.scr.donkey .d-top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.scr.donkey .d-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(58, 90, 76, 0.09); }
+.scr.donkey .d-segb {
+  min-width: 52px; padding: 6px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #6f8a7f; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.donkey .d-segb.on { background: #fff; color: #28493f; box-shadow: 0 1px 4px rgba(30, 70, 56, 0.18); }
+.scr.donkey .d-diffhint { font-size: 10px; color: #9db3a8; }
+/* 关卡进度条 */
+.scr.donkey .d-level { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; }
+.scr.donkey .d-level-t { flex: none; font-size: 12px; font-weight: 700; color: #28493f; white-space: nowrap; }
+.scr.donkey .d-level-t b { font-size: 14px; font-weight: 800; color: #2e8b5a; font-variant-numeric: tabular-nums; }
+.scr.donkey .d-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(58, 90, 76, 0.1); box-shadow: inset 0 1px 2px rgba(30, 90, 66, 0.1);
+}
+.scr.donkey .d-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #63bd88, #3f9a67); transition: width 0.18s ease;
+}
+.scr.donkey .d-level-sub { flex: none; font-size: 10px; color: #9db3a8; white-space: nowrap; }
+.scr.donkey .d-level-sub b { color: #6f8a7f; font-variant-numeric: tabular-nums; }
+.scr.donkey .d-stage {
+  position: relative; width: 100%; margin: 0 auto; border-radius: 15px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 4px rgba(30, 90, 66, 0.16);
+}
+.scr.donkey .d-canvas { display: block; width: 100%; }
+/* 过关提示浮层 */
+.scr.donkey .d-lvup {
+  position: absolute; top: 16%; left: 50%; z-index: 4; transform: translateX(-50%);
+  pointer-events: none;
+}
+.scr.donkey .d-lvup[hidden] { display: none; }
+.scr.donkey .d-lvup-txt {
+  display: inline-block; padding: 8px 20px; border-radius: 999px;
+  background: rgba(78, 160, 108, 0.92); color: #fff;
+  font-size: clamp(18px, 6vw, 26px); font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(46, 130, 88, 0.35);
+}
+.scr.donkey .d-lvup.in .d-lvup-txt { animation: d-lvpop 1s ease both; }
+@keyframes d-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+.scr.donkey .g-bar { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.scr.donkey .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(70, 165, 111, 0.14); color: #28493f;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.donkey .g-btn:active { transform: scale(0.96); background: rgba(70, 165, 111, 0.24); }
+.scr.donkey .d-new, .scr.donkey .d-over .d-again, .scr.donkey .d-ready .d-start {
+  background: linear-gradient(180deg, #63bd88, #3f9a67); color: #fff;
+  box-shadow: 0 2px 5px rgba(46, 130, 88, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.donkey .d-new:active, .scr.donkey .d-again:active, .scr.donkey .d-start:active { background: linear-gradient(180deg, #52ad78, #2e8b5a); }
+.scr.donkey .g-hint { margin-left: auto; font-size: 10px; color: #9db3a8; }
+/* 结算遮罩 */
+.scr.donkey .g-over {
+  position: absolute; inset: 0; border-radius: 15px; z-index: 5;
+  background: rgba(228, 244, 234, 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.donkey .g-over[hidden] { display: none; }
+.scr.donkey .g-over.in .g-over-card { animation: d-card 0.22s ease; }
+@keyframes d-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.donkey .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.donkey .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #28493f; }
+.scr.donkey .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6f8a7f; }
+.scr.donkey .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.donkey .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+/* 通关遮罩 */
+.scr.donkey .d-win-title { color: #2e8b5a; font-size: 22px; }
+.scr.donkey .d-win .d-endless {
+  background: linear-gradient(180deg, #63bd88, #3f9a67); color: #fff;
+  box-shadow: 0 2px 5px rgba(46, 130, 88, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.donkey .d-win .d-endless:active { background: linear-gradient(180deg, #52ad78, #2e8b5a); }
+/* 开场提示 */
+.scr.donkey .d-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(233, 246, 238, 0.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.scr.donkey .d-ready[hidden] { display: none; }
+.scr.donkey .d-ready-t { font-size: 17px; font-weight: 800; color: #28493f; }
+.scr.donkey .d-ready-s { font-size: 11px; color: #7d92a6; text-align: center; padding: 0 24px; }
+.scr.donkey .d-ready .d-start { margin-top: 10px; }
+
+/* 驴子跳专属：开场玩法提示与道具图例 */
+.scr.donkey .d-ready-s { line-height: 1.6; }
+.scr.donkey .d-ready-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 2px; }
+.scr.donkey .d-tag { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(70, 165, 111, 0.13); color: #2e8b5a; }
+.scr.donkey .d-tag.warn { background: rgba(224, 150, 60, 0.16); color: #b26a1c; }
+.scr.donkey .d-tag.mov { background: rgba(108, 110, 210, 0.14); color: #5b5dc0; }
+
+/* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，
    色板/笔刷窄屏自动换行；逻辑与电脑版一致（存档键独立）。
