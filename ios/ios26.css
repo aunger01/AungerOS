@@ -1333,6 +1333,130 @@
 .scr.donkey .d-tag.warn { background: rgba(224, 150, 60, 0.16); color: #b26a1c; }
 .scr.donkey .d-tag.mov { background: rgba(108, 110, 210, 0.14); color: #5b5dc0; }
 
+.scr.tyt { background: linear-gradient(180deg, #f5f6fe 0%, #e6e9f7 100%); }
+.scr.tyt .tyt-body {
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.tyt .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 20px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 12px 40px rgba(60, 70, 140, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.tyt .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 14px; }
+.scr.tyt .g-brand { font-size: clamp(26px, 8vw, 34px); letter-spacing: -0.5px; color: #2f3355; font-weight: 800; }
+.scr.tyt .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.tyt .g-score { min-width: 66px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(93, 104, 190, 0.11); text-align: center; box-sizing: border-box; }
+.scr.tyt .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #7c82a6; font-weight: 700; }
+.scr.tyt .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #2f3355; font-variant-numeric: tabular-nums; }
+/* 难度分段 */
+.scr.tyt .t-top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.scr.tyt .t-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(80, 90, 160, 0.10); }
+.scr.tyt .t-segb {
+  min-width: 52px; padding: 6px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #7c82a6; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.tyt .t-segb.on { background: #fff; color: #2f3355; box-shadow: 0 1px 4px rgba(60, 70, 140, 0.22); }
+.scr.tyt .t-diffhint { font-size: 10px; color: #a4a9c8; }
+/* 关卡进度条 */
+.scr.tyt .t-level { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; }
+.scr.tyt .t-level-t { flex: none; font-size: 12px; font-weight: 700; color: #2f3355; white-space: nowrap; }
+.scr.tyt .t-level-t b { font-size: 14px; font-weight: 800; color: #e8722c; font-variant-numeric: tabular-nums; }
+.scr.tyt .t-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(80, 90, 160, 0.12); box-shadow: inset 0 1px 2px rgba(60, 70, 140, 0.12);
+}
+.scr.tyt .t-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #ffa15c, #f07a2e); transition: width 0.18s ease;
+}
+.scr.tyt .t-level-sub { flex: none; font-size: 10px; color: #a4a9c8; white-space: nowrap; }
+.scr.tyt .t-level-sub b { color: #7c82a6; font-variant-numeric: tabular-nums; }
+.scr.tyt .t-stage {
+  position: relative; width: 100%; margin: 0 auto; border-radius: 15px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 4px rgba(60, 70, 140, 0.14);
+}
+.scr.tyt .t-canvas { display: block; width: 100%; }
+/* 过关提示浮层 */
+.scr.tyt .t-lvup {
+  position: absolute; top: 16%; left: 50%; z-index: 4; transform: translateX(-50%);
+  pointer-events: none;
+}
+.scr.tyt .t-lvup[hidden] { display: none; }
+.scr.tyt .t-lvup-txt {
+  display: inline-block; padding: 8px 20px; border-radius: 999px;
+  background: rgba(240, 122, 46, 0.94); color: #fff;
+  font-size: clamp(18px, 6vw, 26px); font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(232, 114, 44, 0.36);
+}
+.scr.tyt .t-lvup.in .t-lvup-txt { animation: ty-lvpop 1s ease both; }
+@keyframes ty-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+.scr.tyt .g-bar { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.scr.tyt .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(93, 104, 190, 0.12); color: #2f3355;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.tyt .g-btn:active { transform: scale(0.96); background: rgba(93, 104, 190, 0.22); }
+.scr.tyt .t-new, .scr.tyt .t-over .t-again, .scr.tyt .t-ready .t-start {
+  background: linear-gradient(180deg, #ff9a52, #f07a2e); color: #fff;
+  box-shadow: 0 2px 5px rgba(232, 114, 44, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.tyt .t-new:active, .scr.tyt .t-again:active, .scr.tyt .t-start:active { background: linear-gradient(180deg, #f08a42, #e06d22); }
+.scr.tyt .g-hint { margin-left: auto; font-size: 10px; color: #a4a9c8; }
+/* 结算遮罩 */
+.scr.tyt .g-over {
+  position: absolute; inset: 0; border-radius: 15px; z-index: 5;
+  background: rgba(238, 240, 250, 0.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.tyt .g-over[hidden] { display: none; }
+.scr.tyt .g-over.in .g-over-card { animation: ty-card 0.22s ease; }
+@keyframes ty-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.tyt .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(40, 50, 110, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.tyt .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #2f3355; }
+.scr.tyt .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #7c82a6; }
+.scr.tyt .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.tyt .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+/* 通关遮罩 */
+.scr.tyt .t-win-title { color: #e8722c; font-size: 22px; }
+.scr.tyt .t-win .t-endless {
+  background: linear-gradient(180deg, #ff9a52, #f07a2e); color: #fff;
+  box-shadow: 0 2px 5px rgba(232, 114, 44, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.tyt .t-win .t-endless:active { background: linear-gradient(180deg, #f08a42, #e06d22); }
+/* 开场提示 */
+.scr.tyt .t-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(244, 245, 253, 0.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.scr.tyt .t-ready[hidden] { display: none; }
+.scr.tyt .t-ready-t { font-size: 17px; font-weight: 800; color: #2f3355; }
+.scr.tyt .t-ready-s { font-size: 11px; color: #8b90b0; text-align: center; padding: 0 24px; }
+.scr.tyt .t-ready .t-start { margin-top: 10px; }
+
+/* 跳一跳专属：开场玩法提示与完美加成图例 */
+.scr.tyt .t-ready-s { line-height: 1.6; }
+.scr.tyt .t-ready-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 2px; }
+.scr.tyt .t-tag { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(240, 122, 46, 0.14); color: #d0621f; }
+.scr.tyt .t-tag.ok { background: rgba(150, 200, 60, 0.24); color: #5c7a1e; }
+.scr.tyt .t-tag.warn { background: rgba(200, 70, 50, 0.12); color: #b83c28; }
+
 /* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，
