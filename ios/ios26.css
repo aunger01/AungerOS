@@ -1083,6 +1083,127 @@
 .scr.heli .h-ready .h-start { margin-top: 10px; }
 
 /* ============================================================
+   飞机大战（ios/apps.js planeScr）——改编自 iweb/dfj，纯 Canvas 纵版射击
+   复用 .g-* iOS 外壳；难度分段 + 关卡进度条 + 过关浮层 + 通关遮罩 + 开场提示
+   ============================================================ */
+.scr.plane { background: linear-gradient(180deg, #0d1b38 0%, #1a3a68 100%); }
+.scr.plane .plane-body {
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.plane .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 20px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 40px rgba(20, 40, 80, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.plane .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 14px; }
+.scr.plane .g-brand { font-size: clamp(26px, 8vw, 34px); letter-spacing: -0.5px; color: #1e3a5f; font-weight: 800; }
+.scr.plane .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.plane .g-score { min-width: 66px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(58, 122, 184, 0.13); text-align: center; box-sizing: border-box; }
+.scr.plane .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6e8399; font-weight: 700; }
+.scr.plane .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #1e3a5f; font-variant-numeric: tabular-nums; }
+/* 难度分段 */
+.scr.plane .p-top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.scr.plane .p-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(58, 74, 108, 0.09); }
+.scr.plane .p-segb {
+  min-width: 52px; padding: 6px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #6e8399; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, color 0.12s ease;
+}
+.scr.plane .p-segb.on { background: #fff; color: #1e3a5f; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.18); }
+.scr.plane .p-diffhint { font-size: 10px; color: #9aabbb; }
+/* 关卡进度条 */
+.scr.plane .p-level { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; }
+.scr.plane .p-level-t { flex: none; font-size: 12px; font-weight: 700; color: #1e3a5f; white-space: nowrap; }
+.scr.plane .p-level-t b { font-size: 14px; font-weight: 800; color: #3576b4; font-variant-numeric: tabular-nums; }
+.scr.plane .p-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(58, 74, 108, 0.1); box-shadow: inset 0 1px 2px rgba(30, 70, 110, 0.1);
+}
+.scr.plane .p-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #5aa3de, #3f83c4); transition: width 0.18s ease;
+}
+.scr.plane .p-level-sub { flex: none; font-size: 10px; color: #9aabbb; white-space: nowrap; }
+.scr.plane .p-level-sub b { color: #6e8399; font-variant-numeric: tabular-nums; }
+.scr.plane .p-stage {
+  position: relative; width: 100%; margin: 0 auto; border-radius: 15px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 4px rgba(10, 30, 60, 0.5);
+}
+.scr.plane .p-canvas { display: block; width: 100%; }
+/* 过关提示浮层 */
+.scr.plane .p-lvup {
+  position: absolute; top: 16%; left: 50%; z-index: 4; transform: translateX(-50%);
+  pointer-events: none;
+}
+.scr.plane .p-lvup[hidden] { display: none; }
+.scr.plane .p-lvup-txt {
+  display: inline-block; padding: 8px 20px; border-radius: 999px;
+  background: rgba(63, 131, 196, 0.92); color: #fff;
+  font-size: clamp(18px, 6vw, 26px); font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(40, 100, 160, 0.35);
+}
+.scr.plane .p-lvup.in .p-lvup-txt { animation: p-lvpop 1s ease both; }
+@keyframes p-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+.scr.plane .g-bar { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.scr.plane .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(58, 122, 184, 0.14); color: #1e3a5f;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.plane .g-btn:active { transform: scale(0.96); background: rgba(58, 122, 184, 0.24); }
+.scr.plane .p-new, .scr.plane .p-over .p-again, .scr.plane .p-ready .p-start {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.plane .p-new:active, .scr.plane .p-again:active, .scr.plane .p-start:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+.scr.plane .g-hint { margin-left: auto; font-size: 10px; color: #9aabbb; }
+/* 结算遮罩 */
+.scr.plane .g-over {
+  position: absolute; inset: 0; border-radius: 15px; z-index: 5;
+  background: rgba(200, 220, 240, 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.plane .g-over[hidden] { display: none; }
+.scr.plane .g-over.in .g-over-card { animation: p-card 0.22s ease; }
+@keyframes p-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.plane .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.plane .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #1e3a5f; }
+.scr.plane .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6e8399; }
+.scr.plane .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.plane .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+/* 通关遮罩 */
+.scr.plane .p-win-title { color: #3576b4; font-size: 22px; }
+.scr.plane .p-win .p-endless {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.plane .p-win .p-endless:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+/* 开场提示 */
+.scr.plane .p-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(13, 27, 56, 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.scr.plane .p-ready[hidden] { display: none; }
+.scr.plane .p-ready-t { font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.scr.plane .p-ready-s { font-size: 11px; color: #c9d9ee; text-align: center; padding: 0 24px; }
+.scr.plane .p-ready .p-start { margin-top: 10px; }
+
+/* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，
    色板/笔刷窄屏自动换行；逻辑与电脑版一致（存档键独立）。
