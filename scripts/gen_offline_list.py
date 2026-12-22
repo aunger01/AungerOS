@@ -128,6 +128,11 @@ def build(root):
         {'id': 'cases', 'name': '案例页面',
          'desc': 'Safari 内置的两个案例集页面及其资源。',
          'files': walk_urls(root, 'os/case-sites')},
+        # 手机端「召唤神龙」是 iframe 嵌入的原版 Cocos 工程（ios/zhsl/，约 5.4MB，47 个文件），
+        # 它由 iframe 运行时按相对路径加载、不在 mobile.html 引用里，需整目录收包才能离线玩。
+        {'id': 'zhsl', 'name': '召唤神龙（原版引擎）',
+         'desc': '手机端召唤神龙的原版 Cocos 引擎、场景与骨骼素材（约 5.4MB）。',
+         'files': walk_urls(root, 'ios/zhsl')},
     ]
     # 去掉空包
     packs = [p for p in packs if p['files']]

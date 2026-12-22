@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>召唤神龙</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#6fcde8;}
+  #GameCanvas{display:block;width:100%;height:100%;outline:none;}
+</style>
+</head>
+<body>
+<div id="splash" style="display:none"></div>
+<div id="loadingText" style="display:none"></div>
+<div id="GameDiv" style="display:none"></div>
+<canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+<script src="src/settings.js" charset="utf-8"></script>
+<script src="main.js" charset="utf-8"></script>
+<script>
+(function(){
+  // 原版在 onLoad 里同步 prompt 输入无敌级别(1-9)。这里用 URL ?inv= 指定，默认 1。
+  var m = /[?&]inv=(\d+)/.exec(location.search);
+  var inv = m ? Math.max(1,Math.min(9,+m[1])) : 1;
+  window.prompt = function(){ return String(inv); };
+
+  // 触摸能力兜底：引擎只在 capabilities.touches 为真时注册 touch 监听，而手机 UA 下又不挂鼠标监听。
+  // 个别 WebView / 模拟器缺 ontouchstart 标记会“完全点不动”，这里补上让触摸监听必被注册（真机本就有，无影响）。
+  try {
+    if (!('ontouchstart' in window)) window.ontouchstart = null;
+    if (!('ontouchstart' in document)) document.ontouchstart = null;
+    try { if (!('ontouchstart' in navigator)) navigator.ontouchstart = null; } catch (e) {}
+  } catch (e) {}
+
+  // 难度档位倍率（默认全 1 = 原版节奏；?diff=easy|normal|hell|god）
+  var DIFF = {
+    easy:   { hero: 1.12, foe: 0.82, cap: 0.72 },
+    normal: { hero: 1,    foe: 1,    cap: 1 },
+    hell:   { hero: 0.94, foe: 1.22, cap: 1.30 },
+    god:    { hero: 1.40, foe: 0.55, cap: 0.60 }
+  };
+  var dm = /[?&]diff=([a-z]+)/.exec(location.search);
+  window.__ZHD = DIFF[dm && dm[1]] || DIFF.normal;
+
+  // 原版依赖的全局变量/广告回调，去掉广告后以无害实现替代
+  var preloader = null;
+  window.adCompleteFlag = false;
+  window.resCompleteFlag = false;
+  window.adEndComplete = false;
+  window.resEndComplete = false;
+  window.timer = null;
+  window.tempSeconds = 1;
+  window.loadData = { completedCount: 0, totalCount: 0 };
+  window.finishLoad = function(){};
+  window.showMyAds = function(){};
+  window.adBreak = function(o){
+    if (!o) return;
+    try { o.beforeBreak && o.beforeBreak(); } catch (e) {}
+    try { o.afterBreak && o.afterBreak(); } catch (e) {}
+  };
+  // 启动游戏场景（原版 ads.js noAdGoToScene 的精简版）
+  window.noAdGoToScene = function(){
+    try {
+      var GameConfig = window.__require('GameConfig');
+      cc.director.loadScene(GameConfig.launchScene, null, function(){
+        window.adCompleteFlag = false;
+        var canvas = document.getElementById('GameCanvas');
+        if (canvas) canvas.style.visibility = '';
+        var div = document.getElementById('GameDiv');
+        if (div) div.style.backgroundImage = '';
+        cc.loader.onProgress = null;
+      });
+    } catch (e) { console.error('noAdGoToScene', e); }
+  };
+
+  var s = document.createElement('script');
+  s.src = 'cocos2d-js-min.js';
+  s.onload = function(){ window.boot(); };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261222-e033b0",
+  "v": "20261222-62ad60",
   "shell": [
     "/",
     "/index.html",
@@ -36,7 +36,7 @@ self.XZ_OFFLINE = {
     "/offline-list.js?v=20261222-1",
     "/offline-ui.js?v=20261222-3",
     "/ios/ios.css?v=20261221-11",
-    "/ios/ios26.css?v=20261221-11",
+    "/ios/ios26.css?v=20261222-5",
     "/os/icons/contacts.png",
     "/os/icons/wechat.png",
     "/os/icons/shipinhao.png",
@@ -61,6 +61,7 @@ self.XZ_OFFLINE = {
     "/os/icons/donkey.svg?v=20261221-11",
     "/os/icons/tyt.svg?v=20261221-11",
     "/os/icons/dxg.svg?v=20261221-11",
+    "/os/icons/zhsl.svg?v=20261222-5",
     "/os/icons/doubao.png?v=20261217-1",
     "/os/icons/yuanbao.png?v=20261217-1",
     "/os/icons/stickies.svg?v=20261217-2",
@@ -71,7 +72,7 @@ self.XZ_OFFLINE = {
     "/os/icons/safari.png",
     "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261222-2"
+    "/ios/apps.js?v=20261222-5"
   ],
   "packs": [
     {
@@ -123,7 +124,8 @@ self.XZ_OFFLINE = {
         "/os/icons/sudoku.svg",
         "/os/icons/tetris.svg",
         "/os/icons/tyt.svg",
-        "/os/icons/xiangqi.svg"
+        "/os/icons/xiangqi.svg",
+        "/os/icons/zhsl.svg"
       ]
     },
     {
@@ -292,6 +294,60 @@ self.XZ_OFFLINE = {
         "/os/case-sites/fable/汤帅-全球航班可视化/全球航班吞吐量互动可视化-3D地球.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第一轮-复杂提示词）.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第二轮-简单提示词）.html"
+      ]
+    },
+    {
+      "id": "zhsl",
+      "name": "召唤神龙（原版引擎）",
+      "desc": "手机端召唤神龙的原版 Cocos 引擎、场景与骨骼素材（约 5.4MB）。",
+      "files": [
+        "/ios/zhsl/cocos2d-js-min.js",
+        "/ios/zhsl/index.html",
+        "/ios/zhsl/main.js",
+        "/ios/zhsl/assets/internal/config.803f8.json",
+        "/ios/zhsl/assets/internal/index.803f8.js",
+        "/ios/zhsl/assets/internal/import/09/0967b326a.381d5.json",
+        "/ios/zhsl/assets/internal/native/02/0275e94c-56a7-410f-bd1a-fc7483f7d14a.cea68.png",
+        "/ios/zhsl/assets/main/config.3786c.json",
+        "/ios/zhsl/assets/main/index.3786c.js",
+        "/ios/zhsl/assets/main/import/0a/0a6ebbd26.ce88e.json",
+        "/ios/zhsl/assets/main/import/0f/0ff133323.9786b.json",
+        "/ios/zhsl/assets/main/native/01/01d9854a-77b0-4814-bf68-cc5399d113fe.de749.mp3",
+        "/ios/zhsl/assets/main/native/0b/0b1d0f37-84b5-47d0-98b1-c6e3c857c183.a72af.png",
+        "/ios/zhsl/assets/main/native/0b/0b777b77-8bbe-405b-9cf7-1ce1e4f0b7d5.0a5d8.png",
+        "/ios/zhsl/assets/main/native/10/100eb677-cf92-4725-a791-6c700f6e370a.92fd3.png",
+        "/ios/zhsl/assets/main/native/13/131f7d7ff.81214.png",
+        "/ios/zhsl/assets/main/native/13/139b3a6ab.477b6.png",
+        "/ios/zhsl/assets/main/native/14/14bd3a795.04b49.png",
+        "/ios/zhsl/assets/main/native/1b/1bb33d059.b0532.png",
+        "/ios/zhsl/assets/main/native/20/20d65a4d-4c1b-4529-9c07-32edc1f9dcd5.31bf3.png",
+        "/ios/zhsl/assets/main/native/4c/4ce658b4-4739-4282-a0cf-3fcf5938ab29.c51dc.png",
+        "/ios/zhsl/assets/main/native/52/52cb2afa-670a-419c-8727-ce0d9a595a76.f2c21.png",
+        "/ios/zhsl/assets/main/native/57/57df58ef-af5c-4dd4-a020-d6bde57d434a.91680.png",
+        "/ios/zhsl/assets/main/native/64/64db8663-0b63-4c97-bb54-a603c9013951.759ec.png",
+        "/ios/zhsl/assets/main/native/6c/6cbb911d-9095-4516-bc56-d562425f290e.1fb75.png",
+        "/ios/zhsl/assets/main/native/6f/6f4658a4-e694-4ba0-8fbe-e31456f295e3.0ba26.png",
+        "/ios/zhsl/assets/main/native/70/709ee881-3af9-496e-933e-ca7ecf5241ba.14038.png",
+        "/ios/zhsl/assets/main/native/71/71561142-4c83-4933-afca-cb7a17f67053.c06a9.png",
+        "/ios/zhsl/assets/main/native/80/80c22686-1af4-4f89-a551-8c02692ce060.a7794.png",
+        "/ios/zhsl/assets/main/native/8e/8e24adff-3892-4147-bae4-28046ea905f8.65ac2.png",
+        "/ios/zhsl/assets/main/native/a0/a0d8afa0-3e1a-4c59-bed8-189e9f781e66.84404.png",
+        "/ios/zhsl/assets/main/native/a9/a9c3bd51-ff68-4094-8a08-453cb101d767.79462.png",
+        "/ios/zhsl/assets/main/native/b3/b3833684-8b23-4dad-abd3-b6d4618b0cd5.57beb.png",
+        "/ios/zhsl/assets/main/native/b4/b43ff3c2-02bb-4874-81f7-f2dea6970f18.83fcc.png",
+        "/ios/zhsl/assets/main/native/b9/b9cf301e-9f64-47f6-9323-a9f91274087f.8dd82.mp3",
+        "/ios/zhsl/assets/main/native/bf/bf5b669b-6a12-47c9-a3eb-025e4a531fda.3938e.png",
+        "/ios/zhsl/assets/main/native/c4/c4a5460c-2ca6-4797-9ff8-5c69bb95d09c.f5b37.mp3",
+        "/ios/zhsl/assets/main/native/c6/c6961c9e-ea38-4407-bb17-8d485d15154f.75d5c.png",
+        "/ios/zhsl/assets/main/native/ca/caeae136-5f11-4fba-ad76-4c0c2882d26a.78b85.png",
+        "/ios/zhsl/assets/main/native/d6/d6bbcb8e-6520-4678-8296-f1cae8d6e0d0.0b746.png",
+        "/ios/zhsl/assets/main/native/d8/d81ec8ad-247c-4e62-aa3c-d35c4193c7af.cdbc9.png",
+        "/ios/zhsl/assets/main/native/f2/f21947c0-6fe9-48c5-a509-f8c6e897a072.5ccbd.png",
+        "/ios/zhsl/assets/main/native/f5/f5bfe238-3fdd-4d0e-9a96-093a6a31ea43.0a4c5.png",
+        "/ios/zhsl/assets/resources/config.93f29.json",
+        "/ios/zhsl/assets/resources/index.93f29.js",
+        "/ios/zhsl/assets/resources/import/41/417a8a59-c0fc-4767-8be2-bf5124bb4b8d.3881a.json",
+        "/ios/zhsl/src/settings.js"
       ]
     }
   ]

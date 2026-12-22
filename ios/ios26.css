@@ -1546,6 +1546,63 @@
 .scr.dxg .dg-ready .dg-start { margin-top: 10px; }
 
 
+/* 召唤神龙（ios/apps.js zhslScr / initZhsl）：纯 Canvas 清亮浅蓝海底 + 虚拟摇杆，零外部资源 */
+.scr.zhsl { background: linear-gradient(180deg, #63c6e8 0%, #4fb5dc 100%); }
+.scr.zhsl .scr-body.zhsl-body { padding: 0; overflow: hidden; }
+.scr.zhsl .g-app { background: transparent; box-shadow: none; border: none; padding: 8px 12px 10px; max-width: none; }
+.scr.zhsl .g-head { padding: 0 2px 6px; align-items: center; }
+.scr.zhsl .g-brand { font-size: clamp(20px, 7.4vw, 30px); letter-spacing: -0.5px; color: #fff; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 4px rgba(12, 74, 104, 0.35); }
+.scr.zhsl .g-scores { display: flex; gap: 7px; flex: none; }
+.scr.zhsl .g-score { min-width: 58px; padding: 5px 9px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.7); text-align: center; box-sizing: border-box; }
+.scr.zhsl .g-score-label { font-size: 10px; color: #0d658c; letter-spacing: 0.4px; }
+.scr.zhsl .g-score-val { font-size: 17px; line-height: 1.2; font-weight: 800; color: #084766; font-variant-numeric: tabular-nums; }
+.scr.zhsl .zl-stage { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: #63c6e8; box-shadow: 0 8px 26px rgba(14, 92, 128, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+.scr.zhsl .zl-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.scr.zhsl .zl-frame { display: none; width: 100%; height: 100%; border: 0; background: #6fcde8; }
+.scr.zhsl .zl-stage.on .zl-frame { display: block; }
+.scr.zhsl .zl-hud { position: absolute; left: 10px; top: 9px; display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.8); backdrop-filter: blur(4px); pointer-events: none; }
+.scr.zhsl .zl-hud-cv { width: 28px; height: 28px; display: block; }
+.scr.zhsl .zl-hud-txt { font-size: 13px; font-weight: 800; color: #084766; line-height: 1.15; }
+.scr.zhsl .zl-hud-sub { font-size: 10px; color: #17749b; font-weight: 600; }
+.scr.zhsl .zl-tip { position: absolute; right: 10px; top: 10px; max-width: 58%; padding: 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.68); border: 1px solid rgba(255, 255, 255, 0.8); font-size: 11px; color: #0d658c; font-weight: 600; text-align: right; pointer-events: none; }
+.scr.zhsl .zl-tip.hot { background: rgba(255, 232, 232, 0.92); border-color: #ff8a96; color: #c62842; }
+.scr.zhsl .zl-over, .scr.zhsl .zl-ready, .scr.zhsl .zl-win { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(12, 74, 104, 0.32); backdrop-filter: blur(3px); z-index: 5; }
+.scr.zhsl .zl-over[hidden], .scr.zhsl .zl-ready[hidden], .scr.zhsl .zl-win[hidden] { display: none; }
+.scr.zhsl .zl-card { width: 100%; max-width: 300px; padding: 18px 16px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(238, 250, 255, 0.96)); border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 14px 34px rgba(8, 66, 96, 0.24); text-align: center; color: #084766; }
+.scr.zhsl .zl-ready.in .zl-card, .scr.zhsl .zl-over.in .zl-card, .scr.zhsl .zl-win.in .zl-card { animation: zl-card 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes zl-card { from { transform: translateY(16px) scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.scr.zhsl .zl-card-t { font-size: 23px; font-weight: 800; letter-spacing: 0.5px; color: #06405d; }
+.scr.zhsl .zl-card-s { margin-top: 5px; font-size: 12px; color: #176b90; line-height: 1.5; }
+.scr.zhsl .zl-chain { margin: 11px 0 9px; padding: 8px 6px; border-radius: 12px; background: rgba(99, 198, 232, 0.16); font-size: 11px; color: #0b5578; line-height: 1.65; font-weight: 600; }
+.scr.zhsl .zl-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 6px; }
+.scr.zhsl .zl-diffbtn { padding: 5px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 9px; background: rgba(255, 255, 255, 0.85); color: #0d5c80; font-size: 12px; font-weight: 700; cursor: pointer; }
+.scr.zhsl .zl-diffbtn.on { background: linear-gradient(180deg, #4fc3f7, #1e88c7); border-color: #a6e6ff; color: #fff; box-shadow: 0 2px 8px rgba(30, 136, 199, 0.3); }
+.scr.zhsl .zl-diffbtn[data-diff="hell"].on { background: linear-gradient(180deg, #ff7b7b, #e5484d); border-color: #ffc9c9; box-shadow: 0 2px 8px rgba(229, 72, 77, 0.3); }
+.scr.zhsl .zl-diffbtn[data-diff="god"].on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35); }
+.scr.zhsl .zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+.scr.zhsl .zl-lvbtn { padding: 6px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 10px; background: rgba(255, 255, 255, 0.85); color: #0d5c80; font-size: 12px; font-weight: 700; cursor: pointer; }
+.scr.zhsl .zl-lvbtn.on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 10px rgba(245, 166, 35, 0.35); }
+.scr.zhsl .zl-scorebox { margin: 12px 0; padding: 10px; border-radius: 12px; background: rgba(99, 198, 232, 0.16); }
+.scr.zhsl .zl-scorebox b { font-size: 28px; color: #0b6f9c; font-variant-numeric: tabular-nums; }
+.scr.zhsl .zl-scorebox span { display: block; margin-top: 2px; font-size: 11px; color: #176b90; }
+.scr.zhsl .zl-g-btn { display: inline-block; width: 100%; max-width: 190px; margin-top: 6px; padding: 10px 14px; border: none; border-radius: 12px; background: linear-gradient(180deg, #ffcf5c, #f39c12); color: #3e2400; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(243, 156, 18, 0.3); }
+.scr.zhsl .zl-g-btn:active { transform: translateY(1px); }
+.scr.zhsl .zl-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.scr.zhsl .zl-bar .g-btn { min-height: 38px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 11px; background: rgba(255, 255, 255, 0.6); color: #084766; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.scr.zhsl .zl-bar .g-btn:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.85); }
+.scr.zhsl .g-hint { flex: 1; text-align: right; font-size: 11px; color: #e8faff; font-weight: 600; text-shadow: 0 1px 3px rgba(12, 74, 104, 0.3); }
+@media (max-height: 620px) {
+  .scr.zhsl .zl-ready .zl-card { padding: 12px 12px 10px; }
+  .scr.zhsl .zl-ready .zl-card-t { font-size: 20px; }
+  .scr.zhsl .zl-ready .zl-card-s { font-size: 11px; line-height: 1.4; }
+  .scr.zhsl .zl-ready .zl-chain { margin: 7px 0 6px; padding: 6px 5px; font-size: 10px; line-height: 1.5; }
+  .scr.zhsl .zl-ready .zl-diffs { gap: 4px; margin: 5px 0 4px; }
+  .scr.zhsl .zl-ready .zl-diffbtn { padding: 3px 2px; font-size: 11px; }
+  .scr.zhsl .zl-ready .zl-lvs { gap: 4px; margin: 6px 0 8px; }
+  .scr.zhsl .zl-ready .zl-lvbtn { padding: 4px 2px; font-size: 11px; }
+  .scr.zhsl .zl-ready .zl-g-btn { padding: 8px 12px; font-size: 14px; }
+}
+
 /* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，

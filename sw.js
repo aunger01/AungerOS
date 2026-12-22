@@ -30,6 +30,14 @@
       var c = await caches.open(ordered[i]);
       var hit = await c.match(req);
       if (hit) return hit;
+      // 召唤神龙 iframe（/ios/zhsl/）：入口页带 ?inv=&diff=&_t= 运行时参数，而离线包按无参 URL 存，
+      // 仅对该目录放宽查询串匹配；?v= 版本化资源仍走上面的精确匹配，避免误拿旧版本。
+      try {
+        if (new URL(req.url).pathname.indexOf('/ios/zhsl/') === 0) {
+          hit = await c.match(req, { ignoreSearch: true });
+          if (hit) return hit;
+        }
+      } catch (e) {}
     }
     return null;
   }

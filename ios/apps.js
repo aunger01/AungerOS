@@ -10427,6 +10427,128 @@
   }
 
 
+  /* ---------- 召唤神龙（zhsl）：整包嵌入原版「红宝石无敌版」Cocos + DragonBones 骨骼动画游戏 ----------
+     原版资源在 ios/zhsl/（去广告、去弹窗，离线可跑）。用 iframe 承载原版本体，
+     画面、碎片骨骼动画、大海洋密度与 AI 100% 原版。
+     URL 参数：inv=1~9 起手等级（原版无敌级别） / diff=easy|normal|hell|god 难度倍率。
+     存档 xz.zhsl.ios.v1 = { startLv, diff } ---------- */
+  function zhslScr() {
+    return '<div class="scr zhsl" id="scr-zhsl">' + nav('主屏', '召唤神龙') +
+      '<div class="scr-body zhsl-body">' +
+        '<div class="g-app">' +
+          '<div class="g-head">' +
+            '<div class="g-brand">召唤神龙</div>' +
+          '</div>' +
+          '<div class="zl-stage">' +
+            '<iframe class="zl-frame" title="召唤神龙" allow="autoplay; fullscreen"></iframe>' +
+            '<div class="zl-ready">' +
+              '<div class="zl-card">' +
+                '<div class="zl-card-t">召唤神龙</div>' +
+                '<div class="zl-card-s">触屏拖动游动 · 吃同类进化<br>原版骨骼动画 · 一路吃成神龙</div>' +
+                '<div class="zl-chain">蝌蚪 → 青蛙 → 乌龟 → 金鱼 → 锦鲤 → 电鳗 → 鲨鱼 → 鲸鱼 → 蛟龙 → 神龙</div>' +
+                '<div class="zl-diffs">' +
+                  '<button class="zl-diffbtn" data-diff="easy" type="button">简单</button>' +
+                  '<button class="zl-diffbtn on" data-diff="normal" type="button">普通</button>' +
+                  '<button class="zl-diffbtn" data-diff="hell" type="button">地狱</button>' +
+                  '<button class="zl-diffbtn" data-diff="god" type="button">无敌</button>' +
+                '</div>' +
+                '<div class="zl-card-s" style="margin-top:2px">难度档位 · 起手等级（原版无敌级别）</div>' +
+                '<div class="zl-lvs">' +
+                  '<button class="zl-lvbtn on" data-lv="1" type="button">1 蝌蚪</button>' +
+                  '<button class="zl-lvbtn" data-lv="2" type="button">2 青蛙</button>' +
+                  '<button class="zl-lvbtn" data-lv="3" type="button">3 乌龟</button>' +
+                  '<button class="zl-lvbtn" data-lv="4" type="button">4 金鱼</button>' +
+                  '<button class="zl-lvbtn" data-lv="5" type="button">5 锦鲤</button>' +
+                  '<button class="zl-lvbtn" data-lv="6" type="button">6 电鳗</button>' +
+                  '<button class="zl-lvbtn" data-lv="7" type="button">7 鲨鱼</button>' +
+                  '<button class="zl-lvbtn" data-lv="8" type="button">8 鲸鱼</button>' +
+                  '<button class="zl-lvbtn" data-lv="9" type="button">9 蛟龙</button>' +
+                '</div>' +
+                '<button class="zl-g-btn zl-start" type="button">开始游戏</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="zl-bar">' +
+            '<button class="g-btn zl-new" type="button">重新开始</button>' +
+            '<div class="g-hint">触屏拖动 · 吃小鱼进化</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function initZhsl() {
+    var el = document.getElementById('scr-zhsl');
+    if (!el) return;
+    var frame = el.querySelector('.zl-frame');
+    var stage = el.querySelector('.zl-stage');
+    var readyEl = el.querySelector('.zl-ready');
+    var startBtn = el.querySelector('.zl-start'), newBtn = el.querySelector('.zl-new');
+    var lvBtns = [].slice.call(el.querySelectorAll('.zl-lvbtn'));
+    var diffBtns = [].slice.call(el.querySelectorAll('.zl-diffbtn'));
+    var KEY = 'xz.zhsl.ios.v1';
+    var DIFFOK = { easy: 1, normal: 1, hell: 1, god: 1 };
+    var startLv = 1, diff = 'normal', state = 'ready';
+
+    function load() {
+      try {
+        var d = JSON.parse(localStorage.getItem(KEY) || '{}');
+        startLv = Math.max(1, Math.min(9, +d.startLv || 1));
+        diff = DIFFOK[d.diff] ? d.diff : 'normal';
+      } catch (e) { startLv = 1; diff = 'normal'; }
+    }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ startLv: startLv, diff: diff })); } catch (e) {}
+    }
+    function launch() {
+      state = 'run';
+      readyEl.hidden = true;
+      stage.classList.add('on');
+      frame.src = 'ios/zhsl/index.html?inv=' + startLv + '&diff=' + diff + '&_t=' + Date.now();
+    }
+    function stop() {
+      if (state !== 'run') return;
+      state = 'ready';
+      try { frame.src = 'about:blank'; } catch (e) {}
+      stage.classList.remove('on');
+      readyEl.hidden = false;
+    }
+    function measure() {
+      var W = stage.clientWidth; if (!W) return;
+      var stTop = 0, on = stage;
+      while (on && on !== el && on !== document.body && on !== document.documentElement) { stTop += on.offsetTop; on = on.offsetParent; }
+      var avail = window.innerHeight - stTop - 76;
+      var H = Math.round(Math.min(W * 1.5, Math.max(W * 1.1, avail)));
+      stage.style.height = H + 'px';
+    }
+
+    startBtn.addEventListener('click', launch);
+    newBtn.addEventListener('click', function () { if (state === 'run') launch(); });
+    lvBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        startLv = +b.getAttribute('data-lv') || 1;
+        lvBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+        save();
+      });
+    });
+    diffBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        diff = b.getAttribute('data-diff') || 'normal';
+        diffBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+        save();
+      });
+    });
+    window.addEventListener('resize', function () { if (el.classList.contains('open')) measure(); });
+    var mo = new MutationObserver(function () {
+      if (el.classList.contains('open')) measure();
+      else stop();
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+
+    load();
+    lvBtns.forEach(function (b) { b.classList.toggle('on', (+b.getAttribute('data-lv')) === startLv); });
+    diffBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-diff') === diff); });
+    measure(); readyEl.hidden = false;
+  }
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
      列表 + 全屏编辑、置顶、删除确认；存档键独立 xz.notes.ios.v1） ---------- */
   var NOTE_COLORS = [['yellow', '黄色'], ['pink', '粉色'], ['mint', '薄荷绿'], ['sky', '天蓝'], ['lilac', '淡紫']];
@@ -11446,7 +11568,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261221-11';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261222-5';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -11490,6 +11612,7 @@
     { k: 'donkey', attr: 'act', v: 'donkey', n: '驴子跳', i: 'os/icons/donkey.svg', g: 'grid' },
     { k: 'tyt', attr: 'act', v: 'tyt', n: '跳一跳', i: 'os/icons/tyt.svg', g: 'grid' },
     { k: 'dxg', attr: 'act', v: 'dxg', n: '合成大西瓜', i: 'os/icons/dxg.svg', g: 'grid' },
+    { k: 'zhsl', attr: 'act', v: 'zhsl', n: '召唤神龙', i: 'os/icons/zhsl.svg', g: 'grid' },
     { k: 'doubao', attr: 'fxapp', v: 'doubao', n: '豆包', i: 'os/icons/doubao.png', g: 'grid' },
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
@@ -12479,7 +12602,7 @@
         '<section class="se-card se-apps">' +
           '<div class="se-apps-top">' +
             '<div class="se-row-txt"><b>显示哪些图标</b><small>关掉的图标会从主屏或 Dock 隐藏；「设置」固定显示，避免无法回来修改。全部只存本机。</small></div>' +
-            '<span class="se-apps-num" data-appsnum>32 / 32</span>' +
+            '<span class="se-apps-num" data-appsnum>33 / 33</span>' +
           '</div>' +
           '<p class="se-wx-hint">主屏</p>' +
           '<div class="se-apps-grid" data-appsgrp="home">' + APP_MANIFEST.filter(function (a) { return a.g === 'grid'; }).map(function (a) {
@@ -12503,8 +12626,8 @@
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
-          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">28 枚</b></div>' +
-          '<div class="se-arow"><span>内置小游戏</span><b>20 个</b></div>' +
+          '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">29 枚</b></div>' +
+          '<div class="se-arow"><span>内置小游戏</span><b>21 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
         '<p class="se-sec">离线与存储</p>' +
@@ -12947,7 +13070,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + zhslScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -12968,6 +13091,7 @@
   initDonkey();
   initTyt();
   initDxg();
+  initZhsl();
   initNotes();
   initClock();
   initSettings();
