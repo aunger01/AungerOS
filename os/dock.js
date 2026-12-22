@@ -43,6 +43,7 @@
     { id: 'heli', name: '直升飞机', tip: '直升飞机', group: 'mini', icon: 'os/icons/heli.svg?v=20261222-1', kind: 'app' },
     { id: 'plane', name: '飞机大战', tip: '飞机大战', group: 'mini', icon: 'os/icons/plane.svg?v=20261222-1', kind: 'app' },
     { id: 'tyt', name: '跳一跳', tip: '跳一跳', group: 'mini', icon: 'os/icons/tyt.svg?v=20261222-1', kind: 'app' },
+    { id: 'dxg', name: '合成大西瓜', tip: '合成大西瓜', group: 'mini', icon: 'os/icons/dxg.svg?v=20261222-1', kind: 'app' },
     { id: 'solitaire', name: '纸牌', tip: '纸牌', group: 'mini', icon: 'os/icons/solitaire.svg?v=20261216-12', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg?v=20261215-21', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg?v=20261215-24', kind: 'app' },

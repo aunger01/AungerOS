@@ -2959,3 +2959,77 @@
 .ty-tag.ok { background: rgba(110, 158, 36, 0.16); color: #5d7f1e; }
 .ty-tag.warn { background: rgba(190, 60, 60, 0.13); color: #b04040; }
 .ty-ready .ty-start { margin-top: 8px; padding: 8px 22px; font-size: 13px; }
+
+/* ============================================================
+   小游戏 合成大西瓜（os/dxg.js）—— 改编自手机端 initDxg（原版 iweb wddxg 正常模式），纯 Canvas 矢量重绘
+   清爽西瓜绿 + 玻璃罐；鼠标按住画布左右拖动选位置、松手掉落（方向键微调 / 空格掉落）；存档 xz.dxg.v1（桌面命名空间）
+   ============================================================ */
+.window.app-dxg { overflow: hidden; background: #eefaf1; }
+.window.app-dxg .win-bar {
+  background: linear-gradient(180deg, #fbfefc, #eef8f2);
+  border-bottom: 1px solid rgba(40, 110, 70, 0.10);
+}
+.window.app-dxg .win-title { color: #1f4a37; font-weight: 600; }
+.window.app-dxg .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-dxg .g-app {
+  width: 460px; height: 600px; flex: none; position: relative; padding: 12px 16px 12px;
+  background: linear-gradient(180deg, #f4fbf7 0%, #e4f4ea 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.dg-head { height: auto; margin-bottom: 8px; }
+.dg-brand { font-size: 26px; letter-spacing: -0.5px; color: #1f4a37; font-weight: 800; white-space: nowrap; }
+.dg-app .g-scores { gap: 8px; }
+.dg-app .g-score { min-width: 62px; padding: 4px 10px 5px; border-radius: 11px; background: rgba(52, 160, 104, 0.11); }
+.dg-app .g-lab { color: #6f9a84; letter-spacing: 1px; font-weight: 700; }
+.dg-app .g-score b { color: #1f4a37; font-size: 17px; font-weight: 800; }
+.dg-top { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; flex: none; }
+.dg-app .g-btn { padding: 6px 13px; font-size: 12.5px; font-weight: 700; border-radius: 10px; background: rgba(52, 160, 104, 0.13); color: #1f4a37; white-space: nowrap; }
+.dg-app .g-btn:hover { background: rgba(52, 160, 104, 0.2); }
+.dg-app .g-btn:active { background: rgba(52, 160, 104, 0.26); }
+.dg-app .dg-btn-p {
+  background: linear-gradient(180deg, #ff7a8a, #ef4258); color: #fff;
+  box-shadow: 0 2px 5px rgba(220, 60, 84, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.dg-app .dg-btn-p:hover { background: linear-gradient(180deg, #ff8a98, #f25065); }
+.dg-app .dg-btn-p:active { background: linear-gradient(180deg, #f0697b, #dc3549); }
+.dg-next {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  padding: 5px 11px 5px 8px; margin-left: 2px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(52, 160, 104, 0.11); color: #1f4a37; font: inherit;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+.dg-next:hover { background: rgba(52, 160, 104, 0.18); }
+.dg-next:active { transform: scale(0.96); background: rgba(52, 160, 104, 0.24); }
+.dg-next-t { font-size: 10.5px; font-weight: 700; color: #6f9a84; }
+.dg-next-cv { width: 28px; height: 28px; display: block; }
+.dg-next-lb { font-size: 13px; font-weight: 800; min-width: 2.4em; text-align: left; }
+.dg-tip { margin-left: auto; font-size: 10.5px; line-height: 1.45; color: #7fa893; text-align: right; white-space: nowrap; }
+.dg-tip.hot { color: #d9435a; font-weight: 700; }
+.dg-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.dg-stage {
+  position: relative; flex: none; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, #eaf7ef, #dcf1e4);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: inset 0 1px 4px rgba(40, 110, 70, 0.14), 0 2px 10px rgba(40, 110, 70, 0.10);
+}
+.dg-canvas { display: block; cursor: grab; }
+.dg-canvas:active { cursor: grabbing; }
+/* 结算遮罩（.g-over 在舞台内定位） */
+.window.app-dxg .dg-stage > .g-over { border-radius: 14px; background: rgba(232, 247, 238, 0.86); }
+.window.app-dxg .g-over-title { color: #1f4a37; }
+.window.app-dxg .g-over-sub { color: #6f9a84; }
+/* 开场遮罩 */
+.dg-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 14px;
+  background: rgba(236, 249, 241, 0.82); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 14px; box-sizing: border-box;
+}
+.dg-ready[hidden] { display: none; }
+.dg-ready-t { font-size: 21px; font-weight: 800; color: #1f4a37; }
+.dg-ready-s { font-size: 11.5px; line-height: 1.75; color: #5f8a75; text-align: center; white-space: nowrap; }
+.dg-ready-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 2px; }
+.dg-tag { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(52, 160, 104, 0.14); color: #2a7d52; white-space: nowrap; }
+.dg-tag.ok { background: rgba(240, 122, 46, 0.15); color: #c85f1b; }
+.dg-tag.warn { background: rgba(220, 60, 84, 0.13); color: #c23249; }
+.dg-ready .dg-start { margin-top: 8px; padding: 8px 22px; font-size: 13px; }
