@@ -2586,3 +2586,82 @@
   box-shadow: 0 1px 2px rgba(140, 50, 30, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 .xq-over .g-again:hover, .xq-over.win .g-again:hover, .xq-over.lose .g-again:hover, .xq-over.draw .g-again:hover { background: linear-gradient(180deg, #d5685a, #b44a37); }
+
+/* ============================================================
+   小游戏 召唤神龙（os/zhsl.js）—— 原版 Cocos + DragonBones 工程 ios/zhsl/ 整包 iframe 嵌入，
+   不重画素材；鼠标按住拖动 = 原版摇杆（Cocos 桌面把鼠标映射为单指触摸）；四档难度 + 1~9 原版无敌起手等级，
+   开始 / 重新开始 / 返回设置 换档；存档 xz.zhsl.v1（桌面命名空间）
+   ============================================================ */
+.window.app-zhsl { overflow: hidden; background: #e9f6fc; }
+.window.app-zhsl .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-zhsl .win-title { color: #262b36; font-weight: 600; }
+.window.app-zhsl .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-zhsl .g-app {
+  width: 460px; height: 600px; flex: none; position: relative; padding: 10px 14px 12px;
+  background: linear-gradient(180deg, #63c6e8 0%, #4fb5dc 100%);
+}
+.zl-brand { font-size: 27px; letter-spacing: -0.5px; color: #fff; text-shadow: 0 1px 4px rgba(12, 74, 104, 0.35); }
+.zl-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.8);
+  font-size: 11.5px; font-weight: 700; color: #084766; white-space: nowrap; line-height: 1.1;
+}
+.zl-dot { width: 7px; height: 7px; border-radius: 50%; background: #1e88c7; box-shadow: 0 0 0 3px rgba(30, 136, 199, 0.18); flex: none; }
+.zl-stage {
+  position: relative; flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; background: #63c6e8;
+  box-shadow: 0 6px 20px rgba(14, 92, 128, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.zl-frame { display: none; width: 100%; height: 100%; border: 0; background: #6fcde8; }
+.zl-stage.on .zl-frame { display: block; }
+.zl-ready {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px;
+  background: rgba(12, 74, 104, 0.34); backdrop-filter: blur(3px); z-index: 5;
+}
+.zl-ready[hidden] { display: none; }
+.zl-card {
+  width: 100%; max-width: 316px; padding: 16px 16px 14px; border-radius: 18px; box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(238, 250, 255, 0.97));
+  border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 14px 34px rgba(8, 66, 96, 0.24);
+  text-align: center; color: #084766;
+}
+.zl-card-t { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: #06405d; }
+.zl-card-s { margin-top: 4px; font-size: 12px; color: #176b90; line-height: 1.5; }
+.zl-chain { margin: 10px 0 8px; padding: 7px 6px; border-radius: 12px; background: rgba(99, 198, 232, 0.16); font-size: 11px; color: #0b5578; line-height: 1.6; font-weight: 600; }
+.zl-sub2 { margin-top: 2px; font-size: 11.5px; color: #176b90; line-height: 1.5; }
+.zl-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 6px; }
+.zl-diffbtn {
+  padding: 5px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 9px;
+  background: rgba(255, 255, 255, 0.88); color: #0d5c80; font: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: filter 0.12s ease;
+}
+.zl-diffbtn:hover { filter: brightness(0.96); }
+.zl-diffbtn.on { background: linear-gradient(180deg, #4fc3f7, #1e88c7); border-color: #a6e6ff; color: #fff; box-shadow: 0 2px 8px rgba(30, 136, 199, 0.3); }
+.zl-diffbtn[data-diff="hell"].on { background: linear-gradient(180deg, #ff7b7b, #e5484d); border-color: #ffc9c9; box-shadow: 0 2px 8px rgba(229, 72, 77, 0.3); }
+.zl-diffbtn[data-diff="god"].on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35); }
+.zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 12px; }
+.zl-lvbtn {
+  padding: 6px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88); color: #0d5c80; font: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: filter 0.12s ease;
+}
+.zl-lvbtn:hover { filter: brightness(0.96); }
+.zl-lvbtn.on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 10px rgba(245, 166, 35, 0.35); }
+.zl-g-btn {
+  display: block; width: 100%; max-width: 210px; margin: 0 auto; padding: 10px 14px; border: none; border-radius: 12px;
+  background: linear-gradient(180deg, #ffcf5c, #f39c12); color: #3e2400; font: inherit; font-size: 15px; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(243, 156, 18, 0.3);
+}
+.zl-g-btn:hover { filter: brightness(1.04); }
+.zl-g-btn:active { transform: translateY(1px); }
+.zl-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex: none; }
+.window.app-zhsl .zl-bar .g-btn {
+  flex: none; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.62); color: #084766; font-size: 12.5px; font-weight: 700;
+}
+.window.app-zhsl .zl-bar .g-btn:hover { background: rgba(255, 255, 255, 0.85); }
+.window.app-zhsl .zl-bar .g-btn:disabled { opacity: 0.45; cursor: default; }
+.window.app-zhsl .zl-bar .g-btn:disabled:hover { background: rgba(255, 255, 255, 0.62); }
+.zl-hint { flex: 1; text-align: right; font-size: 11px; color: #e8faff; font-weight: 600; text-shadow: 0 1px 3px rgba(12, 74, 104, 0.3); }

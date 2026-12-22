@@ -24,6 +24,13 @@
   var m = /[?&]inv=(\d+)/.exec(location.search);
   var inv = m ? Math.max(1,Math.min(9,+m[1])) : 1;
   window.prompt = function(){ return String(inv); };
+  // 原版把成绩 / PV 上报到自家同源端点（/Service/Score|GamePv|Share/index）；迁到本站后这些端点不存在，
+  // 直接吞掉对应 XHR：不发请求、也不触发回调（原版这两处回调只做解析/空操作，不影响玩法和存档）。
+  try {
+    var _xopen = XMLHttpRequest.prototype.open, _xsend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(m, u){ this.__xzSkip = /\/Service\/(Score|GamePv|Share)\//i.test(String(u || '')); return _xopen.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function(){ if (this.__xzSkip) return; return _xsend.apply(this, arguments); };
+  } catch (e) {}
 
   // 触摸能力兜底：引擎只在 capabilities.touches 为真时注册 touch 监听，而手机 UA 下又不挂鼠标监听。
   // 个别 WebView / 模拟器缺 ontouchstart 标记会“完全点不动”，这里补上让触摸监听必被注册（真机本就有，无影响）。
