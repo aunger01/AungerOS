@@ -26,6 +26,7 @@
     { id: 'calc', name: '计算器', tip: '计算器', group: 'mini', icon: 'os/icons/calculator.png?v=' + V, kind: 'app' },
     { id: 'notes', name: '便签', tip: '便签', group: 'mini', icon: 'os/icons/stickies.svg?v=' + V, kind: 'app' },
     { id: 'clock', name: '时钟', tip: '时钟', group: 'mini', icon: 'os/icons/clock.svg?v=20261215-28', kind: 'app' },
+    { id: 'music', name: '音乐', tip: '音乐', group: 'mini', icon: 'os/icons/music.svg?v=20261222-1', kind: 'app' },
     { id: 'g2048', name: '2048', tip: '2048', group: 'mini', icon: 'os/icons/2048.svg?v=20261215-20', kind: 'app' },
     { id: 'snake', name: '贪吃蛇', tip: '贪吃蛇', group: 'mini', icon: 'os/icons/snake.svg?v=20261215-17', kind: 'app' },
     { id: 'mines', name: '扫雷', tip: '扫雷', group: 'mini', icon: 'os/icons/minesweeper.svg?v=20261215-20', kind: 'app' },

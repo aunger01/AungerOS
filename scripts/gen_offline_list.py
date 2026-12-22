@@ -134,6 +134,31 @@ def build(root):
     # 游戏图标（svg 多数各自带戳，直接在 HTML/launchpad 表里的已随 shell 收集；这里补扫全部）
     game_icons = list_urls(root, 'os/icons', {'.svg'})
 
+    # 音乐播放器（os/music/，两端 iframe 承载）：入口 URL 的 ?v= 取外壳源码（os/music.js 的 SRC / 手机 openScr），
+    # 页面内引用的 css/js 原样收（带 ?v=），均以精确 URL 存入缓存（SW 按 URL 精确匹配，含查询串）。
+    music_files = []
+    if os.path.isdir(os.path.join(root, 'os', 'music')):
+        mv = ''
+        for cand in ('os/music.js', 'ios/apps.js'):
+            try:
+                mm = re.search(r"os/music/index\.html\?v=(\d{8}-\d+)", read(root, cand))
+            except OSError:
+                mm = None
+            if mm:
+                mv = mm.group(1)
+                break
+        mhtml = read(root, 'os/music/index.html')
+        for mm in re.finditer(r'(?:src|href)\s*=\s*"([^"]+)"', mhtml):
+            u = mm.group(1).strip()
+            if not u or u.startswith(('http://', 'https://', '//', 'data:', 'javascript:')):
+                continue
+            if not u.startswith('/'):
+                u = '/os/music/' + u.lstrip('./')
+            if u not in music_files:
+                music_files.append(u)
+        if mv and ('/os/music/index.html?v=' + mv) not in music_files:
+            music_files.insert(0, '/os/music/index.html?v=' + mv)
+
     packs = [
         {'id': 'games', 'name': '小游戏与小工具（电脑端）',
          'desc': '启动台里点开才加载的游戏与工具脚本，下载后离线也能玩。手机端游戏已内嵌在主程序里，无需单独下载。',
@@ -152,6 +177,9 @@ def build(root):
         {'id': 'zhsl', 'name': '召唤神龙（原版引擎）',
          'desc': '手机端召唤神龙的原版 Cocos 引擎、场景与骨骼素材（约 5.4MB）。',
          'files': walk_urls(root, 'ios/zhsl')},
+        {'id': 'music', 'name': '音乐播放器',
+         'desc': '音乐应用（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用。',
+         'files': music_files},
     ]
     # 去掉空包
     packs = [p for p in packs if p['files']]

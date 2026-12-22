@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261222-9';
+  var V = '20261222-10';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -12,6 +12,7 @@
     { id: 'fx', name: 'Safari', icon: 'os/icons/safari.png?v=' + V },
     { id: 'team', name: '通讯录', icon: 'os/icons/contacts.png?v=' + V },
     { calc: true, name: '计算器', icon: 'os/icons/calculator.png?v=' + V },
+    { music: true, name: '音乐', icon: 'os/icons/music.svg?v=20261222-1' },
     { notes: true, name: '便签', icon: 'os/icons/stickies.svg?v=' + V },
     { clock: true, name: '时钟', icon: 'os/icons/clock.svg?v=20261215-28' },
     { g2048: true, name: '2048', icon: 'os/icons/2048.svg?v=20261215-20' },
@@ -116,7 +117,7 @@
   // 启动台顺序存档（2026-12-18）：xz.launchpad.order.v1 = key 数组；缺失/损坏/新增图标自动补齐到末尾。
   // 部分应用用 id、部分用布尔标志（calc/notes...），统一用 appKey 生成稳定标识。
   var ORDER_KEY = 'xz.launchpad.order.v1';
-  var FLAGS = ['calc', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'match3', 'chess', 'xiangqi', 'zhsl', 'heli', 'plane', 'tyt', 'dxg', 'solitaire', 'doodle', 'pp', 'settings'];
+  var FLAGS = ['calc', 'music', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'match3', 'chess', 'xiangqi', 'zhsl', 'heli', 'plane', 'tyt', 'dxg', 'solitaire', 'doodle', 'pp', 'settings'];
   function appKey(a) {
     if (a.id) return a.id;
     for (var i = 0; i < FLAGS.length; i++) if (a[FLAGS[i]] === true) return FLAGS[i];
@@ -285,6 +286,7 @@
   }
 
   function openCalc() { lazyScript('os/calc.js', 'XZCalc', 'XZCalc'); }
+  function openMusic() { lazyScript('os/music.js', 'XZMusic', 'XZMusic'); }
   function openNotes() { lazyScript('os/notes.js', 'XZNotes', 'XZNotes'); }
   function openClock() { lazyScript('os/clock.js', 'XZClock', 'XZClock'); }
   function open2048() { lazyScript('os/2048.js', 'XZGame2048', 'XZGame2048'); }
@@ -313,6 +315,7 @@
   // 供 Dock / 菜单栏按 id 打开：小工具走懒加载，其余交给 XZApps（终端/访达/Safari/通讯录/扫码）
   function openApp(id, arg) {
     if (id === 'calc') { openCalc(); return; }
+    if (id === 'music') { openMusic(); return; }
     if (id === 'notes') { openNotes(); return; }
     if (id === 'clock') { openClock(); return; }
     if (id === 'g2048') { open2048(); return; }
@@ -351,6 +354,7 @@
     if (window.XZDock && typeof window.XZDock.recordRecent === 'function') window.XZDock.recordRecent(rk);
     if (a.href) { window.open(a.href, '_blank', 'noopener'); return; }
     if (a.calc) { openCalc(); return; }
+    if (a.music) { openMusic(); return; }
     if (a.notes) { openNotes(); return; }
     if (a.clock) { openClock(); return; }
     if (a.g2048) { open2048(); return; }

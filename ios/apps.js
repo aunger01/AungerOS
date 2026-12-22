@@ -10427,6 +10427,19 @@
   }
 
 
+  /* ---------- 音乐：iframe 承载 os/music/index.html（与电脑端同一份纯静态播放器） ----------
+     在线搜索（网易云 / QQ / 酷我）、自定义音源（Meting / 洛雪脚本 / 直链）、本地音乐、滚动歌词、浅深主题。
+     播放器自适应窄屏，手机端全屏嵌入；iframe 不在首屏预取，首次点开音乐图标才设 src。
+     OS 手机端只有浅色，故固定传 #theme=light（hash 不进请求，离线缓存按无 hash 的 URL 命中）。
+     版本戳与电脑端 os/music.js 的 SRC 保持同一串，改播放器资源时两处一起递增。 ---------- */
+  function musicScr() {
+    return '<div class="scr music" id="scr-music">' + nav('主屏', '音乐') +
+      '<div class="scr-body ms-body">' +
+        '<iframe class="ms-frame" title="音乐播放器" allow="autoplay; fullscreen; clipboard-write"></iframe>' +
+      '</div>' +
+    '</div>';
+  }
+
   /* ---------- 召唤神龙（zhsl）：整包嵌入原版「红宝石无敌版」Cocos + DragonBones 骨骼动画游戏 ----------
      原版资源在 ios/zhsl/（去广告、去弹窗，离线可跑）。用 iframe 承载原版本体，
      画面、碎片骨骼动画、大海洋密度与 AI 100% 原版。
@@ -11636,6 +11649,7 @@
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
     { k: 'clock', attr: 'act', v: 'clock', n: '时钟', i: 'os/icons/clock.svg', g: 'grid' },
+    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music.svg', g: 'grid' },
     { k: 'settings', attr: 'act', v: 'settings', n: '设置', i: 'os/icons/settings.png', g: 'dock', lock: true },
     { k: 'term', attr: 'act', v: 'term', n: '终端', i: 'os/icons/terminal.png', g: 'dock' },
     { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'dock' },
@@ -13089,7 +13103,7 @@
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
   // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + zhslScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + zhslScr() + musicScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -13238,6 +13252,12 @@
         tmp.innerHTML = videosScr();
         vs.parentNode.replaceChild(tmp.firstChild, vs);
       }
+    }
+    // 音乐屏：iframe 首次点开才载入播放器（不在首屏预取），与电脑端共用 os/music/index.html
+    if (id === 'scr-music') {
+      var ms = document.getElementById(id);
+      var mf = ms && ms.querySelector('.ms-frame');
+      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261222-1#theme=light';
     }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;
