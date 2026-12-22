@@ -41,6 +41,7 @@
     { id: 'xiangqi', name: '中国象棋', tip: '中国象棋', group: 'mini', icon: 'os/icons/xiangqi.svg?v=20261218-1', kind: 'app' },
     { id: 'zhsl', name: '召唤神龙', tip: '召唤神龙', group: 'mini', icon: 'os/icons/zhsl.png?v=20261222-6', kind: 'app' },
     { id: 'heli', name: '直升飞机', tip: '直升飞机', group: 'mini', icon: 'os/icons/heli.svg?v=20261222-1', kind: 'app' },
+    { id: 'plane', name: '飞机大战', tip: '飞机大战', group: 'mini', icon: 'os/icons/plane.svg?v=20261222-1', kind: 'app' },
     { id: 'solitaire', name: '纸牌', tip: '纸牌', group: 'mini', icon: 'os/icons/solitaire.svg?v=20261216-12', kind: 'app' },
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg?v=20261215-21', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg?v=20261215-24', kind: 'app' },

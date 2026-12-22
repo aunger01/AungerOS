@@ -2762,3 +2762,98 @@
 .window.app-heli .hl-btn-p:hover { background: linear-gradient(180deg, #6fb0e5, #4a8ccb); }
 .window.app-heli .hl-btn-p:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
 .hl-hint { margin-left: auto; font-size: 11px; color: #8ea3b6; white-space: nowrap; }
+
+/* ============================================================
+   小游戏 飞机大战（os/plane.js）—— 改编自手机端 initPlane（原版 iweb/game-new/yx/zsdd），纯 Canvas 绘制
+   鼠标拖动（或 方向键 / WASD）移动飞机、自动双发；三档难度 + 每击落 8 架敌机过一关共 10 关，通关后可继续无尽；
+   夜空渐变 + 星星 + 小/中/大三种敌机 + 爆炸粒子；存档 xz.plane.v1（桌面命名空间）
+   ============================================================ */
+.window.app-plane { overflow: hidden; background: #edf3fa; }
+.window.app-plane .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-plane .win-title { color: #1e3a5f; font-weight: 600; }
+.window.app-plane .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-plane .g-app {
+  width: 460px; height: 600px; flex: none; position: relative; padding: 12px 16px 12px;
+  background: linear-gradient(180deg, #edf3fa 0%, #e4edf7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.pl-head { height: auto; margin-bottom: 8px; }
+.pl-brand { font-size: 27px; letter-spacing: -0.5px; color: #1e3a5f; }
+.pl-app .g-score { background: rgba(58, 122, 184, 0.13); }
+.pl-app .g-lab { color: #6e8399; }
+.pl-app .g-score b { color: #1e3a5f; font-size: 19px; }
+.pl-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; flex: none; }
+.pl-app .g-btn { padding: 6px 14px; font-size: 12.5px; font-weight: 700; border-radius: 10px; }
+.window.app-plane .pl-btn-p {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.window.app-plane .pl-btn-p:hover { background: linear-gradient(180deg, #6fb0e5, #4a8ccb); }
+.window.app-plane .pl-btn-p:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+.pl-hint { margin-left: auto; font-size: 11px; color: #8ea3b6; white-space: nowrap; }
+.pl-top { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; flex: none; }
+.pl-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(58, 74, 108, 0.09); }
+.pl-segb {
+  min-width: 52px; padding: 5px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #6e8399; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.pl-segb:hover { color: #1e3a5f; }
+.pl-segb.on { background: #fff; color: #1e3a5f; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.18); }
+.pl-diffhint { font-size: 11px; color: #8ea3b6; }
+.pl-level { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; flex: none; }
+.pl-level-t { flex: none; font-size: 12.5px; font-weight: 700; color: #1e3a5f; white-space: nowrap; }
+.pl-level-t b { font-size: 14.5px; font-weight: 800; color: #3576b4; font-variant-numeric: tabular-nums; }
+.pl-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(58, 74, 108, 0.1); box-shadow: inset 0 1px 2px rgba(30, 70, 110, 0.1);
+}
+.pl-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #5aa3de, #3f83c4); transition: width 0.18s ease;
+}
+.pl-level-sub { flex: none; font-size: 11px; color: #8ea3b6; white-space: nowrap; }
+.pl-level-sub b { color: #6e8399; font-variant-numeric: tabular-nums; }
+.pl-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.pl-stage {
+  position: relative; flex: none; border-radius: 15px; overflow: hidden; background: #0d1b38;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair;
+  box-shadow: inset 0 1px 4px rgba(10, 30, 60, 0.5), 0 2px 12px rgba(20, 45, 85, 0.22);
+}
+.pl-canvas { display: block; }
+/* 过关提示浮层 */
+.pl-lvup { position: absolute; top: 14%; left: 50%; z-index: 4; transform: translateX(-50%); pointer-events: none; }
+.pl-lvup[hidden] { display: none; }
+.pl-lvup-txt {
+  display: inline-block; padding: 7px 20px; border-radius: 999px;
+  background: rgba(74, 146, 214, 0.94); color: #fff;
+  font-size: 20px; font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(30, 90, 150, 0.45);
+}
+.pl-lvup.in .pl-lvup-txt { animation: pl-lvpop 1s ease both; }
+@keyframes pl-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+/* 结算 / 通关遮罩（.g-over 在舞台内定位，深色夜空底 → 半透明深蓝底 + 浅字） */
+.window.app-plane .pl-stage > .g-over { border-radius: 15px; background: rgba(12, 26, 54, 0.72); }
+.window.app-plane .g-over-title { color: #1e3a5f; }
+.window.app-plane .g-over-sub { color: #6e8399; }
+.window.app-plane .pl-win-title { color: #d98a0b; font-size: 22px; }
+.window.app-plane .pl-over .pl-btn-p { background: linear-gradient(180deg, #5aa3de, #3f83c4); }
+/* 开场提示 */
+.pl-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(10, 22, 46, 0.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.pl-ready[hidden] { display: none; }
+.pl-ready-t { font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+.pl-ready-s { font-size: 11.5px; color: #c9d9ee; text-align: center; padding: 0 18px; line-height: 1.7; }
+.pl-ready .pl-start { margin-top: 8px; padding: 8px 22px; font-size: 13px; }
