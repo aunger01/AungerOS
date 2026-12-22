@@ -2667,3 +2667,98 @@
 .window.app-zhsl .zl-bar .g-btn:disabled { opacity: 0.45; cursor: default; }
 .window.app-zhsl .zl-bar .g-btn:disabled:hover { background: rgba(255, 255, 255, 0.62); }
 .zl-hint { flex: 1; text-align: right; font-size: 11px; color: #e8faff; font-weight: 600; text-shadow: 0 1px 3px rgba(12, 74, 104, 0.3); }
+
+/* ============================================================
+   小游戏 直升飞机（os/heli.js）—— 改编自手机端 initHeli（原版 iweb/game-new/yx/zsfj），纯 Canvas 绘制
+   按住鼠标（或 空格/↑/W）上升、松开下落、双击加速；上下摆动岩壁 + 岩石柱；
+   三档难度 + 每躲 5 根过一关共 10 关、通关后可无尽挑战；存档 xz.heli.v1（桌面命名空间）
+   ============================================================ */
+.window.app-heli { overflow: hidden; background: #eaf4fb; }
+.window.app-heli .win-bar {
+  background: linear-gradient(180deg, #fbfcfe, #f1f3f7);
+  border-bottom: 1px solid rgba(40, 55, 90, 0.09);
+}
+.window.app-heli .win-title { color: #262b36; font-weight: 600; }
+.window.app-heli .win-body { overflow: hidden; align-items: center; justify-content: center; }
+.window.app-heli .g-app {
+  width: 460px; height: 600px; flex: none; position: relative; padding: 12px 16px 12px;
+  background: linear-gradient(180deg, #eaf4fb 0%, #dfeef8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.hl-head { height: auto; margin-bottom: 8px; }
+.hl-brand { font-size: 27px; letter-spacing: -0.5px; color: #2a4a68; }
+.hl-app .g-score { background: rgba(72, 138, 194, 0.13); }
+.hl-app .g-lab { color: #6e8399; }
+.hl-app .g-score b { color: #2a4a68; font-size: 19px; }
+.hl-top { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; flex: none; }
+.hl-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 12px; background: rgba(58, 74, 108, 0.09); }
+.hl-segb {
+  min-width: 52px; padding: 5px 0; border: 0; border-radius: 9px; background: transparent;
+  color: #6e8399; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.hl-segb:hover { color: #2a4a68; }
+.hl-segb.on { background: #fff; color: #2a4a68; box-shadow: 0 1px 4px rgba(40, 55, 90, 0.18); }
+.hl-diffhint { font-size: 11px; color: #8ea3b6; }
+.hl-level { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; flex: none; }
+.hl-level-t { flex: none; font-size: 12.5px; font-weight: 700; color: #2a4a68; white-space: nowrap; }
+.hl-level-t b { font-size: 14.5px; font-weight: 800; color: #3576b4; font-variant-numeric: tabular-nums; }
+.hl-level-bar {
+  flex: 1; height: 7px; min-width: 30px; border-radius: 6px; overflow: hidden;
+  background: rgba(58, 74, 108, 0.1); box-shadow: inset 0 1px 2px rgba(30, 70, 110, 0.1);
+}
+.hl-level-fill {
+  display: block; width: 0; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #5aa3de, #3f83c4); transition: width 0.18s ease;
+}
+.hl-level-sub { flex: none; font-size: 11px; color: #8ea3b6; white-space: nowrap; }
+.hl-level-sub b { color: #6e8399; font-variant-numeric: tabular-nums; }
+.hl-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.hl-stage {
+  position: relative; flex: none; border-radius: 15px; overflow: hidden; background: #eef6fb;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: inset 0 1px 4px rgba(30, 70, 110, 0.16), 0 2px 10px rgba(40, 82, 120, 0.12);
+}
+.hl-canvas { display: block; }
+/* 过关提示浮层 */
+.hl-lvup { position: absolute; top: 16%; left: 50%; z-index: 4; transform: translateX(-50%); pointer-events: none; }
+.hl-lvup[hidden] { display: none; }
+.hl-lvup-txt {
+  display: inline-block; padding: 8px 20px; border-radius: 999px;
+  background: rgba(63, 131, 196, 0.92); color: #fff;
+  font-size: 22px; font-weight: 800; letter-spacing: 0.5px;
+  box-shadow: 0 6px 20px rgba(40, 100, 160, 0.35);
+}
+.hl-lvup.in .hl-lvup-txt { animation: hl-lvpop 1s ease both; }
+@keyframes hl-lvpop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+/* 结算 / 通关遮罩（.g-over 在舞台内定位） */
+.window.app-heli .hl-stage > .g-over { border-radius: 15px; background: rgba(224, 238, 248, 0.85); }
+.window.app-heli .g-over-title { color: #2a4a68; }
+.window.app-heli .g-over-sub { color: #6e8399; }
+.window.app-heli .hl-win-title { color: #3576b4; font-size: 22px; }
+/* 开场提示 */
+.hl-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 15px;
+  background: rgba(233, 244, 251, 0.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.hl-ready[hidden] { display: none; }
+.hl-ready-t { font-size: 17px; font-weight: 800; color: #2a4a68; }
+.hl-ready-s { font-size: 11.5px; color: #7d92a6; text-align: center; padding: 0 24px; line-height: 1.6; }
+.hl-ready .hl-start { margin-top: 8px; padding: 8px 22px; font-size: 13px; }
+/* 底栏与按钮 */
+.hl-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; flex: none; }
+.hl-app .g-btn { padding: 6px 14px; font-size: 12.5px; font-weight: 700; border-radius: 10px; }
+.window.app-heli .hl-btn-p {
+  background: linear-gradient(180deg, #5aa3de, #3f83c4); color: #fff;
+  box-shadow: 0 2px 5px rgba(40, 100, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.window.app-heli .hl-btn-p:hover { background: linear-gradient(180deg, #6fb0e5, #4a8ccb); }
+.window.app-heli .hl-btn-p:active { background: linear-gradient(180deg, #4f97d4, #3576b4); }
+.hl-hint { margin-left: auto; font-size: 11px; color: #8ea3b6; white-space: nowrap; }

@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261222-4';
+  var V = '20261222-5';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -28,6 +28,7 @@
     { chess: true, name: '国际象棋', icon: 'os/icons/chess.svg?v=20261218-1' },
     { xiangqi: true, name: '中国象棋', icon: 'os/icons/xiangqi.svg?v=20261218-1' },
     { zhsl: true, name: '召唤神龙', icon: 'os/icons/zhsl.png?v=20261222-6' },
+    { heli: true, name: '直升飞机', icon: 'os/icons/heli.svg?v=20261222-1' },
     { solitaire: true, name: '纸牌', icon: 'os/icons/solitaire.svg?v=20261216-12' },
     { doodle: true, name: '涂鸦板', icon: 'os/icons/doodle.svg?v=20261215-21' },
     { pp: true, name: 'Photopea', icon: 'os/icons/photopea.svg?v=20261215-24' },
@@ -112,7 +113,7 @@
   // 启动台顺序存档（2026-12-18）：xz.launchpad.order.v1 = key 数组；缺失/损坏/新增图标自动补齐到末尾。
   // 部分应用用 id、部分用布尔标志（calc/notes...），统一用 appKey 生成稳定标识。
   var ORDER_KEY = 'xz.launchpad.order.v1';
-  var FLAGS = ['calc', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'match3', 'chess', 'xiangqi', 'zhsl', 'solitaire', 'doodle', 'pp', 'settings'];
+  var FLAGS = ['calc', 'notes', 'clock', 'g2048', 'snake', 'mines', 'tetris', 'gomoku', 'catchcat', 'sudoku', 'sokoban', 'lianlian', 'othello', 'match3', 'chess', 'xiangqi', 'zhsl', 'heli', 'solitaire', 'doodle', 'pp', 'settings'];
   function appKey(a) {
     if (a.id) return a.id;
     for (var i = 0; i < FLAGS.length; i++) if (a[FLAGS[i]] === true) return FLAGS[i];
@@ -297,6 +298,7 @@
   function openChess() { lazyScript('os/chess.js', 'XZGameChess', 'XZGameChess'); }
   function openXiangqi() { lazyScript('os/xiangqi.js', 'XZGameXiangqi', 'XZGameXiangqi'); }
   function openZhsl() { lazyScript('os/zhsl.js', 'XZGameZhsl', 'XZGameZhsl'); }
+  function openHeli() { lazyScript('os/heli.js', 'XZGameHeli', 'XZGameHeli'); }
   function openSolitaire() { lazyScript('os/solitaire.js', 'XZGameSolitaire', 'XZGameSolitaire'); }
   function openDoodle() { lazyScript('os/doodle.js', 'XZDoodle', 'XZDoodle'); }
   function openPP() { lazyScript('os/photopea.js', 'XZPhotopea', 'XZPhotopea'); }
@@ -321,6 +323,7 @@
     if (id === 'chess') { openChess(); return; }
     if (id === 'xiangqi') { openXiangqi(); return; }
     if (id === 'zhsl') { openZhsl(); return; }
+    if (id === 'heli') { openHeli(); return; }
     if (id === 'solitaire') { openSolitaire(); return; }
     if (id === 'doodle') { openDoodle(); return; }
     if (id === 'pp') { openPP(); return; }
@@ -355,6 +358,7 @@
     if (a.chess) { openChess(); return; }
     if (a.xiangqi) { openXiangqi(); return; }
     if (a.zhsl) { openZhsl(); return; }
+    if (a.heli) { openHeli(); return; }
     if (a.solitaire) { openSolitaire(); return; }
     if (a.doodle) { openDoodle(); return; }
     if (a.pp) { openPP(); return; }
