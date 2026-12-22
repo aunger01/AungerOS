@@ -458,7 +458,7 @@
   var GRID_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>';
   var SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 11.5h-1A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5h-1"/><path d="M12 15V3.5"/><path d="m8 7.5 4-4 4 4"/></svg>';
   var FX_FIXED = {
-    site:   { key: 'site',   name: '安杰主页',      icon: 'os/icons/aunger-48-v3.png', src: '/site/' },
+    site:   { key: 'site',   name: '安杰主页',      icon: 'site/assets/apple-ico.png', src: '/site/' },
     fable:  { key: 'fable',  name: 'Claude Fable',  icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-fable.html' },
     design: { key: 'design', name: 'Claude Design', icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-design.html' },
     ip:     { key: 'ip',     name: 'IP检测',        icon: '', src: '/safeip/', pinned: true }
@@ -894,7 +894,7 @@
       '<div class="fx-bar">' +
       '<button class="fx-arrow" data-fxnav="back" type="button" aria-label="后退" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
       '<div class="fx-pillwrap">' +
-      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="os/icons/aunger-48-v3.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
+      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="site/assets/apple-ico.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
       '<input class="fx-url" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索或输入网址" aria-label="地址栏：输入网址或搜索词" />' +
       '</div>' +
       '<button class="fx-arrow" data-fxnav="forward" type="button" aria-label="前进" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
@@ -12507,6 +12507,13 @@
           '<div class="se-arow"><span>内置小游戏</span><b>20 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
         '</section>' +
+        '<p class="se-sec">离线与存储</p>' +
+        '<section class="se-card">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>离线模式</b><small>下载本站功能到本地，断网也能打开；可开关离线模式、逐项下载、清理缓存，不影响正常联网使用</small></div>' +
+            '<button type="button" class="se-btn" data-offline-open>打开</button>' +
+          '</div>' +
+        '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
         '<button type="button" class="se-reset">恢复默认设置</button>' +
         '<div class="se-gh">' +
@@ -12693,6 +12700,11 @@
       if (e.target.closest('[data-appsall]')) {
         var ast2 = appsReadState(); ast2.hidden.slice().forEach(function (k) { appsShow(ast2, k); });
         appsWriteState(ast2); appsApply(); stUI(); toast('已显示全部图标'); return;
+      }
+      if (e.target.closest('[data-offline-open]')) {
+        if (window.XZOffline) window.XZOffline.open();
+        else toast('离线模块尚未就绪，请刷新页面重试');
+        return;
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();

@@ -211,6 +211,10 @@
             '</div>' +
             '<div class="s-sub s-sub-quick">快捷操作</div>' +
             '<div class="s-row">' +
+              '<div class="s-row-txt"><b>离线与存储</b><small>下载本站功能到本地，断网也能打开；可开关离线模式、逐项下载、清理缓存</small></div>' +
+              '<button type="button" class="s-cus-btn s-offline-open">打开</button>' +
+            '</div>' +
+            '<div class="s-row">' +
               '<div class="s-row-txt"><b>一键清爽模式</b><small>开启后隐藏程序坞里的访达、通讯录、视频号、公众号，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。关闭清爽则把这些项一并打开。</small></div>' +
               '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
             '</div>' +
@@ -380,6 +384,11 @@
         // 保留用户拖拽后的顺序；新加的图标追加到末尾，移除的直接删，不再按固定顺序重排
         save({ dock: list });
         sync(el);
+        return;
+      }
+      if (e.target.closest('.s-offline-open')) {
+        if (window.XZOffline) window.XZOffline.open();
+        else toast(el, '离线模块尚未就绪，请刷新页面重试');
         return;
       }
       if (e.target.closest('.s-reset')) {

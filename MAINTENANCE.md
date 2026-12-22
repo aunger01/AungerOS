@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-21（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261221-11`、`ios/apps.js?v=20261221-11`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261218-15`、`os/apps.js?v=20261218-15`、`os/launchpad.js?v=20261218-15`、`os/dock.js?v=20261218-15`、`os/wallpaper.js?v=20261218-14`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-22（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261221-11`、`ios/apps.js?v=20261222-1`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261218-15`、`os/apps.js?v=20261218-15`、`os/launchpad.js?v=20261222-1`、`os/dock.js?v=20261218-15`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js`（无戳、_headers 即时校验）、`offline-list.js?v=20261222-1`（清单元数据）、`offline-ui.js?v=20261222-1`、`offline.css?v=20261222-1`，清单版本见 `offline-list.js` 内 `XZ_OFFLINE.v`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -66,6 +66,10 @@ os/                     电脑版脚本、样式、素材
   desk.js               桌面图标、框选、Quick Look
   statusbar.js          菜单栏右侧 Wi-Fi/电池真实状态
   menu.js               菜单栏下拉（Aunger OS 品牌菜单/文件/编辑/显示/前往/帮助），接 XZApps/XZWM/XZLaunchpad/Fullscreen
+sw.js                  离线缓存 Service Worker：开关关→完全放行；开→导航 network-first、静态 cache-first；只缓存同源、按版本清理旧缓存（见 §13）
+offline-list.js        离线资源清单（生成器产物，勿手改）：XZ_OFFLINE = {v, shell, packs}；改资源后重跑 scripts/gen_offline_list.py
+offline-ui.js          离线与存储面板（两端共用独立浮层）：开关/一键全下/逐项下载/占用量/分级清理/安装引导；入口 XZOffline.open()
+offline.css            离线面板样式（两端共用；iOS 由 data-ios=1 切浅色）
   collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
   content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
   cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
@@ -181,6 +185,9 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `ios/ios.css` / `ios/ios26.css` | `mobile.html` 里两处 `?v=`（**顺序不可换**：ios26 是追加覆盖） |
 | `os/media/` 音效 | `apps.js` 里常量 `CALL_DIALING` / `CALL_CONNECTED` 的 `?v=` |
 | `site/` 内的 css/素材 | 当前 HTML 引用**没有** `?v=`——改后必须**新增** `?v=`，否则 7 天内访客看不到（见 §12.11） |
+| `sw.js` | 不需要（`_headers` 给 `max-age=0`，浏览器每次校验；SW 逻辑改动靠字节变化自动更新） |
+| `offline-list.js` / `offline-ui.js` / `offline.css` | 少量：新增/改资源语义后 bump 两端 HTML 的 `?v=`；`offline-list.js` 内容由生成器产出，清单版本 `XZ_OFFLINE.v` 自动变 |
+| `scripts/gen_offline_list.py` | 不需要（不在站点运行路径；改了重跑生成器即可） |
 | `manifest.json` / `_headers` / `functions/` | 不需要（清单 `max-age=0`；服务端配置随部署生效） |
 
 命名约定：`?v=YYYYMMDD-N`，同日多次改动递增末位。
@@ -729,6 +736,33 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 
 ---
 
+## 12b. 离线缓存模块（`sw.js` / `offline-list.js` / `offline-ui.js` / `offline.css`）
+
+2026-12-22 新增，两端共用。**目标**：用户可选开启后把本站同源资源下载到本地，断网也能打开并使用；关闭时与没装过一模一样。
+
+**架构与硬纪律**
+- `sw.js`（根，scope `/`）：**开关关闭时不调用 `respondWith`，完全放行**——浏览器走原生网络，懒加载照旧，体验零变化（圣上硬约束）。开启时：导航请求 network-first（有网拿最新，不落后线上；断网回退缓存壳），静态资源 cache-first（都带 `?v=` 戳）。只接管**同源 GET**，第三方（豆包/元宝/外链）一律放行不缓存。
+- 状态：`localStorage['xz.offline.v1'] = {on, downloadedVersion}`；受控页面每次加载由 `offline-ui.js` 向 SW `postMessage({type:'sync',on,version})` 注入——SW 被浏览器终止重启后默认 `enabled=false`（安全降级），等页面 sync 才接管。切换开关走 `toggle` 消息。
+- 缓存命名 `xz-offline-<清单版本>`。`sync`/`activate` 时删除所有非当前版本的 `xz-offline-*`，自动回收旧缓存，避免 `?v=` 戳变了残留越积越多。
+- **分级清理**：`clear` 消息只删 `xz-offline-*` 缓存；**绝不**碰壁纸（IndexedDB `xz-wall`）、便签/设置（localStorage）——面板文案也如实告知用户。
+- `offline-list.js` 由 `scripts/gen_offline_list.py` 生成（**勿手改**）：扫两端 HTML 的 `src/href`、`launchpad.js` 的 `V` 与懒加载脚本、四个素材目录，产出 `{v, shell, packs}`；只收同源、保留 `?v=` 戳。`shell`（69 项）下载后即可离线启动桌面/手机界面并读访达数据；`packs`（games/media/covers/cases）按需逐项下载。手机端小游戏内嵌在 `ios/apps.js` 里、已随 shell 覆盖，无需单独下载。
+- 清单版本 `v` = 日期 + 内容 hash，内容不变则稳定；改了任何资源后**重跑生成器**，新资源自动进清单，用户联网打开即见「清单已更新」提示可下载。
+
+**入口**：桌面「系统设置 ▸ 关于 ▸ 离线与存储 ▸ 打开」；手机「设置 ▸ 离线与存储 ▸ 打开」。均调 `window.XZOffline.open()`。安装引导：桌面接 `beforeinstallprompt`，iOS 显示「分享 → 添加到主屏幕」浮层。
+
+**发布流程新增一步**：改了 JS/CSS/素材 → bump 对应 `?v=` → **重跑 `python scripts/gen_offline_list.py`** → 提交 → 线上复验（见下）。
+
+**验收（每次动本模块必做）**
+- [ ] 开关**关闭**：Network 面板所有请求 `(from network)`、无任何 `(from ServiceWorker)`；点开懒加载游戏照常联网加载成功。
+- [ ] 开关**开启 + 未下载**：断网后导航落到简洁离线提示（非浏览器错误页）。
+- [ ] 一键全下后断网：桌面/手机都能解锁进入、访达二级可读、已下载的小游戏能玩；`/` 直出按 UA 正确（桌面拿桌面壳、手机拿手机壳）。
+- [ ] 逐项下载：只下某 pack 时其它 pack 不占空间。
+- [ ] 清理缓存后：离线资源失效（重新联网可再下），但**壁纸、便签、主题/Dock 等设置完好**。
+- [ ] 模拟发版（改戳重跑生成器）：旧缓存被 `activate`/`sync` 清掉，面板提示清单已更新。
+- [ ] `_headers` 里 `/sw.js` 为 `max-age=0`（SW 必须即时更新；软 404 会返 200 壳，按 §12 验 MIME/内容）。
+
+---
+
 ## 13. 验收清单（每次发布照做）
 
 - [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关；Dock 默认 9 枚、启动台 26 个应用（含推箱子、连连看、黑白棋、消消乐、国际象棋、中国象棋；MonkeyCode 已下架）
@@ -738,6 +772,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号
 - [ ] 数据改动：计数守恒 + `git diff` 只有预期行
 - [ ] 改动涉及图标/manifest：复验 MIME、图标 200 且无透明
+- [ ] 离线模块：改了资源后已重跑 `scripts/gen_offline_list.py`；开关关→全走网络、开→断网可用、清理只删缓存（见 §12b）
 - [ ] 文档：改动涉及结构/约定/新文件时同步更新 `MAINTENANCE.md` 与 `CONVENTIONS.md`
 - [ ] 收尾：写当日工作日志（本项目记忆目录）
 
@@ -750,6 +785,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 | 本仓库维护手册 | `MAINTENANCE.md`（本文） |
 | 双端开发规范与源码导读 | `CONVENTIONS.md` |
 | 访达数据生成器 | `scripts/gen_collections.py` |
+| 离线清单生成器 | `scripts/gen_offline_list.py` |
 | AI 长期记忆正本（本机） | `WorkBuddy/.workbuddy/memory/details/AungerOS.md` |
 | 待办与长期约定（本机） | `WorkBuddy/.workbuddy/memory/details/未结待办.md` 第 11、11b 条 |
 | 导航站仓库 | `aunger01/NavSphere`（改动走 Issue，不直接改源码） |

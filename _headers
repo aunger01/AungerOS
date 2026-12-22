@@ -30,6 +30,19 @@
 /image-slot.js
   Cache-Control: public, max-age=604800
 
+# 离线缓存：SW 脚本必须即时更新（否则访客永远拿旧逻辑）；清单/面板带 ?v= 戳，也走即时校验
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/offline-list.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/offline-ui.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/offline.css
+  Cache-Control: public, max-age=0, must-revalidate
+
 # 内嵌单页：HTML 即时校验，静态资源带 ?v= 长缓存
 /site/index.html
   Cache-Control: public, max-age=0, must-revalidate
