@@ -1,16 +1,17 @@
-/* Aunger OS · 离线缓存 Service Worker
+/* Aunger OS · 离线缓存 Service Worker（乙案：无开关，缓存本身即状态）
  * 铁律：
- *  1) 开关关闭时——不调用 respondWith、不碰任何请求，浏览器走原生网络，与未装 SW 完全一致。
- *  2) 只接管同源 GET；第三方（豆包/元宝/外链）一律放行、不缓存。
- *  3) 缓存只写 xz-offline-* 命名空间，activate/sync 按版本清理旧缓存；绝不触碰壁纸(IndexedDB)与便签/设置(localStorage)。
- *  4) 导航请求 network-first（有网拿最新，不落后线上），静态资源 cache-first（带 ?v= 戳，天然版本化）。
- *  5) 状态由受控页面每次加载时 sync 注入（SW 被终止重启后默认放行，安全降级）。
+ *  1) 始终只接管同源 GET；第三方（豆包/元宝/外链）一律放行、不缓存。
+ *  2) 缓存只写 xz-offline-* 命名空间，activate/sync 按版本清理旧缓存；绝不触碰壁纸(IndexedDB)与便签/设置(localStorage)。
+ *  3) 导航请求 network-first（有网拿最新，不落后线上），静态资源 cache-first（带 ?v= 戳，天然版本化）。
+ *  4) 没有"开关"：缓存里有资源=离线可用，缓存为空=自动全走网络、与未安装 SW 完全一致。
+ *  5) 顺手缓存（2026-12-22 加）：静态资源/页面没命中缓存时联网拿到 200 响应后顺带写入当前版本缓存——
+ *     用户没点「下载」，只要正常打开过页面/功能，用到的资源也会自动存下，断网同样能开；
+ *     面板按缓存真实内容判定「已下载」，清单升版后新缓存为空=回到未下载，再打开功能又自动攒回来。
  */
 (function () {
   'use strict';
 
   var PREFIX = 'xz-offline-';
-  var enabled = false;      // 默认关：宁可放行，不可误接管
   var curCache = '';        // 由页面 sync 注入：PREFIX + 清单版本
 
   function isSameOrigin(url) {
@@ -42,18 +43,28 @@
     return null;
   }
 
-  // 导航：有网走网络保证最新，断网回退缓存壳
-  async function networkFirst(req) {
+  // 顺手缓存：把联网拿到的干净响应写入当前版本缓存。
+  // 只收同源 200（basic）、非 Range 片段（视频/音频 206 不存）；curCache 为空（尚未 sync）不写。
+  // 写盘交给 waitUntil，不阻塞本次响应返回。
+  function remember(e, req, res) {
+    try {
+      if (!curCache || !res || res.status !== 200 || res.type !== 'basic') return;
+      if (req.headers && req.headers.has('range')) return;
+      var copy = res.clone();
+      var job = caches.open(curCache)
+        .then(function (c) { return c.put(req, copy); })
+        .catch(function () {});
+      if (e && e.waitUntil) e.waitUntil(job);
+    } catch (x) {}
+  }
+
+  // 导航：有网走网络保证最新，断网回退缓存壳；联网拿到的页面顺手存入当前版本缓存
+  async function networkFirst(req, e) {
     try {
       var res = await fetch(req);
-      if (res && res.ok && curCache) {
-        try {
-          var c = await caches.open(curCache);
-          await c.put(req, res.clone());
-        } catch (e) {}
-      }
+      if (res && res.ok) remember(e, req, res);
       return res;
-    } catch (e) {
+    } catch (err) {
       var hit = await findCached(req);
       if (hit) return hit;
       // 断网且未缓存：返回简洁离线提示，而不是浏览器默认错误页
@@ -62,43 +73,46 @@
         '<div style="font:14px/1.7 system-ui;background:#12141c;color:#e8e8ee;min-height:100vh;' +
         'display:flex;align-items:center;justify-content:center;text-align:center">' +
         '<div><div style="font-size:34px;margin-bottom:12px">📴</div>' +
-        '当前离线，且此页面尚未下载。<br>联网打开并下载后即可离线使用。</div></div>',
+        '当前离线，且本站内容尚未下载。<br>联网打开离线缓存面板、下载后即可离线使用。</div></div>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
       );
     }
   }
 
-  // 静态资源：带 ?v= 戳，缓存优先；未缓存走网络（离线则失败，交给页面提示）
-  async function cacheFirst(req) {
+  // 静态资源：缓存优先；没命中就联网，并把拿到的资源顺手存下（下次断网也能开）
+  async function cacheFirst(req, e) {
     var hit = await findCached(req);
     if (hit) return hit;
-    return fetch(req);
+    var res = await fetch(req);
+    remember(e, req, res);
+    return res;
   }
 
   self.addEventListener('install', function (e) {
-    // 不在 install 阶段预下载任何资源——下载由用户显式触发（一键/逐项）。
+    // 不在 install 阶段预下载任何资源——日常打开时顺手存（见 remember），或用面板「下载」一次存全。
     self.skipWaiting();
   });
 
   self.addEventListener('activate', function (e) {
     e.waitUntil((async function () {
-      var names = await caches.keys();
-      await Promise.all(names.filter(function (n) {
-        return n.indexOf(PREFIX) === 0 && (!curCache || n !== curCache);
-      }).map(function (n) { return caches.delete(n); }));
+      // 版本未注入时（SW 先激活、页面还没 sync）绝不删缓存，避免误清用户已下载内容
+      if (curCache) {
+        var names = await caches.keys();
+        await Promise.all(names.filter(function (n) {
+          return n.indexOf(PREFIX) === 0 && n !== curCache;
+        }).map(function (n) { return caches.delete(n); }));
+      }
       await self.clients.claim();
     })());
   });
 
   self.addEventListener('fetch', function (e) {
     var req = e.request;
-    // —— 硬约束：开关关闭，完全放行 ——
-    if (!enabled) return;
     if (req.method !== 'GET') return;
     if (!isSameOrigin(req.url)) return; // 第三方一律不碰
 
     var isNav = req.mode === 'navigate';
-    e.respondWith(isNav ? networkFirst(req) : cacheFirst(req));
+    e.respondWith(isNav ? networkFirst(req, e) : cacheFirst(req, e));
   });
 
   // 统一回传：优先用 MessagePort，否则回 source
@@ -112,21 +126,17 @@
     var type = d.type;
 
     if (type === 'sync') {
-      // 页面每次加载/开启时调用：注入开关状态与当前缓存名，并回收旧版本缓存
-      enabled = !!d.on;
+      // 页面每次加载调用：注入当前缓存名，并回收旧版本缓存
       curCache = d.version ? (PREFIX + d.version) : '';
-      e.waitUntil((async function () {
-        var names = await caches.keys();
-        await Promise.all(names.filter(function (n) {
-          return n.indexOf(PREFIX) === 0 && n !== curCache;
-        }).map(function (n) { return caches.delete(n); }));
-        reply(e, { type: 'synced', on: enabled, cache: curCache });
-      })());
-      return;
-    }
-
-    if (type === 'toggle') {
-      enabled = !!d.on;
+      if (curCache) {
+        e.waitUntil((async function () {
+          var names = await caches.keys();
+          await Promise.all(names.filter(function (n) {
+            return n.indexOf(PREFIX) === 0 && n !== curCache;
+          }).map(function (n) { return caches.delete(n); }));
+        })());
+      }
+      reply(e, { type: 'synced', cache: curCache });
       return;
     }
 
@@ -143,7 +153,7 @@
     }
 
     if (type === 'status') {
-      reply(e, { type: 'status', on: enabled, cache: curCache });
+      reply(e, { type: 'status', cache: curCache });
       return;
     }
   });

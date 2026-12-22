@@ -98,6 +98,7 @@
   var ICON_DESK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.6" width="12.4" height="8.2" rx="1.6"/><path d="M5.4 13.4h5.2M8 10.8v2.6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
   var ICON_WIDGET = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>';
+  var ICON_GENERAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4.2h12M2 8h12M2 11.8h12"/><circle cx="5.2" cy="4.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="10.4" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="6.6" cy="11.8" r="1.7" fill="currentColor" stroke="none"/></svg>';
   var ICON_GITHUB = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 
   function dockHtml() {
@@ -129,6 +130,7 @@
           '<button type="button" class="s-nav" data-tab="desk"><span class="s-nic p2">' + ICON_DESK + '</span>桌面与程序坞</button>' +
           '<button type="button" class="s-nav" data-tab="widgets"><span class="s-nic p5">' + ICON_WIDGET + '</span>桌面小组件</button>' +
           '<button type="button" class="s-nav" data-tab="safari"><img class="s-nic-img" src="os/icons/safari.png" alt="" draggable="false" />浏览器</button>' +
+          '<button type="button" class="s-nav" data-tab="general"><span class="s-nic p4">' + ICON_GENERAL + '</span>通用</button>' +
           '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
           '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
         '</aside>' +
@@ -200,6 +202,17 @@
             '</div>' +
             '<p class="s-note">只影响之后新打开的 Safari 窗口，已经开着的窗口保持不变；地址栏、IP 检测和分享键照常可用。</p>' +
           '</section>' +
+          '<section class="s-pane" data-pane="general">' +
+            '<h2 class="s-h">通用</h2>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>一键清爽模式</b><small>开启后隐藏程序坞里的访达、通讯录、视频号、公众号，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。关闭清爽则把这些项一并打开。</small></div>' +
+              '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
+            '</div>' +
+            '<div class="s-row">' +
+              '<div class="s-row-txt"><b>离线缓存</b><small>提前把本站存到本机，断网也能打开；可一键或按需下载、清理，不影响正常上网</small></div>' +
+              '<button type="button" class="s-cus-btn s-offline-open">打开</button>' +
+            '</div>' +
+          '</section>' +
           '<section class="s-pane" data-pane="about">' +
             '<h2 class="s-h">关于</h2>' +
             '<div class="s-about">' +
@@ -208,15 +221,6 @@
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
               '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
               '<div class="s-about-row"><span>资源版本</span><b>20261215-36</b></div>' +
-            '</div>' +
-            '<div class="s-sub s-sub-quick">快捷操作</div>' +
-            '<div class="s-row">' +
-              '<div class="s-row-txt"><b>离线与存储</b><small>下载本站功能到本地，断网也能打开；可开关离线模式、逐项下载、清理缓存</small></div>' +
-              '<button type="button" class="s-cus-btn s-offline-open">打开</button>' +
-            '</div>' +
-            '<div class="s-row">' +
-              '<div class="s-row-txt"><b>一键清爽模式</b><small>开启后隐藏程序坞里的访达、通讯录、视频号、公众号，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。关闭清爽则把这些项一并打开。</small></div>' +
-              '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
             '</div>' +
             '<p class="s-note">所有设置保存在当前浏览器的本地存储（localStorage）里：刷新页面、关闭再打开浏览器都会保持；清除站点数据、无痕模式或换设备时恢复默认。</p>' +
             '<button type="button" class="s-reset">恢复默认设置</button>' +
@@ -432,7 +436,7 @@
     var el = window.XZWM.open('settings', '系统设置', html(), { klass: 'app-settings', width: 760, height: 560 });
     if (!el) return null;
     if (!el.__sWired) { el.__sWired = true; el.__sTab = 'look'; wire(el); }
-    if (tab && ['look', 'desk', 'widgets', 'safari', 'about'].indexOf(tab) > -1) el.__sTab = tab;
+    if (tab && ['look', 'desk', 'widgets', 'safari', 'general', 'about'].indexOf(tab) > -1) el.__sTab = tab;
     sync(el);
     return el;
   }

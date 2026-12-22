@@ -12567,6 +12567,13 @@
             '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="一键清爽模式" data-fr></button>' +
           '</div>' +
         '</section>' +
+        '<p class="se-sec">离线缓存</p>' +
+        '<section class="se-card">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>离线缓存</b><small>提前把本站存到本机，断网也能打开；可一键或按需下载、清理，不影响正常上网</small></div>' +
+            '<button type="button" class="se-btn" data-offline-open>打开</button>' +
+          '</div>' +
+        '</section>' +
         '<p class="se-sec">壁纸</p>' +
         '<section class="se-card">' +
           '<div class="se-prevs" aria-hidden="true">' +
@@ -12648,13 +12655,6 @@
           '<div class="se-arow"><span>主屏图标</span><b class="se-about-icons">29 枚</b></div>' +
           '<div class="se-arow"><span>内置小游戏</span><b>21 个</b></div>' +
           '<div class="se-arow"><span>资源版本</span><b>' + ST_VER + '</b></div>' +
-        '</section>' +
-        '<p class="se-sec">离线与存储</p>' +
-        '<section class="se-card">' +
-          '<div class="se-row">' +
-            '<div class="se-row-txt"><b>离线模式</b><small>下载本站功能到本地，断网也能打开；可开关离线模式、逐项下载、清理缓存，不影响正常联网使用</small></div>' +
-            '<button type="button" class="se-btn" data-offline-open>打开</button>' +
-          '</div>' +
         '</section>' +
         '<p class="se-note">所有设置只保存在当前浏览器的本地存储里，自选照片存在本机 IndexedDB，不上传、不占站点流量；刷新或重新打开都会保持，清除站点数据、无痕模式或换设备时恢复默认。</p>' +
         '<button type="button" class="se-reset">恢复默认设置</button>' +

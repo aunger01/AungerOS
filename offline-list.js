@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261222-2f05b6",
+  "v": "20261222-ce0f02",
   "shell": [
     "/",
     "/index.html",
@@ -15,7 +15,7 @@ self.XZ_OFFLINE = {
     "/os/os.css?v=20261218-15",
     "/os/appstyles.css?v=20261214-17",
     "/os/miniapps.css?v=20261222-3",
-    "/offline.css?v=20261222-2",
+    "/offline.css?v=20261222-4",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
     "/image-slot.js",
@@ -33,8 +33,8 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261215-28",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261222-7",
-    "/offline-ui.js?v=20261222-3",
+    "/offline-list.js?v=20261222-9",
+    "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261221-11",
     "/ios/ios26.css?v=20261222-7",
     "/os/icons/contacts.png",
@@ -72,8 +72,9 @@ self.XZ_OFFLINE = {
     "/os/icons/safari.png",
     "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261222-7"
+    "/ios/apps.js?v=20261222-8"
   ],
+  "shellBytes": 2216666,
   "packs": [
     {
       "id": "games",
@@ -127,7 +128,8 @@ self.XZ_OFFLINE = {
         "/os/icons/tetris.svg",
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
-      ]
+      ],
+      "bytes": 775736
     },
     {
       "id": "media",
@@ -141,7 +143,8 @@ self.XZ_OFFLINE = {
         "/os/media/wallpaper-desktop-aunger.webp",
         "/os/media/wallpaper-desktop-fin2.webp",
         "/os/media/wallpaper-mobile-aunger.webp"
-      ]
+      ],
+      "bytes": 837660
     },
     {
       "id": "covers",
@@ -218,7 +221,8 @@ self.XZ_OFFLINE = {
         "/os/covers/a97.webp",
         "/os/covers/a99.jpg",
         "/os/covers/a99.webp"
-      ]
+      ],
+      "bytes": 1661830
     },
     {
       "id": "cases",
@@ -295,7 +299,8 @@ self.XZ_OFFLINE = {
         "/os/case-sites/fable/汤帅-全球航班可视化/全球航班吞吐量互动可视化-3D地球.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第一轮-复杂提示词）.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第二轮-简单提示词）.html"
-      ]
+      ],
+      "bytes": 5776544
     },
     {
       "id": "zhsl",
@@ -349,7 +354,9 @@ self.XZ_OFFLINE = {
         "/ios/zhsl/assets/resources/index.93f29.js",
         "/ios/zhsl/assets/resources/import/41/417a8a59-c0fc-4767-8be2-bf5124bb4b8d.3881a.json",
         "/ios/zhsl/src/settings.js"
-      ]
+      ],
+      "bytes": 5499670
     }
-  ]
+  ],
+  "totalBytes": 16768106
 };

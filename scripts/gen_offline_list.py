@@ -88,6 +88,25 @@ def walk_urls(root, directory):
     return out
 
 
+def url_bytes(root, url):
+    """单个 URL 对应的本地文件字节数；动态路由(/、/desktop、/mobile)映射到实际 HTML。
+    文件不存在（线上 Functions 动态生成）返回 0，不拉低总量、也不报错。"""
+    path = url.split('?', 1)[0].split('#', 1)[0]
+    if path == '/':
+        path = '/index.html'
+    elif path in ('/desktop', '/mobile'):
+        path = path + '.html'
+    fp = os.path.join(root, path.lstrip('/'))
+    try:
+        return os.path.getsize(fp)
+    except OSError:
+        return 0
+
+
+def sum_bytes(root, urls):
+    return sum(url_bytes(root, u) for u in urls)
+
+
 def build(root):
     desktop_html = read(root, 'desktop.html')
     mobile_html = read(root, 'mobile.html')
@@ -137,6 +156,12 @@ def build(root):
     # 去掉空包
     packs = [p for p in packs if p['files']]
 
+    # 体积统计（字节）：外壳、每个包、总计——给用户看的是 MB，不是项数
+    shell_bytes = sum_bytes(root, shell)
+    for p in packs:
+        p['bytes'] = sum_bytes(root, p['files'])
+    total_bytes = shell_bytes + sum(p['bytes'] for p in packs)
+
     # 版本：日期 + 内容 hash（内容不变则 hash 稳定）
     payload_for_hash = {'shell': shell, 'packs': packs}
     digest = hashlib.md5(
@@ -147,7 +172,9 @@ def build(root):
     data = {
         'v': version,
         'shell': shell,
+        'shellBytes': shell_bytes,
         'packs': packs,
+        'totalBytes': total_bytes,
     }
     return data
 
@@ -167,9 +194,14 @@ def main():
         f.write(js)
     shell_n = len(data['shell'])
     pack_n = sum(len(p['files']) for p in data['packs'])
+    mb = lambda b: round(b / 1048576, 2)
     print('written:', out)
     print('version:', data['v'])
     print('shell:', shell_n, 'files;', 'packs:', [(p['id'], len(p['files'])) for p in data['packs']], '; total:', shell_n + pack_n)
+    print('size: shell %s MB, packs %s, total %s MB' % (
+        mb(data['shellBytes']),
+        [(p['id'], mb(p['bytes'])) for p in data['packs']],
+        mb(data['totalBytes'])))
 
 
 if __name__ == '__main__':
