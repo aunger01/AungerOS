@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261222-62ad60",
+  "v": "20261222-fd361d",
   "shell": [
     "/",
     "/index.html",
@@ -33,10 +33,10 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261215-28",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261222-1",
+    "/offline-list.js?v=20261222-3",
     "/offline-ui.js?v=20261222-3",
     "/ios/ios.css?v=20261221-11",
-    "/ios/ios26.css?v=20261222-5",
+    "/ios/ios26.css?v=20261222-6",
     "/os/icons/contacts.png",
     "/os/icons/wechat.png",
     "/os/icons/shipinhao.png",
@@ -61,7 +61,7 @@ self.XZ_OFFLINE = {
     "/os/icons/donkey.svg?v=20261221-11",
     "/os/icons/tyt.svg?v=20261221-11",
     "/os/icons/dxg.svg?v=20261221-11",
-    "/os/icons/zhsl.svg?v=20261222-5",
+    "/os/icons/zhsl.png?v=20261222-6",
     "/os/icons/doubao.png?v=20261217-1",
     "/os/icons/yuanbao.png?v=20261217-1",
     "/os/icons/stickies.svg?v=20261217-2",
@@ -72,7 +72,7 @@ self.XZ_OFFLINE = {
     "/os/icons/safari.png",
     "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261222-5"
+    "/ios/apps.js?v=20261222-6"
   ],
   "packs": [
     {
@@ -124,8 +124,7 @@ self.XZ_OFFLINE = {
         "/os/icons/sudoku.svg",
         "/os/icons/tetris.svg",
         "/os/icons/tyt.svg",
-        "/os/icons/xiangqi.svg",
-        "/os/icons/zhsl.svg"
+        "/os/icons/xiangqi.svg"
       ]
     },
     {
