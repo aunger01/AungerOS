@@ -2226,7 +2226,8 @@ window.__require = function e(t, a, i) {
                     }
                     if ((t.tag = 2) && 666 == e.tag) {
                         var i = e.node.typeID;
-                        this.mainSelf.playerNode.typeID < i && this.mainSelf.JudgeSmallFish()
+                        // Aunger OS：无敌模式（?diff=god → window.__ZHI）锁血，不会被大鱼吃掉；普通三档保持原版判定
+                        this.mainSelf.playerNode.typeID < i && !window.__ZHI && this.mainSelf.JudgeSmallFish()
                     }
                 }
             },

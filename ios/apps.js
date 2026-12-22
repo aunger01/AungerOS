@@ -10430,8 +10430,9 @@
   /* ---------- 召唤神龙（zhsl）：整包嵌入原版「红宝石无敌版」Cocos + DragonBones 骨骼动画游戏 ----------
      原版资源在 ios/zhsl/（去广告、去弹窗，离线可跑）。用 iframe 承载原版本体，
      画面、碎片骨骼动画、大海洋密度与 AI 100% 原版。
-     URL 参数：inv=1~9 起手等级（原版无敌级别） / diff=easy|normal|hell|god 难度倍率。
-     存档 xz.zhsl.ios.v1 = { startLv, diff } ---------- */
+     模式分两层：简单/普通/地狱 = 正规难度（?diff= 调 hero/foe/cap 倍率，固定 1 蝌蚪开局，不给选起手等级）；
+     无敌 = 原版作弊入口（?diff=god 锁血不会被吃 + ?inv=1~9 自选起手「无敌级别」）。
+     存档 xz.zhsl.ios.v1 = { startLv, diff }（startLv 仅无敌档生效）---------- */
   function zhslScr() {
     return '<div class="scr zhsl" id="scr-zhsl">' + nav('主屏', '召唤神龙') +
       '<div class="scr-body zhsl-body">' +
@@ -10452,17 +10453,20 @@
                   '<button class="zl-diffbtn" data-diff="hell" type="button">地狱</button>' +
                   '<button class="zl-diffbtn" data-diff="god" type="button">无敌</button>' +
                 '</div>' +
-                '<div class="zl-card-s" style="margin-top:2px">难度档位 · 起手等级（原版无敌级别）</div>' +
-                '<div class="zl-lvs">' +
-                  '<button class="zl-lvbtn on" data-lv="1" type="button">1 蝌蚪</button>' +
-                  '<button class="zl-lvbtn" data-lv="2" type="button">2 青蛙</button>' +
-                  '<button class="zl-lvbtn" data-lv="3" type="button">3 乌龟</button>' +
-                  '<button class="zl-lvbtn" data-lv="4" type="button">4 金鱼</button>' +
-                  '<button class="zl-lvbtn" data-lv="5" type="button">5 锦鲤</button>' +
-                  '<button class="zl-lvbtn" data-lv="6" type="button">6 电鳗</button>' +
-                  '<button class="zl-lvbtn" data-lv="7" type="button">7 鲨鱼</button>' +
-                  '<button class="zl-lvbtn" data-lv="8" type="button">8 鲸鱼</button>' +
-                  '<button class="zl-lvbtn" data-lv="9" type="button">9 蛟龙</button>' +
+                '<div class="zl-note"></div>' +
+                '<div class="zl-lvbox" hidden>' +
+                  '<div class="zl-lvcap">选几就从几级开局（1 蝌蚪 ~ 9 蛟龙）</div>' +
+                  '<div class="zl-lvs">' +
+                    '<button class="zl-lvbtn on" data-lv="1" type="button">1 蝌蚪</button>' +
+                    '<button class="zl-lvbtn" data-lv="2" type="button">2 青蛙</button>' +
+                    '<button class="zl-lvbtn" data-lv="3" type="button">3 乌龟</button>' +
+                    '<button class="zl-lvbtn" data-lv="4" type="button">4 金鱼</button>' +
+                    '<button class="zl-lvbtn" data-lv="5" type="button">5 锦鲤</button>' +
+                    '<button class="zl-lvbtn" data-lv="6" type="button">6 电鳗</button>' +
+                    '<button class="zl-lvbtn" data-lv="7" type="button">7 鲨鱼</button>' +
+                    '<button class="zl-lvbtn" data-lv="8" type="button">8 鲸鱼</button>' +
+                    '<button class="zl-lvbtn" data-lv="9" type="button">9 蛟龙</button>' +
+                  '</div>' +
                 '</div>' +
                 '<button class="zl-g-btn zl-start" type="button">开始游戏</button>' +
               '</div>' +
@@ -10485,9 +10489,23 @@
     var startBtn = el.querySelector('.zl-start'), newBtn = el.querySelector('.zl-new');
     var lvBtns = [].slice.call(el.querySelectorAll('.zl-lvbtn'));
     var diffBtns = [].slice.call(el.querySelectorAll('.zl-diffbtn'));
+    var noteEl = el.querySelector('.zl-note'), lvBox = el.querySelector('.zl-lvbox');
     var KEY = 'xz.zhsl.ios.v1';
     var DIFFOK = { easy: 1, normal: 1, hell: 1, god: 1 };
+    // 三档普通模式 = 固定 1 蝌蚪开局（起手等级只给无敌档）；无敌档 = 锁血不会被吃 + 自选 1~9 起手等级
+    var DIFFDESC = {
+      easy: '游速 ↑12% · 敌鱼减速 ↓18% · 鱼群 ↓28% · 固定 1 蝌蚪开局',
+      normal: '原版节奏 1:1 · 固定 1 蝌蚪开局',
+      hell: '游速 ↓6% · 敌鱼加速 ↑22% · 鱼群 ↑30% · 固定 1 蝌蚪开局',
+      god: '不会被任何鱼吃掉 · 自选起手等级（原版无敌级别）'
+    };
     var startLv = 1, diff = 'normal', state = 'ready';
+
+    function applyDiffUI() {
+      diffBtns.forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-diff') === diff); });
+      lvBox.hidden = diff !== 'god';
+      noteEl.textContent = DIFFDESC[diff] || '';
+    }
 
     function load() {
       try {
@@ -10503,7 +10521,8 @@
       state = 'run';
       readyEl.hidden = true;
       stage.classList.add('on');
-      frame.src = 'ios/zhsl/index.html?inv=' + startLv + '&diff=' + diff + '&_t=' + Date.now();
+      // 起手等级只有无敌档生效；简单/普通/地狱一律 1 蝌蚪起步
+      frame.src = 'ios/zhsl/index.html?inv=' + (diff === 'god' ? startLv : 1) + '&diff=' + diff + '&_t=' + Date.now();
     }
     function stop() {
       if (state !== 'run') return;
@@ -10533,7 +10552,7 @@
     diffBtns.forEach(function (b) {
       b.addEventListener('click', function () {
         diff = b.getAttribute('data-diff') || 'normal';
-        diffBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+        applyDiffUI();
         save();
       });
     });
@@ -10546,7 +10565,7 @@
 
     load();
     lvBtns.forEach(function (b) { b.classList.toggle('on', (+b.getAttribute('data-lv')) === startLv); });
-    diffBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-diff') === diff); });
+    applyDiffUI();
     measure(); readyEl.hidden = false;
   }
   /* ---------- 便签（对齐 os/notes.js：5 色 / 首行作标题 / 自动保存；手机端改为 iOS 备忘录形态：
@@ -11568,7 +11587,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261222-6';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261222-7';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;

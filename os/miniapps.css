@@ -2630,7 +2630,9 @@
 .zl-card-t { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: #06405d; }
 .zl-card-s { margin-top: 4px; font-size: 12px; color: #176b90; line-height: 1.5; }
 .zl-chain { margin: 10px 0 8px; padding: 7px 6px; border-radius: 12px; background: rgba(99, 198, 232, 0.16); font-size: 11px; color: #0b5578; line-height: 1.6; font-weight: 600; }
-.zl-sub2 { margin-top: 2px; font-size: 11.5px; color: #176b90; line-height: 1.5; }
+.zl-note { margin: 2px 0 2px; font-size: 11px; color: #176b90; line-height: 1.5; font-weight: 600; }
+.zl-lvbox[hidden] { display: none; }
+.zl-lvcap { margin-top: 3px; font-size: 11px; color: #176b90; line-height: 1.5; font-weight: 600; }
 .zl-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 6px; }
 .zl-diffbtn {
   padding: 5px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 9px;
@@ -2641,7 +2643,7 @@
 .zl-diffbtn.on { background: linear-gradient(180deg, #4fc3f7, #1e88c7); border-color: #a6e6ff; color: #fff; box-shadow: 0 2px 8px rgba(30, 136, 199, 0.3); }
 .zl-diffbtn[data-diff="hell"].on { background: linear-gradient(180deg, #ff7b7b, #e5484d); border-color: #ffc9c9; box-shadow: 0 2px 8px rgba(229, 72, 77, 0.3); }
 .zl-diffbtn[data-diff="god"].on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35); }
-.zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 12px; }
+.zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 10px; }
 .zl-lvbtn {
   padding: 6px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 10px;
   background: rgba(255, 255, 255, 0.88); color: #0d5c80; font: inherit; font-size: 12px; font-weight: 700;

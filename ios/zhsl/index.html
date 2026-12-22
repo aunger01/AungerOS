@@ -49,6 +49,8 @@
   };
   var dm = /[?&]diff=([a-z]+)/.exec(location.search);
   window.__ZHD = DIFF[dm && dm[1]] || DIFF.normal;
+  // 无敌模式（diff=god）额外锁血：不会被大鱼吃掉（playerJS 碰撞判定里由 !window.__ZHI 短路）；三档普通模式不启用
+  window.__ZHI = !!(dm && dm[1] === 'god');
 
   // 原版依赖的全局变量/广告回调，去掉广告后以无害实现替代
   var preloader = null;

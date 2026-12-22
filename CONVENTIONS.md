@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-22（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-6`、`ios/apps.js?v=20261222-6`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-1`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-2`、`os/dock.js?v=20261222-1`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-4` / `offline-ui.js?v=20261222-3` / `offline.css?v=20261222-2`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-22（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-7`、`ios/apps.js?v=20261222-7`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-2`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-3`、`os/dock.js?v=20261222-1`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-5` / `offline-ui.js?v=20261222-3` / `offline.css?v=20261222-2`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -251,7 +251,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `llk-` | 手机连连看（象牙牌 `.llk-t`、连线层 `.llk-lines` / `.llk-line`；屏幕 `.scr.lianlian`） | `.llk-grid` `.llk-cell` `.llk-t` `.llk-board` `.llk-lines` `.llk-over` `.llk-pill` |
 | `sb-` | 手机推箱子（地格 `.sb-c/.sb-floor/.sb-wall`、木箱 `.sb-box(.sb-box-on)`、小人 `.sb-player`；屏幕 `.scr.sokoban`） | `.sb-board` `.sb-c` `.sb-box` `.sb-goal` `.sb-player` `.sb-pad` `.sb-over` |
 | `dg-` | 手机合成大西瓜（**勿用 `d-`：涂鸦板已占 `.d-*`，会误套 `.d-start{display:none}` 等把开始按钮藏掉**；屏幕 `.scr.dxg`，只在本段作用域） | `.dg-stage` `.dg-canvas` `.dg-next` `.dg-next-cv` `.dg-tip(.hot)` `.dg-ready` `.dg-start` `.dg-over` `.dg-again` `.dg-bar` `.dg-score-val` `.dg-best-val` |
-| `zl-` | 召唤神龙（手机 `.scr.zhsl` 段 + 桌面 `.window.app-zhsl` 段，各自作用域内复用同一前缀；勿用 `z-` 以外的通用前缀） | `.zl-stage` `.zl-frame`（iframe 承载 `ios/zhsl/` 原版 Cocos 工程）`.zl-ready` `.zl-card` `.zl-diffs` `.zl-diffbtn` `.zl-lvbtn` `.zl-g-btn` `.zl-start` `.zl-bar` `.zl-new`；桌面另有 `.zl-status` `.zl-dot` `.zl-st-t` `.zl-sub2` `.zl-back` `.zl-hint`（手机旧矢量版 `.zl-canvas` `.zl-hud` `.zl-tip` `.zl-over` `.zl-win` 等样式仍在 CSS 里但已不使用） |
+| `zl-` | 召唤神龙（手机 `.scr.zhsl` 段 + 桌面 `.window.app-zhsl` 段，各自作用域内复用同一前缀；勿用 `z-` 以外的通用前缀） | `.zl-stage` `.zl-frame`（iframe 承载 `ios/zhsl/` 原版 Cocos 工程）`.zl-ready` `.zl-card` `.zl-diffs` `.zl-diffbtn` `.zl-lvbtn` `.zl-g-btn` `.zl-start` `.zl-bar` `.zl-new`；桌面另有 `.zl-status` `.zl-dot` `.zl-st-t` `.zl-back` `.zl-hint`；两端共用 `.zl-note`（当前档位说明）`.zl-lvbox`（起手等级区，普通三档 `hidden`、仅无敌档展开）`.zl-lvcap`（手机旧矢量版 `.zl-canvas` `.zl-hud` `.zl-tip` `.zl-over` `.zl-win` 等样式仍在 CSS 里但已不使用） |
 | `m-` / `t-` / `g2048-` / `s-` / `calc-` / `d-` | 手机扫雷 / 俄罗斯方块 / 2048 / 贪吃蛇 / 计算器 / 涂鸦板 | `.m-cell` `.t-board` `.g2048-body` `.s-seg` `.calc-keys` `.d-canvas`（手机 `.s-` 是贪吃蛇，桌面 `.s-` 是系统设置，分属不同文件不冲突） |
 | `clk-` / `d-` / `p-` | 时钟 / 涂鸦板 / Photopea | `.clk-ti-arc` `.d-canvas` `.p-frame` |
 | `ios-` | 手机版 | `.ios-danmaku`（主屏专属），其余手机类按屏命名 |
@@ -275,7 +275,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `IndexedDB 'xz-wall-ios'` / 表 `wall` / 键 `custom` | **手机自选壁纸** Blob（与桌面 `xz-wall` 分开；不进 localStorage） |
 | **手机小游戏键** | `xz.2048.ios.v1`、`xz.snake.ios.v1`、`xz.doodle.ios.v1`、`xz.mines.ios.v1`、`xz.tetris.ios.v1`、`xz.gomoku.ios.v1`、`xz.catchcat.ios.v2`、`xz.sudoku.ios.v1`、`xz.sudoku.ios.best`、`xz.match3.ios.v1`、`xz.chess.ios.v1`、`xz.xiangqi.ios.v1`（两者都只记难度 `{d:1~3}`，不存棋局）、`xz.lianlian.ios.v1`（`{lv: 下一关关卡号, cleared: 已通过最高关}`，只记进度不存盘面）、`xz.sokoban.ios.v1`（`{lv: 下一关关卡号, cleared: 已通过最高关, best: {关号: 最少步数}}`，只记进度不存盘面；与桌面 `xz.<名>.v1` 分开存，互不串档；围住小猫 11×11→9×9 时 v1 升到 v2） |
 | `IndexedDB 'xz-wall'` / 表 `wall` / 键 `custom` | 桌面自定义壁纸 Blob（不进 localStorage） |
-| `localStorage['xz.zhsl.v1']` | **桌面召唤神龙** `{startLv, diff}`（`startLv` 1~9 起手等级、`diff` `easy/normal/hell/god`，默认 1 / normal；与手机 `xz.zhsl.ios.v1` 隔离） |
+| `localStorage['xz.zhsl.v1']` | **桌面召唤神龙** `{startLv, diff}`（`startLv` 1~9 起手等级、仅 `diff=god` 无敌档生效，普通三档固定 inv=1；`diff` `easy/normal/hell/god`，默认 1 / normal；与手机 `xz.zhsl.ios.v1` 隔离） |
 | 自定义事件（`document` 上） | `xz-settings`（设置变更）、`xz-notes`（便签已保存）、`xz-wall`（壁纸已换）、`xz-widgets`（小组件变更） |
 
 新增持久化：键名一律 `xz.<模块>.v1`，**读的时候 try/catch 并给默认值，坏数据要能自愈**（参考 `dock.js` 的 `read()`、`widgets.js` 的 `load()`）。

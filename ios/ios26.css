@@ -1579,7 +1579,10 @@
 .scr.zhsl .zl-diffbtn.on { background: linear-gradient(180deg, #4fc3f7, #1e88c7); border-color: #a6e6ff; color: #fff; box-shadow: 0 2px 8px rgba(30, 136, 199, 0.3); }
 .scr.zhsl .zl-diffbtn[data-diff="hell"].on { background: linear-gradient(180deg, #ff7b7b, #e5484d); border-color: #ffc9c9; box-shadow: 0 2px 8px rgba(229, 72, 77, 0.3); }
 .scr.zhsl .zl-diffbtn[data-diff="god"].on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35); }
-.scr.zhsl .zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+.scr.zhsl .zl-note { margin: 2px 0 2px; font-size: 11px; color: #176b90; line-height: 1.5; font-weight: 600; }
+.scr.zhsl .zl-lvbox[hidden] { display: none; }
+.scr.zhsl .zl-lvcap { margin-top: 3px; font-size: 11px; color: #176b90; line-height: 1.5; font-weight: 600; }
+.scr.zhsl .zl-lvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 10px; }
 .scr.zhsl .zl-lvbtn { padding: 6px 2px; border: 1px solid rgba(20, 126, 170, 0.22); border-radius: 10px; background: rgba(255, 255, 255, 0.85); color: #0d5c80; font-size: 12px; font-weight: 700; cursor: pointer; }
 .scr.zhsl .zl-lvbtn.on { background: linear-gradient(180deg, #ffd46b, #f5a623); border-color: #fff2c4; color: #4e2a00; box-shadow: 0 2px 10px rgba(245, 166, 35, 0.35); }
 .scr.zhsl .zl-scorebox { margin: 12px 0; padding: 10px; border-radius: 12px; background: rgba(99, 198, 232, 0.16); }
@@ -1598,7 +1601,8 @@
   .scr.zhsl .zl-ready .zl-chain { margin: 7px 0 6px; padding: 6px 5px; font-size: 10px; line-height: 1.5; }
   .scr.zhsl .zl-ready .zl-diffs { gap: 4px; margin: 5px 0 4px; }
   .scr.zhsl .zl-ready .zl-diffbtn { padding: 3px 2px; font-size: 11px; }
-  .scr.zhsl .zl-ready .zl-lvs { gap: 4px; margin: 6px 0 8px; }
+  .scr.zhsl .zl-ready .zl-note { font-size: 10px; line-height: 1.4; }
+  .scr.zhsl .zl-ready .zl-lvs { gap: 4px; margin: 5px 0 7px; }
   .scr.zhsl .zl-ready .zl-lvbtn { padding: 4px 2px; font-size: 11px; }
   .scr.zhsl .zl-ready .zl-g-btn { padding: 8px 12px; font-size: 14px; }
 }
