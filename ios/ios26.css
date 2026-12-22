@@ -1457,6 +1457,95 @@
 .scr.tyt .t-tag.ok { background: rgba(150, 200, 60, 0.24); color: #5c7a1e; }
 .scr.tyt .t-tag.warn { background: rgba(200, 70, 50, 0.12); color: #b83c28; }
 
+/* 合成大西瓜（ios/apps.js dxgScr / initDxg）：清爽西瓜绿 + 玻璃罐，复用 .g-* 外壳；类前缀 dg-（只在本段作用域） */
+.scr.dxg { background: linear-gradient(180deg, #eefaf1 0%, #d7efdf 100%); }
+.scr.dxg .dxg-body {
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.scr.dxg .g-app {
+  width: 100%; max-width: 370px; height: auto; box-sizing: border-box;
+  padding: 18px 16px 20px; border-radius: 24px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 12px 40px rgba(40, 110, 70, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.scr.dxg .g-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin-bottom: 12px; }
+.scr.dxg .g-brand { font-size: clamp(20px, 7.4vw, 32px); letter-spacing: -0.5px; color: #1f4a37; font-weight: 800; white-space: nowrap; }
+.scr.dxg .g-scores { display: flex; gap: 8px; flex: none; }
+.scr.dxg .g-score { min-width: 58px; padding: 6px 8px 7px; border-radius: 12px; background: rgba(52, 160, 104, 0.11); text-align: center; box-sizing: border-box; }
+.scr.dxg .g-lab { display: block; font-size: 10px; letter-spacing: 1px; color: #6f9a84; font-weight: 700; }
+.scr.dxg .g-score b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: #1f4a37; font-variant-numeric: tabular-nums; }
+/* 下一颗预览（点一下换一个） */
+.scr.dxg .dg-top { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.scr.dxg .dg-next {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  padding: 4px 12px 4px 8px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(52, 160, 104, 0.11); color: #1f4a37; font: inherit;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.dxg .dg-next:active { transform: scale(0.96); background: rgba(52, 160, 104, 0.2); }
+.scr.dxg .dg-next-t { font-size: 10px; font-weight: 700; color: #6f9a84; }
+.scr.dxg .dg-next-cv { width: 30px; height: 30px; display: block; }
+.scr.dxg .dg-next-lb { font-size: 13px; font-weight: 800; min-width: 2.4em; text-align: left; }
+.scr.dxg .dg-tip { flex: 1; min-width: 0; font-size: 10px; line-height: 1.45; color: #7fa893; text-align: right; }
+.scr.dxg .dg-tip.hot { color: #d9435a; font-weight: 700; }
+/* 罐子舞台 */
+.scr.dxg .dg-stage {
+  position: relative; width: 100%; margin: 0 auto; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, #eaf7ef, #dcf1e4);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 4px rgba(40, 110, 70, 0.14);
+}
+.scr.dxg .dg-canvas { display: block; width: 100%; }
+.scr.dxg .g-bar { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; }
+.scr.dxg .g-btn {
+  min-height: 40px; padding: 9px 16px; border: 0; border-radius: 11px;
+  background: rgba(52, 160, 104, 0.13); color: #1f4a37;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 0.12s ease, transform 0.08s ease;
+}
+.scr.dxg .g-btn:active { transform: scale(0.96); background: rgba(52, 160, 104, 0.24); }
+.scr.dxg .dg-new, .scr.dxg .dg-over .dg-again, .scr.dxg .dg-ready .dg-start {
+  background: linear-gradient(180deg, #ff7a8a, #ef4258); color: #fff;
+  box-shadow: 0 2px 5px rgba(220, 60, 84, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.scr.dxg .dg-new:active, .scr.dxg .dg-again:active, .scr.dxg .dg-start:active { background: linear-gradient(180deg, #f0697b, #dc3549); }
+.scr.dxg .g-hint { margin-left: auto; font-size: 10px; color: #8fb5a2; }
+/* 结算遮罩 */
+.scr.dxg .g-over {
+  position: absolute; inset: 0; border-radius: 16px; z-index: 5;
+  background: rgba(232, 247, 238, 0.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+}
+.scr.dxg .g-over[hidden] { display: none; }
+.scr.dxg .g-over.in .g-over-card { animation: dx-card 0.22s ease; }
+@keyframes dx-card { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.scr.dxg .g-over-card {
+  width: min(78%, 252px); padding: 22px 16px 18px; border-radius: 20px;
+  background: #fff; box-shadow: 0 14px 40px rgba(30, 90, 60, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  text-align: center; box-sizing: border-box;
+}
+.scr.dxg .g-over-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: #1f4a37; }
+.scr.dxg .g-over-sub { margin: 0 0 14px; font-size: 12px; color: #6f9a84; }
+.scr.dxg .g-over-acts { display: flex; justify-content: center; gap: 10px; }
+.scr.dxg .g-over-acts .g-btn { padding: 8px 16px; font-size: 12.5px; }
+/* 开场遮罩 */
+.scr.dxg .dg-ready {
+  position: absolute; inset: 0; z-index: 6; border-radius: 16px;
+  background: rgba(236, 249, 241, 0.82); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 18px; box-sizing: border-box;
+}
+.scr.dxg .dg-ready[hidden] { display: none; }
+.scr.dxg .dg-ready-t { font-size: 19px; font-weight: 800; color: #1f4a37; }
+.scr.dxg .dg-ready-s { font-size: 11px; line-height: 1.6; color: #5f8a75; text-align: center; }
+.scr.dxg .dg-ready-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 2px; }
+.scr.dxg .dg-tag { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(52, 160, 104, 0.14); color: #2a7d52; }
+.scr.dxg .dg-tag.ok { background: rgba(240, 122, 46, 0.15); color: #c85f1b; }
+.scr.dxg .dg-tag.warn { background: rgba(220, 60, 84, 0.13); color: #c23249; }
+.scr.dxg .dg-ready .dg-start { margin-top: 10px; }
+
+
 /* ============================================================
    涂鸦板小工具（ios/apps.js doodleScr）——手机全屏版
    复用 .g-* iOS 外壳；画布 flex 撑满可用高度，工具栏触控区放大，

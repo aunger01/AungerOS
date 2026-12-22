@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="dxbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fcf7"/><stop offset="1" stop-color="#c9ecd6"/></linearGradient>
+    <radialGradient id="dxflesh" cx="0.4" cy="0.35" r="0.78"><stop offset="0" stop-color="#ff8b98"/><stop offset="0.58" stop-color="#ff4a62"/><stop offset="1" stop-color="#e12a47"/></radialGradient>
+    <radialGradient id="dxgreen" cx="0.35" cy="0.32" r="0.82"><stop offset="0" stop-color="#b4f078"/><stop offset="0.58" stop-color="#4fae44"/><stop offset="1" stop-color="#237a30"/></radialGradient>
+    <clipPath id="dxclip"><rect x="18" y="18" width="156" height="156" rx="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#dxclip)">
+    <rect x="18" y="18" width="156" height="156" fill="url(#dxbg)"/>
+    <!-- 右上角整只小西瓜 -->
+    <circle cx="140" cy="58" r="24" fill="url(#dxgreen)"/>
+    <path d="M124 42 Q140 58 126 76" fill="none" stroke="#1e6b2c" stroke-opacity="0.72" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M141 34 Q152 58 140 82" fill="none" stroke="#1e6b2c" stroke-opacity="0.72" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M155 40 Q150 60 154 74" fill="none" stroke="#1e6b2c" stroke-opacity="0.72" stroke-width="4.2" stroke-linecap="round"/>
+    <ellipse cx="130.5" cy="47" rx="7" ry="4" fill="#ffffff" opacity="0.42" transform="rotate(-32 130.5 47)"/>
+    <!-- 主体：切开的半只西瓜 -->
+    <path d="M18 100 A66 66 0 0 0 150 100 Z" fill="#2e8b3a"/>
+    <path d="M24 100 A60 60 0 0 0 144 100 Z" fill="#eefae4"/>
+    <path d="M30 100 A54 54 0 0 0 138 100 Z" fill="url(#dxflesh)"/>
+    <!-- 瓜籽 -->
+    <ellipse cx="52" cy="112" rx="2.6" ry="4.2" fill="#2a1e1a" transform="rotate(28 52 112)"/>
+    <ellipse cx="76" cy="122" rx="2.6" ry="4.2" fill="#2a1e1a" transform="rotate(8 76 122)"/>
+    <ellipse cx="100" cy="112" rx="2.6" ry="4.2" fill="#2a1e1a" transform="rotate(-18 100 112)"/>
+    <ellipse cx="64" cy="138" rx="2.4" ry="3.9" fill="#2a1e1a" transform="rotate(18 64 138)"/>
+    <ellipse cx="92" cy="138" rx="2.4" ry="3.9" fill="#2a1e1a" transform="rotate(-6 92 138)"/>
+    <ellipse cx="118" cy="124" rx="2.4" ry="3.9" fill="#2a1e1a" transform="rotate(-34 118 124)"/>
+    <!-- 瓜瓤高光 -->
+    <ellipse cx="46" cy="123" rx="5" ry="2.6" fill="#ffffff" opacity="0.28" transform="rotate(52 46 123)"/>
+  </g>
+</svg>
