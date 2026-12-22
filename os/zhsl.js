@@ -61,7 +61,24 @@
   }
 
   function wire(el) {
+    var app = el.querySelector('.g-app');
     var frame = el.querySelector('.zl-frame');
+
+    // 跟随窗口尺寸整体等比缩放：拖边角或最大化时整窗（舞台 / iframe / 开始卡 / 底栏）一起放大缩小
+    (function () {
+      var body = el.querySelector('.win-body');
+      var BASE_W = 460, BASE_H = 600, ro = null;
+      function fit() {
+        if (!el.isConnected) { if (ro) ro.disconnect(); return; }
+        var w = body.clientWidth, h = body.clientHeight;
+        if (!w || !h) return;
+        var s = Math.min(w / BASE_W, h / BASE_H);
+        app.style.zoom = Math.round(s * 1000) / 1000;
+      }
+      if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(body); }
+      else window.addEventListener('resize', fit);
+      fit();
+    })();
     var stage = el.querySelector('.zl-stage');
     var readyEl = el.querySelector('.zl-ready');
     var startBtn = el.querySelector('.zl-start');
