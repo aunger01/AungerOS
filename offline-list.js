@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261222-1a09ca",
+  "v": "20261222-998811",
   "shell": [
     "/",
     "/index.html",
@@ -14,7 +14,7 @@ self.XZ_OFFLINE = {
     "/os/icons/aunger-64-v3.png?v=20261218-2",
     "/os/os.css?v=20261218-15",
     "/os/appstyles.css?v=20261214-17",
-    "/os/miniapps.css?v=20261222-4",
+    "/os/miniapps.css?v=20261222-5",
     "/offline.css?v=20261222-4",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
@@ -25,15 +25,15 @@ self.XZ_OFFLINE = {
     "/os/apps.js?v=20261222-2",
     "/os/desk.js?v=20261215-4",
     "/os/statusbar.js?v=20261214-18",
-    "/os/launchpad.js?v=20261222-7",
-    "/os/dock.js?v=20261222-3",
+    "/os/launchpad.js?v=20261222-8",
+    "/os/dock.js?v=20261222-4",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
     "/os/widgets.js?v=20261215-29",
     "/os/menu.js?v=20261215-28",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261222-11",
+    "/offline-list.js?v=20261222-12",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261221-11",
     "/ios/ios26.css?v=20261222-7",
@@ -74,36 +74,37 @@ self.XZ_OFFLINE = {
     "/os/cases.js?v=20261210-3",
     "/ios/apps.js?v=20261222-8"
   ],
-  "shellBytes": 2227019,
+  "shellBytes": 2233580,
   "packs": [
     {
       "id": "games",
       "name": "小游戏与小工具（电脑端）",
       "desc": "启动台里点开才加载的游戏与工具脚本，下载后离线也能玩。手机端游戏已内嵌在主程序里，无需单独下载。",
       "files": [
-        "/os/calc.js?v=20261222-7",
-        "/os/notes.js?v=20261222-7",
-        "/os/clock.js?v=20261222-7",
-        "/os/2048.js?v=20261222-7",
-        "/os/snake.js?v=20261222-7",
-        "/os/minesweeper.js?v=20261222-7",
-        "/os/tetris.js?v=20261222-7",
-        "/os/gomoku.js?v=20261222-7",
-        "/os/catchcat.js?v=20261222-7",
-        "/os/sudoku.js?v=20261222-7",
-        "/os/sokoban.js?v=20261222-7",
-        "/os/lianlian.js?v=20261222-7",
-        "/os/othello.js?v=20261222-7",
-        "/os/match3.js?v=20261222-7",
-        "/os/chess.js?v=20261222-7",
-        "/os/xiangqi.js?v=20261222-7",
-        "/os/zhsl.js?v=20261222-7",
-        "/os/heli.js?v=20261222-7",
-        "/os/plane.js?v=20261222-7",
-        "/os/solitaire.js?v=20261222-7",
-        "/os/doodle.js?v=20261222-7",
-        "/os/photopea.js?v=20261222-7",
-        "/os/settings.js?v=20261222-7",
+        "/os/calc.js?v=20261222-8",
+        "/os/notes.js?v=20261222-8",
+        "/os/clock.js?v=20261222-8",
+        "/os/2048.js?v=20261222-8",
+        "/os/snake.js?v=20261222-8",
+        "/os/minesweeper.js?v=20261222-8",
+        "/os/tetris.js?v=20261222-8",
+        "/os/gomoku.js?v=20261222-8",
+        "/os/catchcat.js?v=20261222-8",
+        "/os/sudoku.js?v=20261222-8",
+        "/os/sokoban.js?v=20261222-8",
+        "/os/lianlian.js?v=20261222-8",
+        "/os/othello.js?v=20261222-8",
+        "/os/match3.js?v=20261222-8",
+        "/os/chess.js?v=20261222-8",
+        "/os/xiangqi.js?v=20261222-8",
+        "/os/zhsl.js?v=20261222-8",
+        "/os/heli.js?v=20261222-8",
+        "/os/plane.js?v=20261222-8",
+        "/os/tyt.js?v=20261222-8",
+        "/os/solitaire.js?v=20261222-8",
+        "/os/doodle.js?v=20261222-8",
+        "/os/photopea.js?v=20261222-8",
+        "/os/settings.js?v=20261222-8",
         "/os/icons/2048.svg",
         "/os/icons/catchcat.svg",
         "/os/icons/chess.svg",
@@ -130,7 +131,7 @@ self.XZ_OFFLINE = {
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
       ],
-      "bytes": 809280
+      "bytes": 844445
     },
     {
       "id": "media",
@@ -359,5 +360,5 @@ self.XZ_OFFLINE = {
       "bytes": 5497239
     }
   ],
-  "totalBytes": 16809779
+  "totalBytes": 16851505
 };
