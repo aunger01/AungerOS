@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261222-057c13",
+  "v": "20261222-2f05b6",
   "shell": [
     "/",
     "/index.html",
@@ -26,7 +26,7 @@ self.XZ_OFFLINE = {
     "/os/desk.js?v=20261215-4",
     "/os/statusbar.js?v=20261214-18",
     "/os/launchpad.js?v=20261222-5",
-    "/os/dock.js?v=20261222-1",
+    "/os/dock.js?v=20261222-2",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
     "/os/widgets.js?v=20261215-29",

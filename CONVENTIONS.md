@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-22（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-7`、`ios/apps.js?v=20261222-7`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-3`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-5`、`os/dock.js?v=20261222-1`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-7` / `offline-ui.js?v=20261222-3` / `offline.css?v=20261222-2`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-22（手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-7`、`ios/apps.js?v=20261222-7`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-3`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-5`、`os/dock.js?v=20261222-2`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-8` / `offline-ui.js?v=20261222-3` / `offline.css?v=20261222-2`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
