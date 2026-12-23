@@ -116,6 +116,8 @@ def build(root):
     shell = [
         '/', '/index.html', '/desktop.html', '/mobile.html',
         '/desktop', '/mobile', '/manifest.json', '/apple-touch-icon-v3.png',
+        '/os/icons/aunger-64-v3.png?v=20261218-2',   # 浅色主题 favicon（深色版由 desktop.html 引用）
+        '/os/icons/music-v2.png',                    # 手机 APP_MANIFEST 无 query 引用（带 query 版由 mobile.html 自动收集）
     ]
 
     # 两端首屏引用的所有同源资源（含 ?v= 戳），去重保序

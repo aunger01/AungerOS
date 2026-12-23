@@ -11651,7 +11651,7 @@
     { k: 'clock', attr: 'act', v: 'clock', n: '时钟', i: 'os/icons/clock.svg', g: 'grid' },
     { k: 'settings', attr: 'act', v: 'settings', n: '设置', i: 'os/icons/settings.png', g: 'dock', lock: true },
     { k: 'term', attr: 'act', v: 'term', n: '终端', i: 'os/icons/terminal.png', g: 'dock' },
-    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music.svg', g: 'dock' },
+    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music-v2.png', g: 'dock' },
     { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' },
     { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'grid' }
   ];

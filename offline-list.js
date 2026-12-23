@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261223-578350",
+  "v": "20261223-a49d5a",
   "shell": [
     "/",
     "/index.html",
@@ -12,12 +12,15 @@ self.XZ_OFFLINE = {
     "/manifest.json",
     "/apple-touch-icon-v3.png",
     "/os/icons/aunger-64-v3.png?v=20261218-2",
-    "/os/os.css?v=20261218-15",
+    "/os/icons/music-v2.png",
+    "/os/icons/aunger-64-dark-v4.png?v=20261223-1",
+    "/os/os.css?v=20261223-1",
     "/os/appstyles.css?v=20261214-17",
     "/os/miniapps.css?v=20261222-8",
     "/offline.css?v=20261222-4",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
+    "/os/icons/aunger-32-dark-v4.png?v=20261223-1",
     "/image-slot.js",
     "/os/wm.js?v=20261214-17",
     "/os/content.js?v=20261210-3",
@@ -25,15 +28,15 @@ self.XZ_OFFLINE = {
     "/os/apps.js?v=20261222-2",
     "/os/desk.js?v=20261215-4",
     "/os/statusbar.js?v=20261214-18",
-    "/os/launchpad.js?v=20261223-2",
-    "/os/dock.js?v=20261222-7",
+    "/os/launchpad.js?v=20261223-3",
+    "/os/dock.js?v=20261223-3",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
     "/os/widgets.js?v=20261215-29",
     "/os/menu.js?v=20261215-28",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261223-2",
+    "/offline-list.js?v=20261223-3",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261221-11",
     "/ios/ios26.css?v=20261222-8",
@@ -66,16 +69,16 @@ self.XZ_OFFLINE = {
     "/os/icons/yuanbao.png?v=20261217-1",
     "/os/icons/stickies.svg?v=20261217-2",
     "/os/icons/clock.svg?v=20261215-28",
-    "/os/icons/music.svg?v=20261222-1",
+    "/os/icons/music-v2.png?v=20261223-3",
     "/os/icons/settings.png?v=20261217-1",
     "/os/icons/terminal.png",
     "/os/icons/finder.png",
     "/os/icons/safari.png",
     "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261223-2"
+    "/ios/apps.js?v=20261223-3"
   ],
-  "shellBytes": 2250561,
+  "shellBytes": 2326899,
   "packs": [
     {
       "id": "games",
@@ -136,7 +139,7 @@ self.XZ_OFFLINE = {
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
       ],
-      "bytes": 933253
+      "bytes": 933055
     },
     {
       "id": "media",
@@ -307,7 +310,7 @@ self.XZ_OFFLINE = {
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第一轮-复杂提示词）.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第二轮-简单提示词）.html"
       ],
-      "bytes": 5776751
+      "bytes": 5776544
     },
     {
       "id": "zhsl",
@@ -362,7 +365,7 @@ self.XZ_OFFLINE = {
         "/ios/zhsl/assets/resources/import/41/417a8a59-c0fc-4767-8be2-bf5124bb4b8d.3881a.json",
         "/ios/zhsl/src/settings.js"
       ],
-      "bytes": 5497239
+      "bytes": 5499670
     },
     {
       "id": "music",
@@ -377,8 +380,8 @@ self.XZ_OFFLINE = {
         "/os/music/js/radio.js?v=20261223-2",
         "/os/music/js/app.js?v=20261223-2"
       ],
-      "bytes": 195524
+      "bytes": 195058
     }
   ],
-  "totalBytes": 17152818
+  "totalBytes": 17230716
 };

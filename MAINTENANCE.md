@@ -54,11 +54,13 @@ CONVENTIONS.md          双端开发规范与源码导读（电脑端/手机端�
 index.html              分流兜底（JS 读 UA/屏宽），Functions 失效时用
 desktop.html            电脑版（macOS 桌面）——APPS 注册表在 os/apps.js
 mobile.html             手机版（iOS 主屏）——逻辑在 ios/apps.js
-manifest.json           PWA manifest（icons 用 *-v3.png；description 文案也要与新标签一致；theme_color/background_color 为三端共用兜底色 `#1e2a6e`，start_url 保持 `/` 靠 index.html 按 UA 分流）
-apple-touch-icon-v3.png **当前生效**的主屏图标（无 alpha，见 §11）；v2 为旧版（黄 A 浅底），保留不引用
+manifest.json           PWA manifest（icons 192/512/1024 用 2026-12-23 的 *-v4.png 透明圆角浅色版，180 仍用 apple-touch-icon-v3.png；description 文案也要与新标签一致；theme_color/background_color 为三端共用兜底色 `#1e2a6e`，start_url 保持 `/` 靠 index.html 按 UA 分流）
+apple-touch-icon-v3.png **当前生效**的主屏图标（无 alpha 满幅方形，见 §11，由 iOS 自动裁圆角）；v2 为旧版（黄 A 浅底），保留不引用
 apple-touch-icon.png / apple-touch-icon-precomposed.png  历史遗留，勿当现行图标改；head 与 manifest 均不引用
-favicon.ico             站点根 favicon（2026-12-18 起与 v3 主屏图标同图，16/32/48/64 四档 ICO，**RGBA 透明圆角版**；与 site/favicon.ico 是两个文件，后者属 /site/ 子站不动）
-os/icons/aunger-{32,48,64}-v3.png  **圆角透明版** v3 图标（直接显示处用：菜单栏 logo-ic 17px、浏览器标签、站内 Safari 标签页 .fav、手机 fx-pill 小图标 / 安杰主页图标；四角透明、沿原画底板圆角轮廓 r≈228 裁出，脚本 `_icon_work/make_round_icons.py`）。**分工**：会由系统自动裁圆角的（iOS 主屏 apple-touch-icon-v3.png、manifest 的 192/512/1024）保持满幅方形无 alpha；直接原样显示的必须用圆角透明版，否则在菜单栏/标签里就是硬邦邦一块方形（2026-12-18 圣上点出）。
+favicon.ico             站点根 favicon（16/32/48/64 四档 ICO，**RGBA 透明圆角版**，2026-12-23 与 v4 浅色图标同轮廓；与 site/favicon.ico 是两个文件，后者属 /site/ 子站不动）
+os/icons/aunger-{32,48,64}-v3.png  **圆角透明版** v3 浅色图标（站内直接显示：菜单栏 logo-ic 17px、浏览器标签、站内 Safari 标签页 .fav、手机 fx-pill 小图标 / 安杰主页图标；沿原画底板圆角轮廓裁出，脚本 `_icon_work/make_round_icons.py`）
+os/icons/aunger-{32,64}-dark-v4.png  2026-12-23 新增的**深色模式站内图标**（深蓝底板，透明圆角，与浅色图标同轮廓）；仅桌面页 `desktop.html` 随 `data-theme` 切换：favicon 由内联脚本换 href、菜单栏由 `os/os.css` 显隐 `.logo-ic-dark` / `.logo-ic-light`，PWA/主屏图标不受影响。脚本 `_icon_work/make_dark_icons.py`
+os/icons/aunger-{192,512,1024}-v4.png  2026-12-23 的**浅色标准圆角图标**（透明角，超椭圆 squircle n≈5，四角完整圆弧）；manifest 引用，解决「电脑端保存到桌面 logo 仍是方形」（2026-12-23 圣上点出）。**分工**：iOS 主屏 apple-touch-icon-v3.png 仍须无 alpha 满幅方形（带 alpha 会被 iOS 静默忽略）；直接从桌面安装/保存的 192/512/1024 用 v4 透明圆角版，生成的两张原画与蒙版脚本在 `_icon_work/make_dark_icons.py`
 image-slot.js           上游 omelette 脚手架的 `<image-slot>` 组件，桌面页加载，保持原样别接业务
 os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
@@ -88,7 +90,7 @@ offline.css            离线面板样式（两端共用；iOS 由 data-ios=1 �
   settings.js           系统设置窗口（外观 / 桌面与程序坞 / 桌面小组件 / Safari / 关于），启动台或菜单栏懒加载
   music.js              桌面端「音乐」外壳（XZMusic.open，启动台懒加载）：XZWM 开 1180×700 窗口 + iframe 懒挂（os/music/index.html?v=…）+ 主题同步（首帧 #theme= / 之后 postMessage xz-theme）
   music/                **双端共用「音乐」子页**（纯静态、无构建）：index.html + style.css + js/{store,providers,lx,app}.js；桌面窗口与手机全屏都用 iframe 载它（见 §7.8 音乐、§8.5）
-  icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标；icons/music.svg 是音乐应用图标（橙底白音符，两端共用）
+  icons/                站点图标；icons/ctl/ 是 Safari/通讯录的 11 个控制图标；2026-12-23 起音乐应用图标为 `icons/music-v2.png`（复古电台原画按 squircle n≈5 抠出、192 画布留白 16px，两端共用，脚本 `_icon_work/make_music_icon.py`），旧 `icons/music.svg`（橙底白音符）保留不引用
   avatars/ qrs/         通讯录头像与扫码图片
   analytics.js presence.js              埋点/多人光标（默认关，见 §7.5）
 ios/apps.js             手机版全部逻辑（单文件：文件 App、多标签浏览器、便签、通讯录、终端、20 个小游戏；见 §8）
@@ -190,7 +192,7 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 | `os/music/*`（`index.html` / `style.css` / `js/*.js`） | **音乐子页统一戳**（现 `20261222-2`）写在三处且同步递增：① `os/music.js` 的 `SRC`（`os/music/index.html?v=…`）② `ios/apps.js` 的 `openScr('scr-music')` 里 iframe `src` ③ `os/music/index.html` 内对 `style.css` 与 `js/*.js` 的 `?v=`；`scripts/gen_offline_list.py` 从 ①② 正则取戳，改完**重跑生成器** |
 | `os/music.js` | `os/launchpad.js` 顶部 `V`（懒加载 `os/music.js?v=V`，`desktop.html` 的 `launchpad.js?v=` 随之 bump） |
 | `ios/apps.js` 音乐段（`musicScr()` / `scr-music`） | `mobile.html` 里 `ios/apps.js?v=`（同时改了音乐子页戳时按第一条三处同步） |
-| `os/icons/music.svg` | 三处引用 `?v=` 同步：`os/launchpad.js` 的 `APPS`、`os/dock.js` 的 `ITEMS`、`mobile.html` 主屏 `data-act="music"` 按钮，另加 `scripts/gen_offline_list.py` 生成的清单（重跑） |
+| `os/icons/music-v2.png` | 四处引用同步：`os/launchpad.js` 的 `APPS`、`os/dock.js` 的 `ITEMS`、`mobile.html` 主屏 `data-act="music"` 按钮（均 `?v=20261223-3`）、`ios/apps.js` 的 `APP_MANIFEST`（无 query），另加 `scripts/gen_offline_list.py` 的 shell 固定项（无 query 版）与清单重生成；改图后 bump 双端 `launchpad.js`/`dock.js`/`ios/apps.js`/`offline-list.js` 的 `?v=` |
 | `sw.js` | 不需要（`_headers` 给 `max-age=0`，浏览器每次校验；SW 逻辑改动靠字节变化自动更新） |
 | `offline-list.js` / `offline-ui.js` / `offline.css` | 少量：新增/改资源语义后 bump 两端 HTML 的 `?v=`；`offline-list.js` 内容由生成器产出，清单版本 `XZ_OFFLINE.v` 自动变 |
 | `scripts/gen_offline_list.py` | 不需要（不在站点运行路径；改了重跑生成器即可） |
@@ -707,11 +709,11 @@ window.addEventListener('message', onToolMsg);
 配套：
 
 - `functions/index.js` 用 `env.ASSETS.fetch()` 取目标页正文后 **200 直出**，异常才 `Response.redirect(...,302)` 兜底；
-- `manifest.json` 的 icons 全部指向 `os/icons/aunger-{192,512,1024}-v3.png`，MIME 见 §5.3；
+- `manifest.json` 的 icons 192/512/1024 指向 `os/icons/aunger-{192,512,1024}-v4.png`（浅色透明圆角，桌面安装/保存显示标准圆角），180 仍指向 `/apple-touch-icon-v3.png`，MIME 见 §5.3；
 - 三个页面 head 统一 `<link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />`，**不要**再加 `sizes` 与 `apple-touch-icon-precomposed`（旧 WebKit 会误判跳过）。
 
-- 以上三条（无 alpha / 改文件名 / 200）只管**主屏图标**（`apple-touch-icon-v3.png`、manifest 的 192/512/1024，系统自己裁圆角）；`favicon.ico` 与 `os/icons/aunger-{32,48,64}-v3.png` 是站内直接显示的，刻意用透明圆角版 + 可带 `?v=`，别照着这三条去改方。
-排查顺序：图标本身是否 RGB 无透明（仅限 apple-touch-icon-v3.png 与 manifest 大图；站内小图标与 favicon 是刻意透明的圆角版，别混）→ URL 是否干净 → 入口是否 200 → manifest MIME → 最后才怀疑 iOS 缓存（**已添加的书签不会自动刷新，必须删掉重加**）。
+- 以上三条（无 alpha / 改文件名 / 200）**只管 `apple-touch-icon-v3.png`**（iOS 主屏，系统自己裁圆角）；`favicon.ico`、`os/icons/aunger-{32,48,64}-v3.png`、`aunger-{32,64}-dark-v4.png` 以及 manifest 的 192/512/1024（`*-v4.png`）都是刻意透明圆角版 + 可带 `?v=`，别照着这三条去改方。2026-12-23 起 manifest 大图改透明圆角后，桌面端安装/保存的 logo 不再是方块；iOS 主屏仍取 `apple-touch-icon-v3.png` 不受影响。
+排查顺序：图标本身是否 RGB 无透明（**仅** `apple-touch-icon-v3.png`；其余站内小图标、favicon 与 manifest 大图都是刻意透明的圆角版，别混）→ URL 是否干净 → 入口是否 200 → manifest MIME → 最后才怀疑 iOS 缓存（**已添加的书签不会自动刷新，必须删掉重加**）。
 
 ---
 

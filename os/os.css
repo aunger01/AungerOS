@@ -129,6 +129,9 @@ input, textarea, [contenteditable="true"] {
   -webkit-user-select: none;
 }
 .menubar .logo-ic { width: 17px; height: 17px; display: block; flex: none; }
+/* 品牌图标随外观切换：深色模式用深色底图标，浅色模式用浅色底图标 */
+html[data-theme="dark"] .menubar .logo-ic-light,
+html[data-theme="light"] .menubar .logo-ic-dark { display: none; }
 .menubar .app-name { font-weight: 700; white-space: nowrap; }
 /* 左侧品牌按钮：点开下拉（关于本机 / 系统设置… / 重载 / 关闭全部），os/menu.js 驱动 */
 .menubar .menu-brand {
