@@ -77,7 +77,7 @@
     queue: [], qIndex: -1, current: null, playing: false, loading: false, stream: null,
     lyric: { status: 'empty', lines: [], active: -1, raw: '' },
     time: 0, dur: 0, dragTime: null,
-    modalTrack: null, railOpen: false,
+    modalTrack: null, railOpen: false, npvOpen: false,
   };
 
   let token = 0;             // 每次起播递增，避免过期异步回调串台
@@ -222,6 +222,25 @@
     $('#np-badges').innerHTML = t
       ? srcBadge(t)
       : '';
+
+    // 沉浸式「正在播放」同步
+    const npvTitle = t ? t.title : '未在播放';
+    $('#npv-top-title').textContent = npvTitle;
+    $('#npv-title').textContent = npvTitle;
+    $('#npv-artist').textContent = t ? (t.artist + (t.album ? ' · ' + t.album : '')) : '选一首歌开始';
+    $('#npv-cover').innerHTML = coverInner(t && t.cover);
+    $('#npv-bg').innerHTML = t && t.cover ? `<img src="${escAttr(t.cover)}" alt="" onerror="this.remove()">` : '';
+    $('#npv-badges').innerHTML = t ? srcBadge(t) : '';
+    const nf = $('#npv-fav');
+    nf.innerHTML = t && isFav(t) ? I.heartFill : I.heart;
+    nf.classList.toggle('on', !!(t && isFav(t)));
+    const npb = $('#npv-play');
+    npb.innerHTML = S.loading ? '<span class="spinner"></span>' : (S.playing ? I.pause : I.play);
+    npb.classList.toggle('loading', !!S.loading);
+    npb.title = pb.title;
+    $('#npv-mode').innerHTML = MODE_ICONS[mode];
+    $('#npv-mode').title = $('#p-mode').title;
+
     document.title = t ? `${t.title} - ${t.artist} · 音乐` : '音乐 · Aunger OS';
 
     renderQueue();
@@ -253,6 +272,10 @@
     $('#p-knob').style.left = pct + '%';
     $('#p-cur').textContent = fmtTime(t);
     $('#p-dur').textContent = fmtTime(d);
+    $('#npv-fill').style.width = pct + '%';
+    $('#npv-knob').style.left = pct + '%';
+    $('#npv-cur').textContent = fmtTime(t);
+    $('#npv-dur').textContent = fmtTime(d);
   }
   function resetProgressUI() {
     setProgressUI(0, S.current && S.current.dur ? S.current.dur : 0);
@@ -263,6 +286,9 @@
     $('#p-vfill').style.width = (v * 100) + '%';
     $('#p-vknob').style.left = (v * 100) + '%';
     $('#p-mute').classList.toggle('on', audio.muted || S.prefs.volume === 0);
+    $('#npv-vfill').style.width = (v * 100) + '%';
+    $('#npv-vknob').style.left = (v * 100) + '%';
+    $('#npv-mute').classList.toggle('on', audio.muted || S.prefs.volume === 0);
   }
 
   /* ============================================================
@@ -1685,6 +1711,7 @@
     if (!silent) ls.set('prefs', S.prefs);
   }
   function openRail(tab) {
+    if (S.npvOpen) closeNpv();
     S.railOpen = true;
     $('#rail').classList.add('open');
     if (tab) setRailTab(tab);
@@ -1692,6 +1719,25 @@
   function closeRail() {
     S.railOpen = false;
     $('#rail').classList.remove('open');
+  }
+  // 沉浸式「正在播放」：歌词节点只搬不移（复用同一份 DOM，高亮/滚动/点击跳转全沿用）
+  function openNpv() {
+    if (S.npvOpen) return;
+    closeRail();
+    const lyrics = $('#lyrics');
+    if (lyrics) $('#npv-lyr-slot').appendChild(lyrics);
+    S.npvOpen = true;
+    $('#npv').classList.add('open');
+    $('#npv').setAttribute('aria-hidden', 'false');
+    setProgressUI(S.time || 0, S.dur || ((S.current && S.current.dur) || 0));
+  }
+  function closeNpv() {
+    if (!S.npvOpen) return;
+    const lyrics = $('#lyrics');
+    if (lyrics) $('#rail-lyric').appendChild(lyrics);
+    S.npvOpen = false;
+    $('#npv').classList.remove('open');
+    $('#npv').setAttribute('aria-hidden', 'true');
   }
 
   function bindEvents() {
@@ -1745,23 +1791,30 @@
       $('#q').focus();
     });
 
-    /* ---- 底栏 ---- */
-    $('#p-play').addEventListener('click', togglePlay);
-    $('#p-prev').addEventListener('click', prev);
-    $('#p-next').addEventListener('click', next);
-    $('#p-mode').addEventListener('click', () => {
+    /* ---- 底栏 + 沉浸式「正在播放」 ---- */
+    const cycleMode = () => {
       S.prefs.playMode = MODE_NEXT[S.prefs.playMode] || 'list';
       ls.set('prefs', S.prefs);
       renderNowPlaying();
       toast('播放模式：' + MODE_LABEL[S.prefs.playMode]);
-    });
-    $('#p-fav').addEventListener('click', () => { if (S.current) toggleFav(S.current); else toast('还没有在播放的歌'); });
-    $('#p-mute').addEventListener('click', () => {
+    };
+    const favCur = (e) => {
+      if (e) e.stopPropagation();
+      if (S.current) toggleFav(S.current); else toast('还没有在播放的歌');
+    };
+    const toggleMute = () => {
       audio.muted = !audio.muted;
       S.prefs.muted = audio.muted;
       ls.set('prefs', S.prefs);
       renderVolUI();
-    });
+    };
+    [['#p-play', togglePlay], ['#npv-play', togglePlay],
+     ['#p-prev', prev], ['#npv-prev', prev],
+     ['#p-next', next], ['#npv-next', next],
+     ['#p-mode', cycleMode], ['#npv-mode', cycleMode],
+     ['#p-fav', favCur], ['#npv-fav', favCur],
+     ['#p-mute', toggleMute], ['#npv-mute', toggleMute]
+    ].forEach(([sel, fn]) => $(sel).addEventListener('click', fn));
     $('#p-lyric').addEventListener('click', () => openRail('lyric'));
     $('#rail-close').addEventListener('click', closeRail);
     $('#queue-clear').addEventListener('click', () => {
@@ -1770,14 +1823,34 @@
       stopPlayback();
     });
 
-    bindSlider($('#p-bar'), (r, commit) => {
+    const onSeek = (r, commit) => {
       const d = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((S.current && S.current.dur) || 0);
       if (!S.current || !d) return;
       const t = r * d;
       if (commit) { S.dragTime = null; try { audio.currentTime = t; } catch (e) {} S.time = t; setProgressUI(t, d); }
       else { S.dragTime = t; setProgressUI(t, d); }
-    });
+    };
+    bindSlider($('#p-bar'), onSeek);
+    bindSlider($('#npv-bar'), onSeek);
     bindSlider($('#p-vbar'), (r) => setVolume(r));
+    bindSlider($('#npv-vbar'), (r) => setVolume(r));
+
+    $('#p-open-npv').addEventListener('click', openNpv);
+    $('#p-open-npv').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNpv(); }
+    });
+    $('#npv-back').addEventListener('click', closeNpv);
+    $('#npv-queue').addEventListener('click', () => openRail('queue'));
+    let npvTouchY = null;
+    $('#npv').addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) npvTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    $('#npv').addEventListener('touchend', (e) => {
+      if (npvTouchY == null) return;
+      const dy = e.changedTouches[0].clientY - npvTouchY;
+      npvTouchY = null;
+      if (dy > 70 && !(e.target.closest && e.target.closest('.lyrics'))) closeNpv();
+    }, { passive: true });
 
     /* ---- 右栏歌词：手动滚动时暂停自动跟随 3.5 秒 ---- */
     const lyrBox = $('#lyrics');
@@ -1830,7 +1903,11 @@
       }
       if (e.key === ' ') { e.preventDefault(); togglePlay(); }
       else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
-      else if (e.key === 'Escape') closeRail();
+      else if (e.key === 'Escape') {
+        if ($('#modal').classList.contains('show')) closeModal();
+        else if (S.npvOpen) closeNpv();
+        else closeRail();
+      }
     });
 
     /* ---- 弹层：点遮罩关闭已由 data-close 委托处理 ---- */
@@ -1874,7 +1951,7 @@
     bindEvents();
     bindMediaSession();
     restoreLx();
-    window.MusicApp = { state: S, audio, search: (q) => { S.search.q = q; S.view = 'search'; runSearch(true); }, play: (list, i) => playFrom(list, i) }; // 调试用句柄
+    window.MusicApp = { state: S, audio, search: (q) => { S.search.q = q; S.view = 'search'; runSearch(true); }, play: (list, i) => playFrom(list, i), npv: openNpv, closeNpv }; // 调试用句柄
 
     // 自检：IndexedDB 里已经不存在的本地记录（比如清了站点数据）就删掉
     try {
