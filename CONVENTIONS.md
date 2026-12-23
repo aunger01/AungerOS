@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-23（**双端新增「音乐」应用** + **电脑版新增「驴子跳」**：手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-8`、`ios/apps.js?v=20261222-9`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-8`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-11`、`os/dock.js?v=20261222-7`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-15` / `offline-ui.js?v=20261222-7` / `offline.css?v=20261222-4`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
+> **最后核对**：2026-12-23（**音乐应用二期「沉浸式正在播放」页** + **电脑版新增「驴子跳」**：音乐子页 `os/music/` 戳 `20261222-2`，手机端资源戳 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-8`、`ios/apps.js?v=20261222-10`；桌面端 `os/os.css?v=20261218-15`、`os/miniapps.css?v=20261222-8`、`os/apps.js?v=20261222-2`、`os/launchpad.js?v=20261222-12`、`os/dock.js?v=20261222-7`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js` / `offline-list.js?v=20261222-16` / `offline-ui.js?v=20261222-7` / `offline.css?v=20261222-4`，见 MAINTENANCE §12b；最新提交以 `git log -1` 为准）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -119,7 +119,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | 桌面常驻功能（如便签/小组件） | 新建 `os/xxx.js` 并在 `desktop.html` 直接 `<script>`（带 `?v=`）；首帧恢复若需读存储，加到 `desktop.html` 头部内联脚本；样式进 `os/os.css` 或 `os/miniapps.css` |
 | 系统设置新页面 | `os/settings.js`：加导航按钮（`data-tab` + 图标）＋ `<section class="s-pane" data-pane="xxx">` ＋ `open(tab)` 白名单；如有独立状态，按 `xz.settings.v1` 字段 + `apply()` + 首帧脚本三处一起改 |
 | 内置应用（终端/访达/Safari 这类） | `os/apps.js` 的 `APPS` + `wire()` 分支 + `os/desk.js` 桌面图标（若需要）；若是外链/扫码则 `dock.js` 的 `ITEMS` 加 `kind:'href'` |
-| 双端共用子页应用（如音乐 `os/music/`） | 子页纯静态放 `os/<name>/`（自带 `index.html` + `style.css` + `js/`，可独立打开）；桌面做 `os/<name>.js` 外壳（`XZWM.open` + 懒挂 iframe）、手机在 `ios/apps.js` 写 `xxxScr()` 全屏 iframe；主题首帧走 hash `#theme=`、之后 `postMessage({type:'xz-theme', theme}, location.origin)`；两处 `?v=` 同号 + `scripts/gen_offline_list.py` 重跑（MAINTENANCE §7.8 音乐、§8.5） |
+| 双端共用子页应用（如音乐 `os/music/`） | 子页纯静态放 `os/<name>/`（自带 `index.html` + `style.css` + `js/`，可独立打开）；桌面做 `os/<name>.js` 外壳（`XZWM.open` + 懒挂 iframe）、手机在 `ios/apps.js` 写 `xxxScr()` 全屏 iframe；主题首帧走 hash `#theme=`、之后 `postMessage({type:'xz-theme', theme}, location.origin)`；两处 `?v=` 同号 + `scripts/gen_offline_list.py` 重跑；子页内的沉浸式 `#npv` 歌词只搬不复制（MAINTENANCE §7.8 音乐、§8.5） |
 | Dock 候选图标 | `os/dock.js` 的 `ITEMS`（分组 `sys`/`mini`/`link`），默认项在 `DEFAULT`，上限 `MAX=16` |
 
 ---
@@ -209,7 +209,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条） | 桌面 Safari、手机仿 Safari、`os/case-sites/*` 页 |
 | `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
-| `os/music/` | **音乐应用子页**（`index.html` + `style.css` + `js/{store,providers,lx,app}.js`），纯静态、无后端：在线搜索（网易云/QQ/酷我）、自定义音源（Meting / 洛雪脚本）、本地音乐、歌词 | 桌面 `os/music.js` 窗口 iframe、手机 `ios/apps.js` 的 `musicScr()` 全屏 iframe；两处 `os/music/index.html?v=` 戳必须同号 |
+| `os/music/` | **音乐应用子页**（`index.html` + `style.css` + `js/{store,providers,lx,app}.js`），纯静态、无后端：在线搜索（网易云/QQ/酷我）、自定义音源（Meting / 洛雪脚本）、本地音乐、歌词、点底栏展开的沉浸式「正在播放」页 `#npv` | 桌面 `os/music.js` 窗口 iframe、手机 `ios/apps.js` 的 `musicScr()` 全屏 iframe；两处 `os/music/index.html?v=` 戳必须同号 |
 | `sw.js` / `offline-list.js` / `offline-ui.js` / `offline.css` | **离线缓存模块（双端共用一套，不分 os/ios）**：SW 拦截 + 清单 + 独立浮层面板 | 两端 HTML 都引入同一套；入口 `window.XZOffline.open()`（桌面设置「通用」/ 手机设置「一键清爽」下方）；架构与纪律见 MAINTENANCE §12b |
 
 **功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、深色模式、桌面小组件、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；手机端独有的如主屏 `data-scheme` 唤起原生 App（函数保留、当前无图标在用）、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、**多标签浏览器**（底部工具条/地址胶囊/起始页/标签面板，桌面端没有这套，只在手机端做了）。**便签已双端各有一套**：桌面是浮窗多开（`os/notes.js`，`xz.stickies.v2`），手机是列表 + 全屏编辑（`ios/apps.js` 的 `notesScr()/initNotes()`，`xz.notes.ios.v1`），功能点（5 色 / 首行作标题 / 自动保存）对齐、形态各按本端习惯来。**时钟也已双端各有一套**：桌面是 316×470 小窗（`os/clock.js`，大模拟表盘），手机是全屏浅色三页（`ios/apps.js` 的 `clockScr()/initClock()`，去掉大表盘、加数字格与快捷分钟，`xz.clock.ios.cities`），见 MAINTENANCE §8.3。**设置也已双端各有一套（手机版只做适合手机的部分）**：桌面是 `os/settings.js` 窗口（外观深浅 / 壁纸 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）；手机是浅色全屏页 `settingsScr()/initSettings()`（`ios/apps.js`，`xz.settings.ios.v1`），有 壁纸（6 款竖屏渐变 + 相册选图）、锁屏天气（默认关闭，定位/搜索/常用城市选城）、主屏与 Dock 图标显隐（25 枚，设置锁定）、Safari 浏览器（关闭默认站点）、关于（恢复默认），不做深色模式、Dock 与小组件配置，见 MAINTENANCE §8.4。**小游戏也已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
@@ -258,7 +258,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `zl-` | 召唤神龙（手机 `.scr.zhsl` 段 + 桌面 `.window.app-zhsl` 段，各自作用域内复用同一前缀；勿用 `z-` 以外的通用前缀） | `.zl-stage` `.zl-frame`（iframe 承载 `ios/zhsl/` 原版 Cocos 工程）`.zl-ready` `.zl-card` `.zl-diffs` `.zl-diffbtn` `.zl-lvbtn` `.zl-g-btn` `.zl-start` `.zl-bar` `.zl-new`；桌面另有 `.zl-status` `.zl-dot` `.zl-st-t` `.zl-back` `.zl-hint`；两端共用 `.zl-note`（当前档位说明）`.zl-lvbox`（起手等级区，普通三档 `hidden`、仅无敌档展开）`.zl-lvcap`（手机旧矢量版 `.zl-canvas` `.zl-hud` `.zl-tip` `.zl-over` `.zl-win` 等样式仍在 CSS 里但已不使用） |
 | `m-` / `t-` / `g2048-` / `s-` / `calc-` / `d-` | 手机扫雷 / 俄罗斯方块 / 2048 / 贪吃蛇 / 计算器 / 涂鸦板 | `.m-cell` `.t-board` `.g2048-body` `.s-seg` `.calc-keys` `.d-canvas`（手机 `.s-` 是贪吃蛇，桌面 `.s-` 是系统设置，分属不同文件不冲突） |
 | `clk-` / `d-` / `p-` | 时钟 / 涂鸦板 / Photopea | `.clk-ti-arc` `.d-canvas` `.p-frame` |
-| `ms-` / `.app-music` / `.scr.music` | 音乐应用外壳（桌面 `os/miniapps.css` 末尾 `.window.app-music` 段、手机 `ios26.css` 末尾 `.scr.music` 段，只有 `.ms-app` `.ms-frame` `.ms-body` 几个壳类；播放器本体类名（`.stage` `.topbar` `.sidebar` `.rail` `.pbar` 等）在 `os/music/style.css` 内自洽，别在外部复用这些泛名） | `.ms-app` `.ms-frame` `.ms-body` |
+| `ms-` / `.app-music` / `.scr.music` | 音乐应用外壳（桌面 `os/miniapps.css` 末尾 `.window.app-music` 段、手机 `ios26.css` 末尾 `.scr.music` 段，只有 `.ms-app` `.ms-frame` `.ms-body` 几个壳类；播放器本体类名（`.stage` `.topbar` `.sidebar` `.rail` `.npv*` 等）在 `os/music/style.css` 内自洽，别在外部复用这些泛名） | `.ms-app` `.ms-frame` `.ms-body` |
 | `ios-` | 手机版 | `.ios-danmaku`（主屏专属），其余手机类按屏命名 |
 
 **通用的坑**：两端都有「变量/类名拍脑袋撞车」的历史（`.s-seg`、`.g-new`），新加样式先全局搜一下前缀。
