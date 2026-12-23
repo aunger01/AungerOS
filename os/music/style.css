@@ -711,8 +711,8 @@ code{font-family:var(--mono);font-size:11.5px;padding:1px 5px;border-radius:5px;
   .npv-foot{padding:10px 8px calc(12px + env(safe-area-inset-bottom));gap:10px}
   .npv-prog .tnum{min-width:32px;font-size:10.5px}
   .npv-btns{width:100%;max-width:420px;padding:0 2px}
-  .npv-btns .icon-btn{width:50px;height:50px}
-  .npv-btns .icon-btn svg{width:23px;height:23px}
+  .npv-btns .icon-btn{width:56px;height:56px}
+  .npv-btns .icon-btn svg{width:26px;height:26px}
   .npv-btns .p-play{width:70px;height:70px}
   .npv-btns .p-play svg{width:28px;height:28px}
   .npv-vol,#npv-mute{display:none}
@@ -724,8 +724,8 @@ code{font-family:var(--mono);font-size:11.5px;padding:1px 5px;border-radius:5px;
 }
 @media (max-width:360px){
   .npv-btns{padding:0}
-  .npv-btns .icon-btn{width:42px;height:42px}
-  .npv-btns .icon-btn svg{width:20px;height:20px}
+  .npv-btns .icon-btn{width:48px;height:48px}
+  .npv-btns .icon-btn svg{width:23px;height:23px}
   .npv-btns .p-play{width:60px;height:60px}
   .npv-btns .p-play svg{width:25px;height:25px}
 }
@@ -759,4 +759,11 @@ code{font-family:var(--mono);font-size:11.5px;padding:1px 5px;border-radius:5px;
   .r-scope{width:100%}
   .r-tools{gap:8px}
   .r-custom .form-grid{grid-template-columns:1fr}
+}
+
+/* ---------- 输入框防 iOS 聚焦放大：字号不低于 16px ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:980px){
+  .searchbox input,.lx-url-row input,.field input,.field select,.field textarea,.r-search input{font-size:16px}
+  .searchbox input{line-height:1.35}
 }
