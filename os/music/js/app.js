@@ -1,5 +1,6 @@
 /* app.js — Aunger OS · 音乐播放器（纯静态，无后端）
- * 三条路：① 在线搜索播放（网易云 / QQ 音乐） ② 自定义音源（Meting 服务 + 洛雪脚本 + 直链） ③ 本地音乐
+ * 四条路：① 在线搜索播放（网易云 / QQ 音乐） ② 自定义音源（Meting 服务 + 洛雪脚本 + 直链）
+ *         ③ 本地音乐 ④ 电台直播（见 js/radio.js，复用同一播放引擎）
  */
 (function () {
   'use strict';
@@ -33,6 +34,7 @@
     clock: svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/>'),
     link: svg('<path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>'),
     info: svg('<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'),
+    radio: svg('<circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/>'),
   };
   const MODE_ICONS = {
     list: svg('<path d="M4 6.5h13M4 12h13M4 17.5h8"/><path d="m15.5 15 3 2.5-3 2.5"/>'),
@@ -87,6 +89,7 @@
   let blobUrl = null;
   let lyricUserScrollAt = 0;
   let lyricCacheIndex = ls.get('lyricIndex', []);
+  let radioRetry = 0;        // 直播流断线自动重连次数
   const audio = new Audio();
   audio.preload = 'metadata';
 
@@ -126,6 +129,7 @@
     if (t.source === 'kuwo') return '酷我';
     if (t.source === 'local') return '本地';
     if (t.source === 'link') return '直链';
+    if (t.source === 'radio' || t.source === 'radioCustom') return '电台';
     if (t.source === 'meting') { const cs = S.meting.find((c) => c.id === t.csId); return cs ? cs.name : '自定义音源'; }
     return '';
   }
@@ -136,6 +140,7 @@
     if (t.source === 'kuwo') return '<span class="sb sb-kw">酷我</span>';
     if (t.source === 'local') return '<span class="sb sb-local">本地</span>';
     if (t.source === 'link') return '<span class="sb sb-cus">直链</span>';
+    if (t.source === 'radio' || t.source === 'radioCustom') return window.MusicRadio ? window.MusicRadio.radioBadge(t) : '<span class="sb sb-radio">电台</span>';
     if (t.source === 'meting') return `<span class="sb sb-cus">${esc(sourceName(t))}</span>`;
     return '';
   }
@@ -150,6 +155,7 @@
   }
 
   function currentList() {
+    if (S.view === 'radio') return window.MusicRadio ? window.MusicRadio.currentList() : [];
     if (S.view === 'search') return S.search.results;
     if (S.view === 'favorites') return S.favorites;
     if (S.view === 'local') return S.local;
@@ -165,6 +171,7 @@
     if (S.view === 'favorites') return 'favorites';
     if (S.view === 'local') return 'local';
     if (S.view === 'links') return 'links';
+    if (S.view === 'radio') return 'radio';
     if (S.view.indexOf('playlist:') === 0) return 'playlist';
     return 'none';
   }
@@ -178,6 +185,7 @@
       ['local', '本地音乐', I.folder],
       ['favorites', '我的收藏', I.heart],
       ['playlists', '歌单', I.list],
+      ['radio', '电台', I.radio],
       ['sources', '自定义音源', I.sliders],
     ];
     const isOn = (id) => (id === 'playlists' ? (S.view === 'playlists' || S.view.indexOf('playlist:') === 0) : S.view === id);
@@ -202,7 +210,7 @@
   function renderNowPlaying() {
     const t = S.current;
     $('#p-title').textContent = t ? t.title : '未在播放';
-    $('#p-artist').textContent = t ? (t.artist + (t.album ? ' · ' + t.album : '')) : '选一首歌开始';
+    $('#p-artist').textContent = t ? (t.artist + (t.album && !t.radio ? ' · ' + t.album : '')) : '选一首歌开始';
     $('#p-cover').innerHTML = coverInner(t && t.cover);
     $('#p-fav').innerHTML = t && isFav(t) ? I.heartFill : I.heart;
     $('#p-fav').classList.toggle('on', !!(t && isFav(t)));
@@ -227,7 +235,7 @@
     const npvTitle = t ? t.title : '未在播放';
     $('#npv-top-title').textContent = npvTitle;
     $('#npv-title').textContent = npvTitle;
-    $('#npv-artist').textContent = t ? (t.artist + (t.album ? ' · ' + t.album : '')) : '选一首歌开始';
+    $('#npv-artist').textContent = t ? (t.artist + (t.album && !t.radio ? ' · ' + t.album : '')) : '选一首歌开始';
     $('#npv-cover').innerHTML = coverInner(t && t.cover);
     $('#npv-bg').innerHTML = t && t.cover ? `<img src="${escAttr(t.cover)}" alt="" onerror="this.remove()">` : '';
     $('#npv-badges').innerHTML = t ? srcBadge(t) : '';
@@ -267,15 +275,16 @@
   }
 
   function setProgressUI(t, d) {
-    const pct = d > 0 ? Math.min(100, Math.max(0, (t / d) * 100)) : 0;
+    const live = !!(S.current && S.current.radio);
+    const pct = (!live && d > 0) ? Math.min(100, Math.max(0, (t / d) * 100)) : 0;
     $('#p-fill').style.width = pct + '%';
     $('#p-knob').style.left = pct + '%';
     $('#p-cur').textContent = fmtTime(t);
-    $('#p-dur').textContent = fmtTime(d);
+    $('#p-dur').textContent = live ? 'LIVE' : fmtTime(d);
     $('#npv-fill').style.width = pct + '%';
     $('#npv-knob').style.left = pct + '%';
     $('#npv-cur').textContent = fmtTime(t);
-    $('#npv-dur').textContent = fmtTime(d);
+    $('#npv-dur').textContent = live ? 'LIVE' : fmtTime(d);
   }
   function resetProgressUI() {
     setProgressUI(0, S.current && S.current.dur ? S.current.dur : 0);
@@ -430,14 +439,44 @@
     </section>`;
   }
 
+  /* 自定义音源页的详细说明收进 ⓘ 弹窗，主界面只留一句话 */
+  const SRC_INFO = {
+    builtin: {
+      title: '内置在线音源说明',
+      body: `<p>搜索、取链、歌词全部在浏览器里直接请求公开接口，不需要自建后端。</p>
+        <p><b>网易云</b>：搜索 vkeys.cn · 取链 qijieya · 歌词 vkeys / lrclib 兜底。<br>
+        <b>QQ 音乐</b>：搜索、取链、歌词均走 vkeys.cn，lrclib 兜底。<br>
+        <b>酷我</b>：搜索走 oiapi.net（公开接口）；取链只能靠洛雪脚本，脚本报名 <code>kw</code> 后「酷我」会自动出现在搜索页的音源标签里。</p>
+        <p>代价是：会员歌曲拿不到直链，播放器会自动尝试洛雪脚本音源、再自动换到另一个平台找同款。关掉「自动换平台」后，QQ 音乐 / 酷我的歌拿不到直链就只提示失败，不再自动跳到网易云 / QQ。</p>`,
+    },
+    meting: {
+      title: 'Meting 兼容服务说明',
+      body: `<p>填入你自己部署（或别人公开提供）的 Meting 接口地址，播放器会依次用它的 <code>?type=search</code>、<code>?type=url</code>、<code>?type=lrc</code>。</p>
+        <p>添加后会作为可选音源出现在搜索页的标签里。</p>`,
+    },
+    lx: {
+      title: '洛雪音乐音源（脚本）说明',
+      body: `<p>支持洛雪音乐「自定义源」的 <code>.js</code> 脚本，<b>贴链接在线导入</b>（如 <code>…/keep-alive/render_api.js</code>），也可以<b>选本地文件</b>。播放器会模拟 <code>lx</code> 宿主来运行它，用它给网易云 / QQ 音乐 / 酷我的歌取直链。脚本报名了 <code>kw</code> 时，搜索页会自动多出「酷我」音源标签。</p>
+        <p><b>注意：</b>脚本本身<b>只提供取链，不提供搜索</b>（洛雪协议里就没有搜索）——搜索靠播放器内置渠道。所以就算脚本测不通，搜索页仍会看到「酷我」结果（那是内置酷我搜索接口给的），只是点播时脚本取不到链，会自动换到网易云 / QQ 同款。</p>
+        <p>脚本要访问的后端还必须允许浏览器跨域，多数脚本后端（如 <code>render_api.js</code> 用的 lxmusicapi.onrender.com）没开跨域或已限流，纯静态网页里会失败，点「测一测」可提前看结果。</p>
+        <p><b>订阅 JSON 里的 MusicFree 插件</b>（<code>module.exports</code> 导出，如 keep-alive 的 myPlugins.json）浏览器里跑不了：它依赖 axios / cheerio 等库，请求的接口也不允许浏览器跨域，纯静态网页无解——同仓库的洛雪脚本 <code>render_api.js</code> 才是本播放器能用的格式。另外浏览器里脚本只能直接请求允许跨域的接口，用到 <code>lx.utils.crypto</code> 的会报错；脚本来自你信任的来源才加载。</p>`,
+    },
+    link: {
+      title: '直链曲目说明',
+      body: `<p>手里有音频直链（自己的 NAS、对象存储、朋友给的地址）时，填进来就当一首歌播。</p>
+        <p>歌词可以给地址（<code>https://…/song.lrc</code>），也可以直接粘贴多行 LRC 文本（<code>[00:12.00]歌词…</code>）。</p>`,
+    },
+  };
+  const infoBtn = (id) => `<button type="button" class="info-btn" data-act="src-info" data-info="${id}" title="查看详细说明" aria-label="查看详细说明">?</button>`;
+
   function viewSources() {
     const builtin = availableSources().filter((id) => id !== 'kuwo').map((id) => {
       const b = BUILTIN[id];
       return `<div class="src-row"><span class="sb sb-${b.tone}">${b.name}</span>
-        <span class="s-grow s-meta">${id === 'netease' ? '搜索 vkeys.cn · 取链 qijieya · 歌词 vkeys / lrclib 兜底' : '搜索、取链、歌词均走 vkeys.cn，lrclib 兜底'}</span>
+        <span class="s-grow s-meta">公开接口 · 自动换源</span>
         <span class="s-ok">已接入</span></div>`;
     }).join('') + `<div class="src-row"><span class="sb sb-kw">酷我</span>
-        <span class="s-grow s-meta">搜索 oiapi.net（公开接口）· 取链只能靠洛雪脚本（报名 kw 后「酷我」会自动出现在搜索页的音源标签里）</span>
+        <span class="s-grow s-meta">公开搜索 · 取链需洛雪脚本</span>
         <span class="s-ok">${lxHas('kw') ? '搜索已开启' : '待脚本'}</span></div>`;
 
     const metingRows = S.meting.length ? S.meting.map((cs) => `<div class="src-row">
@@ -453,11 +492,8 @@
       let meta;
       if (live) {
         const usable = live.platforms.filter((x) => x === 'wy' || x === 'tx' || x === 'kw').map(lxLabel);
-        const other = live.platforms.filter((x) => x !== 'wy' && x !== 'tx' && x !== 'kw').map(lxLabel);
         meta = `报名平台：${live.platforms.map(lxLabel).join('、') || '无'}` +
-          (usable.length ? ` · 可用于：${usable.join('、')}` : ' · 没有网易云/QQ/酷我平台，暂时用不上') +
-          (live.platforms.indexOf('kw') !== -1 ? '（酷我搜索已开启）' : '') +
-          (other.length ? `（${other.join('、')}：浏览器里没有公开搜索接口，用不上）` : '');
+          (usable.length ? ` · 可用于：${usable.join('、')}` : ' · 暂无可用平台');
       } else {
         meta = st && st.indexOf('fail') === 0 ? '加载失败：' + esc(st.slice(5)) : '尚未初始化';
       }
@@ -493,22 +529,22 @@
       </div>`).join('') : '';
 
     return `<section class="view">
-      <div class="vhead"><div><h2>自定义音源</h2><p class="vsub">播放器本身不内置任何音频地址：在线音源靠公开接口，更多玩法由你自己加</p></div></div>
+      <div class="vhead"><div><h2>自定义音源</h2><p class="vsub">在线音源走公开接口，更多玩法自己接入</p></div></div>
       <div class="sources">
 
         <div class="card">
-          <div class="card-h"><h3>内置在线音源</h3><span class="tag">开箱即用</span></div>
-          <p class="desc">搜索、取链、歌词全部在浏览器里直接请求公开接口，不需要自建后端。代价是：会员歌曲拿不到直链，播放器会自动尝试洛雪脚本音源、再自动换到另一个平台找同款。</p>
+          <div class="card-h"><h3>内置在线音源</h3><span class="tag">开箱即用</span>${infoBtn('builtin')}</div>
+          <p class="desc">浏览器直连公开接口，会员歌自动换平台找同款。</p>
           <div class="mini-list">${builtin}</div>
           <label class="src-row chk-row">
             <input type="checkbox" id="pref-auto-rescue" ${S.prefs.autoRescue !== false ? 'checked' : ''}>
-            <span class="s-grow"><span class="s-name chk-t">原平台拿不到直链时，自动去另一个平台找同款播放</span><span class="s-meta">关掉后：QQ 音乐 / 酷我的歌拿不到直链就只提示失败，不再自动跳到网易云 / QQ</span></span>
+            <span class="s-grow"><span class="s-name chk-t">拿不到直链时，自动去别的平台找同款</span><span class="s-meta">关掉后直接提示失败，不再自动换平台</span></span>
           </label>
         </div>
 
         <div class="card">
-          <div class="card-h"><h3>Meting 兼容服务</h3><span class="tag">自定义</span></div>
-          <p class="desc">填入你自己部署（或别人公开提供）的 Meting 接口地址，播放器会依次用它的 <code>?type=search</code>、<code>?type=url</code>、<code>?type=lrc</code>。添加后会作为可选音源出现在搜索页的标签里。</p>
+          <div class="card-h"><h3>Meting 兼容服务</h3><span class="tag">自定义</span>${infoBtn('meting')}</div>
+          <p class="desc">填入自己的 Meting 地址，作为可选音源出现在搜索页。</p>
           <div class="form-grid three">
             <div class="field"><label>名称</label><input id="m-name" placeholder="例如：我的 Meting" maxlength="20"></div>
             <div class="field"><label>接口地址</label><input id="m-base" placeholder="https://example.com/meting/" spellcheck="false"></div>
@@ -519,9 +555,8 @@
         </div>
 
         <div class="card">
-          <div class="card-h"><h3>洛雪音乐音源（脚本）</h3><span class="tag exp">实验性</span></div>
-          <p class="desc">支持洛雪音乐「自定义源」的 <code>.js</code> 脚本，<b>贴链接在线导入</b>（如 <code>…/keep-alive/render_api.js</code>），也可以<b>选本地文件</b>。播放器会模拟 <code>lx</code> 宿主来运行它，用它给网易云 / QQ 音乐 / 酷我的歌取直链。脚本报名了 <code>kw</code> 时，搜索页会自动多出「酷我」音源标签。</p>
-          <p class="note">注意：脚本本身<b>只提供取链，不提供搜索</b>（洛雪协议里就没有搜索）——搜索靠播放器内置渠道。所以就算脚本测不通，搜索页仍会看到「酷我」结果（那是内置酷我搜索接口给的），只是点播时脚本取不到链，会自动换到网易云 / QQ 同款。脚本要访问的后端还必须允许浏览器跨域，多数脚本后端（如 <code>render_api.js</code> 用的 lxmusicapi.onrender.com）没开跨域或已限流，纯静态网页里会失败，点下面的「测一测」可提前看结果。</p>
+          <div class="card-h"><h3>洛雪音乐音源（脚本）</h3><span class="tag exp">实验性</span>${infoBtn('lx')}</div>
+          <p class="desc">导入洛雪 <code>.js</code> 脚本，为网易云 / QQ / 酷我取直链。</p>
           <div class="lx-url-row">
             <input id="lx-url" type="url" placeholder="贴脚本地址：https://…/render_api.js，或订阅 JSON（{plugins:[{name,url}]}）" spellcheck="false">
             <button type="button" class="btn primary" data-act="import-lx-url">${I.link}<span>在线导入</span></button>
@@ -531,13 +566,12 @@
             <span class="form-msg ${S.lxMsgCls || ''}" id="lx-msg">${esc(S.lxMsg || '')}</span>
           </div>
           ${candRows ? `<div class="mini-list">${candRows}</div>` : ''}
-          <p class="note">订阅 JSON 里的 <b>MusicFree 插件</b>（<code>module.exports</code> 导出，如 keep-alive 的 myPlugins.json）浏览器里跑不了：它依赖 axios / cheerio 等库，请求的接口也不允许浏览器跨域，纯静态网页无解——同仓库的洛雪脚本 <code>render_api.js</code> 才是本播放器能用的格式。另外浏览器里脚本只能直接请求允许跨域的接口，用到 <code>lx.utils.crypto</code> 的会报错；脚本来自你信任的来源才加载。</p>
           ${lxRows ? `<div class="mini-list">${lxRows}</div>` : ''}
         </div>
 
         <div class="card">
-          <div class="card-h"><h3>直链曲目</h3><span class="tag">自建</span></div>
-          <p class="desc">手里有音频直链（自己的 NAS、对象存储、朋友给的地址）时，填进来就当一首歌播，歌词可以给地址也可以直接贴 LRC 文本。</p>
+          <div class="card-h"><h3>直链曲目</h3><span class="tag">自建</span>${infoBtn('link')}</div>
+          <p class="desc">填音频直链当一首歌播，歌词可填地址或贴 LRC。</p>
           <div class="form-grid">
             <div class="field"><label>歌名</label><input id="l-title" placeholder="歌名" maxlength="60"></div>
             <div class="field"><label>歌手（可选）</label><input id="l-artist" placeholder="歌手" maxlength="40"></div>
@@ -557,6 +591,7 @@
     const v = S.view;
     let html;
     if (v === 'search') html = viewSearch();
+    else if (v === 'radio') html = window.MusicRadio ? window.MusicRadio.view(S) : viewSearch();
     else if (v === 'local') html = viewLocal();
     else if (v === 'favorites') html = viewFavorites();
     else if (v === 'playlists') html = viewPlaylists();
@@ -619,6 +654,10 @@
     const L = S.lyric;
     if (!S.current) {
       box.innerHTML = `<div class="lyrics-empty">${I.note}<b>还没有在播放的歌</b><span>搜一首歌或导入本地音乐，歌词会跟着滚</span></div>`;
+      return;
+    }
+    if (S.current.radio) {
+      box.innerHTML = `<div class="lyrics-empty">${I.radio}<b>电台直播</b><span>直播流没有滚动歌词，用「播放队列」切换电台吧</span></div>`;
       return;
     }
     if (L.status === 'loading') {
@@ -704,6 +743,7 @@
   }
 
   async function resolveStream(track) {
+    if (track.radio) return { url: track.url };
     if (track.source === 'local') {
       const rec = await idb.get('files', track.key);
       if (!rec) throw new Error('本地音频找不到了（可能被浏览器清理），请重新导入');
@@ -782,8 +822,11 @@
     S.stream = stream;
     audioKey = track.key;
     try {
-      audio.src = stream.url;
-      audio.volume = S.prefs.volume;
+    audio.src = stream.url;
+    if (track.hls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
+      toast('HLS 直播流需 Safari 原生播放；Chrome / Edge 通常因跨域限制连不上，建议换 MP3 / AAC 电台', 3600);
+    }
+    audio.volume = S.prefs.volume;
       audio.muted = !!S.prefs.muted;
       if (autoplay) await audio.play();
       if (my !== token) return;
@@ -804,6 +847,7 @@
     opts = opts || {};
     const my = ++token;
     failureHandled = false;
+    radioRetry = 0;
     lxTried = false;
     S.current = track;
     S.loading = true;
@@ -816,7 +860,9 @@
     renderNowPlaying();
     renderLyric();
     syncRows();
-    loadLyric(track, my);
+    if (track.radio) S.lyric = { status: 'empty', lines: [], active: -1, raw: '' };
+    else loadLyric(track, my);
+    renderLyric();
     let stream;
     try { stream = await resolveStream(track); }
     catch (e) { if (my === token) failCurrent(track, my, e); return; }
@@ -828,6 +874,14 @@
     if (my !== token || failureHandled) return;
     failureHandled = true;
     const reason = (err && err.message) || '音源不可用';
+    if (track.radio) {
+      S.loading = false;
+      S.playing = false;
+      renderNowPlaying();
+      syncRows();
+      toast('电台连不上：' + reason + '。可能是跨域 / 防盗链或网络波动，换一个电台或稍后再试', 3600);
+      return;
+    }
     let finalHint = '';
 
     if (BUILTIN[track.source]) {
@@ -917,7 +971,7 @@
   }
   function next() { const n = nextIndex(1); if (n >= 0) playIndex(n); }
   function prev() {
-    if (S.current && audio.currentTime > 3 && !audio.paused) { try { audio.currentTime = 0; } catch (e) {} return; }
+    if (S.current && !S.current.radio && audio.currentTime > 3 && !audio.paused) { try { audio.currentTime = 0; } catch (e) {} return; }
     const n = nextIndex(-1);
     if (n >= 0) playIndex(n);
   }
@@ -929,7 +983,7 @@
       if (list.length) return playFrom(list, 0);
       if (S.favorites.length) return playFrom(S.favorites, 0);
       if (S.local.length) return playFrom(S.local, 0);
-      toast('先搜索一首歌，或导入本地音乐');
+      toast('先选一首歌、一个电台，或导入本地音乐');
       return;
     }
     if (S.loading) return;
@@ -960,7 +1014,7 @@
 
   /* ---------------- <audio> 事件 ---------------- */
   function bindAudio() {
-    audio.addEventListener('play', () => { S.playing = true; renderNowPlaying(); syncRows(); });
+    audio.addEventListener('play', () => { radioRetry = 0; S.playing = true; renderNowPlaying(); syncRows(); });
     audio.addEventListener('pause', () => { S.playing = false; renderNowPlaying(); syncRows(); });
     audio.addEventListener('timeupdate', () => {
       const t = audio.currentTime || 0;
@@ -987,6 +1041,17 @@
     audio.addEventListener('error', () => {
       if (S.loading || !S.current || audioKey !== S.current.key) return;
       if (!audio.error) return;
+      // 电台直播流偶发断线：自动重连最多 2 次，仍不通再报失败
+      if (S.current.radio && radioRetry < 2) {
+        radioRetry++;
+        const t = S.current, my = token;
+        toast('电台连接中断，正在重试（' + radioRetry + '/2）…', 1800);
+        setTimeout(() => {
+          if (my !== token || !S.current || S.current.key !== t.key) return;
+          try { audio.src = t.url; audio.play().catch(() => {}); } catch (e) {}
+        }, 1500);
+        return;
+      }
       failCurrent(S.current, token, new Error('音频加载失败（错误码 ' + audio.error.code + '）'));
     });
   }
@@ -1013,6 +1078,7 @@
    * 收藏 / 歌单 / 队列
    * ============================================================ */
   function toggleFav(track) {
+    if (track && track.radio) { if (window.MusicRadio) window.MusicRadio.toggleFav(track); return; }
     const i = S.favorites.findIndex((x) => x.key === track.key);
     if (i >= 0) { S.favorites.splice(i, 1); toast('已取消收藏'); }
     else { S.favorites.unshift(track); toast('已收藏'); }
@@ -1554,7 +1620,13 @@
   }
 
   function handleAction(act, el, e) {
+    if (window.MusicRadio && window.MusicRadio.action(act, el, e)) return true;
     switch (act) {
+      case 'src-info': {
+        const info = SRC_INFO[el.dataset.info];
+        if (info) openModal(info.title, `<div class="info-doc">${info.body}</div>`);
+        return true;
+      }
       case 'play': {
         if (e) e.stopPropagation();
         const row = el.closest('.row');
@@ -1939,6 +2011,7 @@
       if (e.origin !== location.origin || !e.data || e.data.type !== 'xz-theme') return;
       if (e.data.theme === 'dark' || e.data.theme === 'light') applyTheme(e.data.theme, true);
     });
+    if (window.MusicRadio) window.MusicRadio.init(S, { ls, toast, renderMain, renderNowPlaying });
     renderShellNav();
     renderMain();
     renderNowPlaying();

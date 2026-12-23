@@ -11600,7 +11600,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261222-7';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261223-2';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -11649,11 +11649,11 @@
     { k: 'yuanbao', attr: 'fxapp', v: 'yuanbao', n: '元宝搜索', i: 'os/icons/yuanbao.png', g: 'grid' },
     { k: 'notes', attr: 'act', v: 'notes', n: '便签', i: 'os/icons/stickies.svg', g: 'grid' },
     { k: 'clock', attr: 'act', v: 'clock', n: '时钟', i: 'os/icons/clock.svg', g: 'grid' },
-    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music.svg', g: 'grid' },
     { k: 'settings', attr: 'act', v: 'settings', n: '设置', i: 'os/icons/settings.png', g: 'dock', lock: true },
     { k: 'term', attr: 'act', v: 'term', n: '终端', i: 'os/icons/terminal.png', g: 'dock' },
-    { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'dock' },
-    { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' }
+    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music.svg', g: 'dock' },
+    { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' },
+    { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'grid' }
   ];
   var APP_KEYS = APP_MANIFEST.map(function (a) { return a.k; });
   var APP_BY = {};
@@ -11664,7 +11664,8 @@
      home 三段互斥并覆盖全部 key（含 12-18 新增消消乐 match3、国际象棋 chess、中国象棋 xiangqi、连连看 lianlian、推箱子 sokoban、黑白棋 othello，共 27 枚）；settings 固定 dock[0]、永不隐藏。
      隐藏项彻底不渲染（主屏自然挤位 / Dock 留空槽）；跨区拖拽为移入移出，不对调；主屏内跨屏拖拽为移入目标屏。
      v4（固定 20 一屏）/ v3（home 扁平数组）/ v2（order 全序）/ 更早数组格式在 appsReadState 里自动打平、按当前容量重切并落盘；
-     v5 若存的 cap 与本机实算不符（换机型 / 横竖屏 / 拆折叠屏），同样按新容量重排（顺序不变，超出的顺延，空页收回）。 */
+     v5 若存的 cap 与本机实算不符（换机型 / 横竖屏 / 拆折叠屏），同样按新容量重排（顺序不变，超出的顺延，空页收回）；
+     2026-12-23 起默认 Dock 为 设置/终端/音乐/Safari，访达回归主屏；老存档若 Dock 仍是默认四枚则一次性互换，已自定义的排布不动。 */
   var APPS_DOCK_N = 4;
   var APPS_PAGE_ROWS_MIN = 4, APPS_PAGE_ROWS_MAX = 7;   // 每屏行数上下限（列固定 4）
   var appsCapCache = { key: '', cap: 20 };
@@ -11791,11 +11792,29 @@
     });
     return { v: 5, home: outPages, dock: outDock, hidden: outHidden, origin: outOrigin, pg: Math.max(0, Math.min(outPages.length - 1, pg | 0)), cap: cap };
   }
+  // 2026-12-23：默认 Dock 访达(doc) → 音乐(music)；仅对未自定义过 Dock 的旧存档一次性互换，已自定义排布不动
+  function appsMigrateDockMusic(raw, cap) {
+    if (!raw || raw.v !== 5 || !Array.isArray(raw.home) || !Array.isArray(raw.dock)) return raw;
+    try { if (localStorage.getItem(APPS_KEY + '.dockMusicV2') === '1') return raw; } catch (e) {}
+    if (raw.dock.join(',') !== 'settings,term,doc,fx') return raw;
+    var flat = appsFlattenPages(raw.home);
+    var mi = flat.indexOf('music');
+    if (mi < 0) return raw;
+    flat[mi] = 'doc';
+    var di = flat.indexOf('doc');
+    if (di > -1 && di !== mi) flat[di] = 'music';
+    raw.home = appsChunk(flat, cap);
+    raw.dock = ['settings', 'term', 'music', 'fx'];
+    appsWriteState({ home: raw.home, dock: raw.dock, hidden: raw.hidden, origin: raw.origin, pg: raw.pg });
+    try { localStorage.setItem(APPS_KEY + '.dockMusicV2', '1'); } catch (e) {}
+    return raw;
+  }
   function appsReadState() {
     var raw;
     try { raw = JSON.parse(localStorage.getItem(APPS_KEY) || 'null'); } catch (e) { raw = null; }
     var cap = appsPageCap();
     if (raw && raw.v === 5 && Array.isArray(raw.home) && Array.isArray(raw.dock)) {
+      raw = appsMigrateDockMusic(raw, cap);
       if ((raw.cap | 0) === cap) return appsSanitize(raw.home, raw.dock, raw.hidden, raw.origin, raw.pg, cap);
       // 机型 / 视口容量变了（换机、横竖屏、折叠屏展开）：顺序打平按新容量重切并落盘（大屏合并、小屏顺延）
       var s5 = appsSanitize(appsChunk(appsFlattenPages(raw.home), cap), raw.dock, raw.hidden, raw.origin, raw.pg, cap);
@@ -13257,7 +13276,7 @@
     if (id === 'scr-music') {
       var ms = document.getElementById(id);
       var mf = ms && ms.querySelector('.ms-frame');
-      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261222-2#theme=light';
+      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261223-2#theme=light';
     }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;
