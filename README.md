@@ -1,4 +1,4 @@
-[![Aunger OS · 浏览器里的个人桌面](readme-hero.png)](https://os.l1n2.com)
+![Aunger OS · 浏览器里的个人桌面](readme-hero.png)
 
 [Website](https://os.l1n2.com) · [电脑版](https://os.l1n2.com/desktop) · [手机版](https://os.l1n2.com/mobile) · [GitHub](https://github.com/aunger01/AungerOS)
 
