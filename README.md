@@ -40,5 +40,5 @@ python3 -m http.server 8000
 ## 说明与协议
 
 - **隐私**：不收集访客数据，埋点与多人光标默认关闭；仓库不含账号、令牌等凭据，通讯录为演示数据。
-- **来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已脱离 fork 网络、独立演进，不同步上游；原作者版权与许可保留在 [LICENSE](LICENSE)。
+- **来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已脱离 fork 网络、独立演进，不同步上游。[LICENSE](LICENSE) 保留原作者版权与 MIT 许可，并另行载明 Aunger OS 后续重写与新增部分的版权归 Aunger 所有。
 - **协议**：[MIT](LICENSE)。内置第三方库遵循各自协议；纸牌牌面素材取自 [CardMeister](https://github.com/cardmeister/cardmeister.github.io)（公有领域）。案例页与同源内嵌页各自保留原有许可。
