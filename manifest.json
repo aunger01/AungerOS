@@ -17,19 +17,19 @@
       "purpose": "any"
     },
     {
-      "src": "/os/icons/aunger-192-v4.png",
+      "src": "/os/icons/aunger-192-v5.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/os/icons/aunger-512-v4.png",
+      "src": "/os/icons/aunger-512-v5.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/os/icons/aunger-1024-v4.png",
+      "src": "/os/icons/aunger-1024-v5.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"

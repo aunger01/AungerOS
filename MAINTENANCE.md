@@ -60,7 +60,7 @@ apple-touch-icon.png / apple-touch-icon-precomposed.png  历史遗留，勿当�
 favicon.ico             站点根 favicon（16/32/48/64 四档 ICO，**RGBA 透明圆角版**，2026-12-23 与 v4 浅色图标同轮廓；与 site/favicon.ico 是两个文件，后者属 /site/ 子站不动）
 os/icons/aunger-{32,48,64}-v3.png  **圆角透明版** v3 浅色图标（站内直接显示：菜单栏 logo-ic 17px、浏览器标签、站内 Safari 标签页 .fav、手机 fx-pill 小图标 / 安杰主页图标；沿原画底板圆角轮廓裁出，脚本 `_icon_work/make_round_icons.py`）
 os/icons/aunger-{32,64}-dark-v4.png  2026-12-23 新增的**深色模式站内图标**（深蓝底板，透明圆角，与浅色图标同轮廓）；仅桌面页 `desktop.html` 随 `data-theme` 切换：favicon 由内联脚本换 href、菜单栏由 `os/os.css` 显隐 `.logo-ic-dark` / `.logo-ic-light`，PWA/主屏图标不受影响。脚本 `_icon_work/make_dark_icons.py`
-os/icons/aunger-{192,512,1024}-v4.png  2026-12-23 的**浅色标准圆角图标**（透明角，超椭圆 squircle n≈5，四角完整圆弧）；manifest 引用，解决「电脑端保存到桌面 logo 仍是方形」（2026-12-23 圣上点出）。**分工**：iOS 主屏 apple-touch-icon-v3.png 仍须无 alpha 满幅方形（带 alpha 会被 iOS 静默忽略）；直接从桌面安装/保存的 192/512/1024 用 v4 透明圆角版，生成的两张原画与蒙版脚本在 `_icon_work/make_dark_icons.py`
+os/icons/aunger-{192,512,1024}-v5.png  2026-12-23 的**浅色标准圆角图标**（透明角，超椭圆 squircle n≈5，四角完整圆弧）；manifest 引用，解决「电脑端保存到桌面 logo 仍是方形」（2026-12-23 圣上点出）。**分工**：iOS 主屏 apple-touch-icon-v3.png 仍须无 alpha 满幅方形（带 alpha 会被 iOS 静默忽略）；直接从桌面安装/保存的 192/512/1024 用 v5 透明圆角版（v4 干净 URL 曾在部署窗口被 CF 边缘缓存成软 404，故升位作废），生成的两张原画与蒙版脚本在 `_icon_work/make_dark_icons.py`
 image-slot.js           上游 omelette 脚手架的 `<image-slot>` 组件，桌面页加载，保持原样别接业务
 os/                     电脑版脚本、样式、素材
   wm.js                 窗口管理（拖拽/缩放/最小化/层级）
@@ -709,10 +709,10 @@ window.addEventListener('message', onToolMsg);
 配套：
 
 - `functions/index.js` 用 `env.ASSETS.fetch()` 取目标页正文后 **200 直出**，异常才 `Response.redirect(...,302)` 兜底；
-- `manifest.json` 的 icons 192/512/1024 指向 `os/icons/aunger-{192,512,1024}-v4.png`（浅色透明圆角，桌面安装/保存显示标准圆角），180 仍指向 `/apple-touch-icon-v3.png`，MIME 见 §5.3；
+- `manifest.json` 的 icons 192/512/1024 指向 `os/icons/aunger-{192,512,1024}-v5.png`（浅色透明圆角，桌面安装/保存显示标准圆角），180 仍指向 `/apple-touch-icon-v3.png`，MIME 见 §5.3；
 - 三个页面 head 统一 `<link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />`，**不要**再加 `sizes` 与 `apple-touch-icon-precomposed`（旧 WebKit 会误判跳过）。
 
-- 以上三条（无 alpha / 改文件名 / 200）**只管 `apple-touch-icon-v3.png`**（iOS 主屏，系统自己裁圆角）；`favicon.ico`、`os/icons/aunger-{32,48,64}-v3.png`、`aunger-{32,64}-dark-v4.png` 以及 manifest 的 192/512/1024（`*-v4.png`）都是刻意透明圆角版 + 可带 `?v=`，别照着这三条去改方。2026-12-23 起 manifest 大图改透明圆角后，桌面端安装/保存的 logo 不再是方块；iOS 主屏仍取 `apple-touch-icon-v3.png` 不受影响。
+- 以上三条（无 alpha / 改文件名 / 200）**只管 `apple-touch-icon-v3.png`**（iOS 主屏，系统自己裁圆角）；`favicon.ico`、`os/icons/aunger-{32,48,64}-v3.png`、`aunger-{32,64}-dark-v4.png` 以及 manifest 的 192/512/1024（`*-v5.png`）都是刻意透明圆角版 + 可带 `?v=`，别照着这三条去改方。2026-12-23 起 manifest 大图改透明圆角后，桌面端安装/保存的 logo 不再是方块；iOS 主屏仍取 `apple-touch-icon-v3.png` 不受影响。
 排查顺序：图标本身是否 RGB 无透明（**仅** `apple-touch-icon-v3.png`；其余站内小图标、favicon 与 manifest 大图都是刻意透明的圆角版，别混）→ URL 是否干净 → 入口是否 200 → manifest MIME → 最后才怀疑 iOS 缓存（**已添加的书签不会自动刷新，必须删掉重加**）。
 
 ---
