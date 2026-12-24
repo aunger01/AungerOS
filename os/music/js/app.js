@@ -701,7 +701,7 @@
     const builtin = availableSources().filter((id) => id !== 'kuwo').map((id) => {
       const b = BUILTIN[id];
       return `<div class="src-row"><span class="sb sb-${b.tone}">${b.name}</span>
-        <span class="s-grow s-meta">公开接口 · 自动换源</span>
+        <span class="s-grow s-meta">公开接口</span>
         <span class="s-ok">已接入</span></div>`;
     }).join('') + `<div class="src-row"><span class="sb sb-kw">酷我</span>
         <span class="s-grow s-meta">公开搜索 · 取链需洛雪脚本</span>
