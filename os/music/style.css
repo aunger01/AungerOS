@@ -103,6 +103,8 @@ h2,h3,p{margin:0}
 .q-clear svg{width:12px;height:12px}
 .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
 .top-right{display:flex;align-items:center;justify-content:flex-end;flex:none}
+/* 手机端「我的」页居中标题：桌面端一律不占位，仅手机断点 + is-mine-top 时显示 */
+.mobile-top-title{display:none}
 /* 桌面顶栏与三栏同宽对齐：品牌=侧栏 206px、设置=右栏 326px，搜索框与中间内容区同心 */
 @media (min-width:981px){
   .topbar{gap:0}
@@ -669,7 +671,6 @@ button.fc-cov{border:0;padding:0;font:inherit;cursor:pointer;transition:transfor
   .mchip.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:660}
   /* 手机顶栏：「我的」显示左音乐 logo + 居中「我的」+ 右设置齿轮；搜索页只显示搜索框；其余页不显示 */
   .topbar{display:none;position:relative;height:50px;padding:0 14px;gap:10px;background:transparent;border-bottom:0}
-  .mobile-top-title{display:none}
   body.is-mine-top .topbar,body.is-search .topbar{display:flex}
   body.is-mine-top .topbar .searchbox{display:none}
   body.is-mine-top .mobile-top-title{

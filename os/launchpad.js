@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261224-26';
+  var V = '20261224-27';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
