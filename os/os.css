@@ -916,3 +916,22 @@ html[data-theme="light"] .dw-n-cnt { background: rgba(28, 24, 34, 0.1); }
   .dw { border-radius: 20px; }
   .dw-c-time { font-size: 48px; }
 }
+
+/* ============================================================
+   P0 · 深色外观窗口顶栏（2026-12-24）
+   只压暗 .win-bar 与 .win-title，应用内部留待下一批逐窗适配；
+   浅色外观不命中，各应用原有浅色顶栏与标题字色完全保留。
+   访达 / Safari / 通讯录顶栏内有自定义控件，连同窗口内部一起留到下一批；
+   终端独立深浅态 .term-light 也保留原样。
+   ============================================================ */
+:root {
+  --os-win-bar: rgba(20, 18, 28, 0.92);
+  --os-win-bar-ink: rgba(255, 255, 255, 0.76);
+}
+html[data-theme="dark"] .window:not(.app-finder):not(.app-web):not(.app-ct):not(.term-light) .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme="dark"] .window:not(.app-finder):not(.app-web):not(.app-ct):not(.term-light) .win-title {
+  color: var(--os-win-bar-ink);
+}

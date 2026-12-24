@@ -550,3 +550,60 @@ body.is-locked .ios-sticker {
   caret-color: #43e97b;
   margin-left: 6px;
 }
+
+/* ============================================================
+   P0 · 页内顶栏随深色环境压暗（2026-12-24）
+   只命中 .nav（nav() 单模板 28 处），各屏内部仍保持原浅色，留待下一批；
+   触发：系统深色外观，或深色 / 自选壁纸；浅色系统 + 浅色壁纸下完全不变。
+   ============================================================ */
+:root {
+  --ios-nav-dark-bg: rgba(20, 18, 28, 0.92);
+  --ios-nav-dark-ink: rgba(255, 255, 255, 0.9);
+  --ios-nav-dark-back: #6cb6ff;
+}
+@media (prefers-color-scheme: dark) {
+  .nav { background: var(--ios-nav-dark-bg); border-bottom-color: rgba(255, 255, 255, 0.1); }
+  .nav .ttl { color: var(--ios-nav-dark-ink); }
+  .nav .back { color: var(--ios-nav-dark-back); }
+}
+html[data-ios-wall="night"] .nav,
+html[data-ios-wall="aurora"] .nav,
+html[data-ios-wall="ocean"] .nav,
+html[data-ios-wall="dusk"] .nav,
+html[data-ios-wall="custom"] .nav {
+  background: var(--ios-nav-dark-bg);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+html[data-ios-wall="night"] .nav .ttl,
+html[data-ios-wall="aurora"] .nav .ttl,
+html[data-ios-wall="ocean"] .nav .ttl,
+html[data-ios-wall="dusk"] .nav .ttl,
+html[data-ios-wall="custom"] .nav .ttl { color: var(--ios-nav-dark-ink); }
+html[data-ios-wall="night"] .nav .back,
+html[data-ios-wall="aurora"] .nav .back,
+html[data-ios-wall="ocean"] .nav .back,
+html[data-ios-wall="dusk"] .nav .back,
+html[data-ios-wall="custom"] .nav .back { color: var(--ios-nav-dark-back); }
+
+/* 音乐屏衔接：深色环境下顶栏与音乐 iframe 顶缘同色实边，盖住 iframe 顶部橙色光晕透出的 1px 暖线
+   （ios26.css 后加载，此处用 html 前缀提高特异性，不改 ios26.css、不 bump 其版本戳） */
+@media (prefers-color-scheme: dark) {
+  html .scr.music, html .scr.music .ms-frame { background: #19151f; }
+  html .scr.music .nav { border-bottom-color: #19151f; }
+  html .scr.music .ms-frame { border-top: 1px solid #19151f; }
+}
+html[data-ios-wall="night"] .scr.music,
+html[data-ios-wall="aurora"] .scr.music,
+html[data-ios-wall="ocean"] .scr.music,
+html[data-ios-wall="dusk"] .scr.music,
+html[data-ios-wall="custom"] .scr.music { background: #19151f; }
+html[data-ios-wall="night"] .scr.music .ms-frame,
+html[data-ios-wall="aurora"] .scr.music .ms-frame,
+html[data-ios-wall="ocean"] .scr.music .ms-frame,
+html[data-ios-wall="dusk"] .scr.music .ms-frame,
+html[data-ios-wall="custom"] .scr.music .ms-frame { background: #19151f; border-top: 1px solid #19151f; }
+html[data-ios-wall="night"] .scr.music .nav,
+html[data-ios-wall="aurora"] .scr.music .nav,
+html[data-ios-wall="ocean"] .scr.music .nav,
+html[data-ios-wall="dusk"] .scr.music .nav,
+html[data-ios-wall="custom"] .scr.music .nav { border-bottom-color: #19151f; }
