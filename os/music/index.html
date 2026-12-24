@@ -11,15 +11,21 @@
    内嵌在 Aunger OS 里时，宿主用 #theme=dark|light 传当前 OS 主题（hash 不进请求，离线缓存按无 hash 命中），
    随后变更走 postMessage({type:'xz-theme', theme})；此时不写 localStorage，跟随 OS 而变。 */
 (function () {
-  var t = 'auto';
+  var saved = 'auto';
+  try { saved = JSON.parse(localStorage.getItem('aunger-music:v1:theme') || '"auto"'); } catch (e) {}
+  if (saved !== 'light' && saved !== 'dark') saved = 'auto';
+  // 用户在「设置」里显式选过深浅色时，显式偏好优先；默认自动，跟随系统 / OS 主题
+  try {
+    var ac = JSON.parse(localStorage.getItem('aunger-music:v1:accent') || '"orange"');
+    document.documentElement.dataset.accent = ['orange','green','red','yellow','blue','mono'].indexOf(ac) >= 0 ? ac : 'orange';
+  } catch (e) { document.documentElement.dataset.accent = 'orange'; }
+  if (saved !== 'auto') { document.documentElement.dataset.theme = saved; return; }
   var m = /(?:^|[#&])theme=(dark|light)(?:&|$)/.exec(location.hash || '');
   if (m) { document.documentElement.dataset.theme = m[1]; document.documentElement.dataset.osTheme = '1'; return; }
-  try { t = JSON.parse(localStorage.getItem('aunger-music:v1:theme') || '"auto"'); } catch (e) {}
-  if (t !== 'light' && t !== 'dark') t = 'auto';
-  document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.theme = 'auto';
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=20261223-6">
+<link rel="stylesheet" href="style.css?v=20261224-26">
 </head>
 <body>
 <div class="stage">
@@ -28,11 +34,10 @@
     <!-- ============ 顶栏 ============ -->
     <header class="topbar">
       <div class="brand">
-        <span class="logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6.2l10-2v11.3"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>
-        </span>
-        <div class="brand-txt"><b>音乐</b><span>在线搜索 · 自定义音源 · 本地音乐</span></div>
+        <img class="app-logo" src="../icons/music-v2.png?v=20261223-3" alt="" aria-hidden="true">
+        <div class="brand-txt"><b>音乐</b><span>在线 · 本地 · 自定义音源</span></div>
       </div>
+      <div class="mobile-top-title" aria-hidden="true">我的</div>
 
       <form class="searchbox" id="search-form" role="search" autocomplete="off">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="m20 20-3.7-3.7"/></svg>
@@ -42,17 +47,12 @@
         </button>
       </form>
 
-      <div class="top-actions">
-        <button type="button" class="icon-btn" id="btn-theme" title="外观：跟随系统（点击切换）" aria-label="切换外观"></button>
-        <button type="button" class="btn ghost" id="btn-import" title="导入本地音频（mp3 / flac / m4a / wav / ogg，可同时选 .lrc 歌词）">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4.5m0 0L7.6 8.9M12 4.5l4.4 4.4"/><path d="M4.5 15.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
-          <span>导入本地</span>
+      <div class="top-right">
+        <button type="button" class="icon-btn top-settings" id="btn-settings" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
     </header>
-
-    <!-- ============ 窄屏横向导航 ============ -->
-    <nav class="mobile-nav" id="mobile-nav"></nav>
 
     <!-- ============ 主体 ============ -->
     <div class="body">
@@ -131,6 +131,9 @@
       </div>
     </footer>
 
+    <!-- ============ 窄屏横向导航 ============ -->
+    <nav class="mobile-nav" id="mobile-nav"></nav>
+
     <!-- ============ 沉浸式「正在播放」 ============ -->
     <section class="npv" id="npv" aria-hidden="true" aria-label="正在播放">
       <div class="npv-bg" id="npv-bg"></div>
@@ -139,8 +142,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="npv-top-txt"><span>正在播放</span><b id="npv-top-title">未在播放</b></div>
-        <button type="button" class="icon-btn" id="npv-queue" title="播放队列" aria-label="播放队列">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h9.2M4 17.5h9.2"/><path d="M15.8 12.3 20.4 15l-4.6 2.7z" fill="currentColor" stroke="none"/></svg>
+        <button type="button" class="icon-btn" id="npv-more" title="更多操作" aria-label="更多操作">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
         </button>
       </header>
       <div class="npv-main">
@@ -210,10 +213,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/store.js?v=20261223-6"></script>
-<script src="js/providers.js?v=20261223-6"></script>
-<script src="js/lx.js?v=20261223-6"></script>
-<script src="js/radio.js?v=20261223-6"></script>
-<script src="js/app.js?v=20261223-6"></script>
+<script src="js/store.js?v=20261224-26"></script>
+<script src="js/providers.js?v=20261224-26"></script>
+<script src="js/lx.js?v=20261224-26"></script>
+<script src="js/radio.js?v=20261224-26"></script>
+<script src="js/app.js?v=20261224-26"></script>
 </body>
 </html>

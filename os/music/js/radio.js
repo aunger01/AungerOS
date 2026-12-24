@@ -21,9 +21,18 @@
 
   const HOSTS = ['https://de1.api.radio-browser.info', 'https://fi1.api.radio-browser.info'];
   const LIMIT = 30;
+  const DIR_CACHE_KEY = 'radioDir';
   let S = null;
   let api = null;
   let reqSeq = 0;
+  function cacheKey() { return S.radio.scope + '|' + (S.radio.q || ''); }
+  function readCache() {
+    const c = api.ls.get(DIR_CACHE_KEY, null);
+    return c && Array.isArray(c.list) && c.key === cacheKey() ? c : null;
+  }
+  function saveCache(list) {
+    api.ls.set(DIR_CACHE_KEY, { key: cacheKey(), list, at: Date.now() });
+  }
 
   function https(u) {
     return String(u || '').replace(/^http:\/\//i, 'https://');
@@ -63,7 +72,7 @@
       artist,
       album: '电台直播',
       cover: https(raw.favicon || raw.cover || ''),
-      source: 'radio',
+      source: raw.source === 'radioCustom' ? 'radioCustom' : 'radio',
       url,
       codec,
       hls: isHls(url),
@@ -81,7 +90,7 @@
     if (i >= 0) { S.radioFav.splice(i, 1); api.toast('已取消收藏电台'); }
     else { S.radioFav.unshift({ key: t.key, title: t.title, artist: t.artist, cover: t.cover, url: t.url, codec: t.codec, hls: t.hls }); api.toast('已收藏电台：' + t.title); }
     api.ls.set('radioFav', S.radioFav);
-    if (S.view === 'radio') api.renderMain();
+    if (S.view === 'radio' || S.view === 'radio-fav' || S.view === 'mine') api.renderMain();
     api.renderNowPlaying();
   }
   function radioBadge(t) {
@@ -112,7 +121,11 @@
 
   function view(state) {
     S = state;
-    const tab = S.radio.tab;
+    // 底部「电台」只显示在线目录；收藏 / 自定义归到「我的」里，由各自的视图驱动
+    const tab = S.view === 'radio' ? 'directory'
+      : S.view === 'radio-fav' ? 'fav'
+        : S.view === 'radio-custom' ? 'custom' : S.radio.tab;
+    S.radio.tab = tab;
     const list = currentList();
     const st = S.radio;
     let tools = '';
@@ -140,39 +153,51 @@
     }
     let body;
     if (st.state === 'loading') body = '<div class="r-empty"><span class="spinner"></span><span>正在获取电台目录…</span></div>';
-    else if (st.state === 'error') body = `<div class="r-empty"><b>目录暂时连不上</b><span>${esc(st.err || '稍后再试，或切到「我的收藏」/「自定义」')}</span><button type="button" class="btn sm" data-act="radio-refresh">重试</button></div>`;
+    else if (st.state === 'error') body = `<div class="r-empty"><b>目录暂时连不上</b><span>${esc(st.err || '稍后再试')}</span><button type="button" class="btn sm" data-act="radio-refresh">重试</button></div>`;
     else if (!list.length) {
-      const hint = tab === 'directory' ? '换个关键词，或切到「全球热门」' : (tab === 'fav' ? '去「在线目录」挑一个，点曲目右侧的心形收藏' : '填名称和直播流地址添加');
+      const hint = tab === 'directory' ? '换个关键词，或切到「全球热门」' : (tab === 'fav' ? '去「电台」在线目录挑一个，点曲目右侧的心形收藏' : '填名称和直播流地址添加');
       body = `<div class="r-empty"><b>这里还没有电台</b><span>${hint}</span></div>`;
     } else body = `<div class="r-list">${list.map(rowHTML).join('')}</div>`;
 
+    const heading = tab === 'fav' ? '我的电台（收藏）' : tab === 'custom' ? '自定义电台' : '电台 · 在线目录';
     return `<section class="view r-view">
       <div class="vhead">
-        <div><h2>电台</h2><div class="vsub">直播流需联网，不支持离线；部分电台受跨域 / 防盗链限制可能连不上</div></div>
+        <div><h2>${heading}</h2><div class="vsub">直播流需联网，不支持离线；部分电台受跨域 / 防盗链限制可能连不上</div></div>
         <div class="vacts">${tab === 'directory' ? `<button type="button" class="btn" data-act="radio-refresh">刷新目录</button>` : ''}</div>
-      </div>
-      <div class="chips r-tabs">
-        <button type="button" class="chip ${tab === 'fav' ? 'on' : ''}" data-act="radio-tab" data-tab="fav">我的收藏 <span class="cnt">${S.radioFav.length}</span></button>
-        <button type="button" class="chip ${tab === 'directory' ? 'on' : ''}" data-act="radio-tab" data-tab="directory">在线目录</button>
-        <button type="button" class="chip ${tab === 'custom' ? 'on' : ''}" data-act="radio-tab" data-tab="custom">自定义 <span class="cnt">${S.radioCustom.length}</span></button>
       </div>
       ${tools}
       ${body}
     </section>`;
   }
 
+  function enter(tab) { setTab(tab); }
+
   function setTab(tab) {
     S.radio.tab = tab;
     S.radio.err = '';
     if (tab === 'fav') { S.radio.state = 'idle'; S.radio.list = S.radioFav.map(makeTrack); }
     else if (tab === 'custom') { S.radio.state = 'idle'; S.radio.list = S.radioCustom.map(makeTrack); }
-    else loadDirectory();
+    else {
+      // 首次进入或换条件才请求；已有缓存直接显示，点「刷新目录」或搜索时才重新拉取
+      const cached = readCache();
+      if (cached) { S.radio.state = 'idle'; S.radio.list = cached.list; }
+      else loadDirectory();
+      return;
+    }
     api.renderMain();
   }
 
-  async function loadDirectory() {
+  async function loadDirectory(force) {
     const my = ++reqSeq;
     S.radio.tab = 'directory';
+    const cached = force ? null : readCache();
+    if (cached) {
+      S.radio.state = 'idle';
+      S.radio.list = cached.list;
+      S.radio.err = '';
+      api.renderMain();
+      return;
+    }
     S.radio.state = 'loading';
     S.radio.list = [];
     S.radio.err = '';
@@ -200,12 +225,21 @@
           .sort((a, b) => (a.hls - b.hls) || String(b.codec || '').localeCompare(String(a.codec || '')));
         S.radio.list = list;
         S.radio.state = 'idle';
+        saveCache(list);
         api.renderMain();
         if (!list.length) api.toast('没有符合条件的 HTTPS 电台，换个关键词试试');
         return;
       } catch (e) { lastErr = e && e.message ? e.message : '网络请求失败'; }
     }
     if (my !== reqSeq) return;
+    const fallback = readCache();
+    if (fallback && fallback.list.length) {
+      S.radio.list = fallback.list;
+      S.radio.state = 'idle';
+      api.renderMain();
+      api.toast('刷新失败，仍显示上次目录');
+      return;
+    }
     S.radio.state = 'error';
     S.radio.err = lastErr;
     api.renderMain();
@@ -222,7 +256,7 @@
       return;
     }
     if (S.radioCustom.some((x) => x.url === url)) { msg.textContent = '这个地址已经添加过了'; return; }
-    const t = makeTrack({ name, url, stationuuid: 'custom-' + url, country: '自定义', tags: isHls(url) ? 'HLS' : '直播' });
+    const t = makeTrack({ name, url, stationuuid: 'custom-' + url, country: '自定义', tags: isHls(url) ? 'HLS' : '直播', source: 'radioCustom' });
     S.radioCustom.unshift({ key: t.key, title: t.title, artist: t.artist, cover: '', url: t.url, codec: t.codec, hls: t.hls });
     api.ls.set('radioCustom', S.radioCustom);
     $('#rc-name').value = '';
@@ -235,8 +269,8 @@
   function action(act, el, e) {
     switch (act) {
       case 'radio-tab': setTab(el.dataset.tab); return true;
-      case 'radio-scope': S.radio.scope = el.dataset.scope; S.radio.q = ''; loadDirectory(); return true;
-      case 'radio-refresh': loadDirectory(); return true;
+      case 'radio-scope': S.radio.scope = el.dataset.scope; S.radio.q = ''; loadDirectory(true); return true;
+      case 'radio-refresh': loadDirectory(true); return true;
       case 'radio-fav': {
         if (e) e.stopPropagation();
         const row = el.closest('.row');
@@ -268,12 +302,15 @@
       if (!e.target || e.target.id !== 'r-search') return;
       e.preventDefault();
       S.radio.q = (($('#r-q') || {}).value || '').trim();
-      loadDirectory();
+      loadDirectory(true);
     });
   }
 
   global.MusicRadio = {
-    init, view, action, currentList, toggleFav, isFav, radioBadge, sourceName: () => '电台',
+    init, view, action, currentList, enter, toggleFav, isFav, radioBadge,
+    favTracks: () => S.radioFav.map(makeTrack),
+    customTracks: () => S.radioCustom.map(makeTrack),
+    sourceName: () => '电台',
     playHint: (t) => (t && t.hls ? '这条是 HLS 直播流，Safari 可直接播放；Chrome / Edge 通常因跨域限制无法播放，建议换 MP3/AAC 电台' : ''),
   };
 })(window);

@@ -6,7 +6,7 @@
   if (window.XZMusic) return;
 
   // os/music/index.html 的版本戳（与手机端 ios/apps.js 里同一串，改播放器任何文件都要递增，iframe URL 换新缓存随之失效）
-  var SRC = 'os/music/index.html?v=20261223-6';
+  var SRC = 'os/music/index.html?v=20261224-26';
 
   function osTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';

@@ -19,6 +19,7 @@
 新功能会自动进清单，用户下次联网打开就能在「离线与存储」里下载。
 """
 import os
+import posixpath
 import re
 import sys
 import json
@@ -155,7 +156,7 @@ def build(root):
             if not u or u.startswith(('http://', 'https://', '//', 'data:', 'javascript:')):
                 continue
             if not u.startswith('/'):
-                u = '/os/music/' + u.lstrip('./')
+                u = posixpath.normpath(posixpath.join('/os/music', u))
             if u not in music_files:
                 music_files.append(u)
         if mv and ('/os/music/index.html?v=' + mv) not in music_files:
