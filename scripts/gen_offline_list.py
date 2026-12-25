@@ -180,8 +180,8 @@ def build(root):
         {'id': 'zhsl', 'name': '召唤神龙（原版引擎）',
          'desc': '手机端召唤神龙的原版 Cocos 引擎、场景与骨骼素材（约 5.4MB）。',
          'files': walk_urls(root, 'ios/zhsl')},
-        {'id': 'music', 'name': '音乐播放器',
-         'desc': '音乐应用（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用。',
+        {'id': 'music', 'name': 'Ausic',
+         'desc': 'Ausic 音乐播放器（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用；上游为独立项目 aunger01/Ausic。',
          'files': music_files},
     ]
     # 去掉空包

@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261224-28';
+  var V = '20261225-43';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -12,7 +12,7 @@
     { id: 'fx', name: 'Safari', icon: 'os/icons/safari.png?v=' + V },
     { id: 'team', name: '通讯录', icon: 'os/icons/contacts.png?v=' + V },
     { calc: true, name: '计算器', icon: 'os/icons/calculator.png?v=' + V },
-    { music: true, name: '音乐', icon: 'os/icons/music-v2.png?v=20261223-3' },
+    { music: true, name: 'Ausic', icon: 'os/icons/music-v2.png?v=20261223-3' },
     { notes: true, name: '便签', icon: 'os/icons/stickies.svg?v=' + V },
     { clock: true, name: '时钟', icon: 'os/icons/clock.svg?v=20261215-28' },
     { g2048: true, name: '2048', icon: 'os/icons/2048.svg?v=20261215-20' },

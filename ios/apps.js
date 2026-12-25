@@ -10433,9 +10433,9 @@
      OS 手机端只有浅色，故固定传 #theme=light（hash 不进请求，离线缓存按无 hash 的 URL 命中）。
      版本戳与电脑端 os/music.js 的 SRC 保持同一串，改播放器资源时两处一起递增。 ---------- */
   function musicScr() {
-    return '<div class="scr music" id="scr-music">' + nav('主屏', '音乐') +
+    return '<div class="scr music" id="scr-music">' + nav('主屏', 'Ausic') +
       '<div class="scr-body ms-body">' +
-        '<iframe class="ms-frame" title="音乐播放器" allow="autoplay; fullscreen; clipboard-write"></iframe>' +
+        '<iframe class="ms-frame" title="Ausic" allow="autoplay; fullscreen; clipboard-write"></iframe>' +
       '</div>' +
     '</div>';
   }
@@ -11600,7 +11600,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261225-32';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-43';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -11677,7 +11677,7 @@
     { k: 'clock', attr: 'act', v: 'clock', n: '时钟', i: 'os/icons/clock.svg', g: 'grid' },
     { k: 'settings', attr: 'act', v: 'settings', n: '设置', i: 'os/icons/settings.png', g: 'dock', lock: true },
     { k: 'term', attr: 'act', v: 'term', n: '终端', i: 'os/icons/terminal.png', g: 'dock' },
-    { k: 'music', attr: 'act', v: 'music', n: '音乐', i: 'os/icons/music-v2.png', g: 'dock' },
+    { k: 'music', attr: 'act', v: 'music', n: 'Ausic', i: 'os/icons/music-v2.png', g: 'dock' },
     { k: 'fx', attr: 'act', v: 'fx', n: 'Safari', i: 'os/icons/safari.png', g: 'dock' },
     { k: 'doc', attr: 'act', v: 'doc', n: '文档', i: 'os/icons/finder.png', g: 'grid' }
   ];
@@ -13334,7 +13334,7 @@
     if (id === 'scr-music') {
       var ms = document.getElementById(id);
       var mf = ms && ms.querySelector('.ms-frame');
-      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261224-28#theme=' + stEffectiveTheme();
+      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261225-43#theme=' + stEffectiveTheme();
     }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;

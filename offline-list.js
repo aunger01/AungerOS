@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261225-eed4c7",
+  "v": "20261225-f4bab0",
   "shell": [
     "/",
     "/index.html",
@@ -28,15 +28,15 @@ self.XZ_OFFLINE = {
     "/os/apps.js?v=20261222-2",
     "/os/desk.js?v=20261215-4",
     "/os/statusbar.js?v=20261214-18",
-    "/os/launchpad.js?v=20261224-28",
-    "/os/dock.js?v=20261223-3",
+    "/os/launchpad.js?v=20261225-43",
+    "/os/dock.js?v=20261225-41",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
     "/os/widgets.js?v=20261215-29",
     "/os/menu.js?v=20261225-37",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261225-38",
+    "/offline-list.js?v=20261225-42",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261224-31",
     "/ios/ios26.css?v=20261225-32",
@@ -76,42 +76,42 @@ self.XZ_OFFLINE = {
     "/os/icons/safari.png",
     "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261225-32"
+    "/ios/apps.js?v=20261225-43"
   ],
-  "shellBytes": 2349044,
+  "shellBytes": 2349068,
   "packs": [
     {
       "id": "games",
       "name": "小游戏与小工具（电脑端）",
       "desc": "启动台里点开才加载的游戏与工具脚本，下载后离线也能玩。手机端游戏已内嵌在主程序里，无需单独下载。",
       "files": [
-        "/os/calc.js?v=20261224-28",
-        "/os/music.js?v=20261224-28",
-        "/os/notes.js?v=20261224-28",
-        "/os/clock.js?v=20261224-28",
-        "/os/2048.js?v=20261224-28",
-        "/os/snake.js?v=20261224-28",
-        "/os/minesweeper.js?v=20261224-28",
-        "/os/tetris.js?v=20261224-28",
-        "/os/gomoku.js?v=20261224-28",
-        "/os/catchcat.js?v=20261224-28",
-        "/os/sudoku.js?v=20261224-28",
-        "/os/sokoban.js?v=20261224-28",
-        "/os/lianlian.js?v=20261224-28",
-        "/os/othello.js?v=20261224-28",
-        "/os/match3.js?v=20261224-28",
-        "/os/chess.js?v=20261224-28",
-        "/os/xiangqi.js?v=20261224-28",
-        "/os/zhsl.js?v=20261224-28",
-        "/os/heli.js?v=20261224-28",
-        "/os/plane.js?v=20261224-28",
-        "/os/tyt.js?v=20261224-28",
-        "/os/dxg.js?v=20261224-28",
-        "/os/donkey.js?v=20261224-28",
-        "/os/solitaire.js?v=20261224-28",
-        "/os/doodle.js?v=20261224-28",
-        "/os/photopea.js?v=20261224-28",
-        "/os/settings.js?v=20261224-28",
+        "/os/calc.js?v=20261225-43",
+        "/os/music.js?v=20261225-43",
+        "/os/notes.js?v=20261225-43",
+        "/os/clock.js?v=20261225-43",
+        "/os/2048.js?v=20261225-43",
+        "/os/snake.js?v=20261225-43",
+        "/os/minesweeper.js?v=20261225-43",
+        "/os/tetris.js?v=20261225-43",
+        "/os/gomoku.js?v=20261225-43",
+        "/os/catchcat.js?v=20261225-43",
+        "/os/sudoku.js?v=20261225-43",
+        "/os/sokoban.js?v=20261225-43",
+        "/os/lianlian.js?v=20261225-43",
+        "/os/othello.js?v=20261225-43",
+        "/os/match3.js?v=20261225-43",
+        "/os/chess.js?v=20261225-43",
+        "/os/xiangqi.js?v=20261225-43",
+        "/os/zhsl.js?v=20261225-43",
+        "/os/heli.js?v=20261225-43",
+        "/os/plane.js?v=20261225-43",
+        "/os/tyt.js?v=20261225-43",
+        "/os/dxg.js?v=20261225-43",
+        "/os/donkey.js?v=20261225-43",
+        "/os/solitaire.js?v=20261225-43",
+        "/os/doodle.js?v=20261225-43",
+        "/os/photopea.js?v=20261225-43",
+        "/os/settings.js?v=20261225-43",
         "/os/icons/2048.svg",
         "/os/icons/catchcat.svg",
         "/os/icons/chess.svg",
@@ -139,7 +139,7 @@ self.XZ_OFFLINE = {
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
       ],
-      "bytes": 933056
+      "bytes": 933132
     },
     {
       "id": "media",
@@ -369,20 +369,20 @@ self.XZ_OFFLINE = {
     },
     {
       "id": "music",
-      "name": "音乐播放器",
-      "desc": "音乐应用（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用。",
+      "name": "Ausic",
+      "desc": "Ausic 音乐播放器（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用；上游为独立项目 aunger01/Ausic。",
       "files": [
-        "/os/music/index.html?v=20261224-28",
-        "/os/music/style.css?v=20261224-28",
+        "/os/music/index.html?v=20261225-43",
+        "/os/music/style.css?v=20261225-43",
         "/os/icons/music-v2.png?v=20261223-3",
-        "/os/music/js/store.js?v=20261224-28",
-        "/os/music/js/providers.js?v=20261224-28",
-        "/os/music/js/lx.js?v=20261224-28",
-        "/os/music/js/radio.js?v=20261224-28",
-        "/os/music/js/app.js?v=20261224-28"
+        "/os/music/js/store.js?v=20261225-43",
+        "/os/music/js/providers.js?v=20261225-43",
+        "/os/music/js/lx.js?v=20261225-43",
+        "/os/music/js/radio.js?v=20261225-43",
+        "/os/music/js/app.js?v=20261225-43"
       ],
-      "bytes": 274137
+      "bytes": 308261
     }
   ],
-  "totalBytes": 17331941
+  "totalBytes": 17366165
 };
