@@ -218,16 +218,14 @@
     if (body) body.innerHTML = '';
     if (box && !keepOpen) box.classList.remove('on');
   }
-  function openMLV(rel) {
-    if (!mloc || !mloc.map[rel]) return;
-    var f = mloc.map[rel];
-    var name = rel.lastIndexOf('/') > -1 ? rel.slice(rel.lastIndexOf('/') + 1) : rel;
-    var k = mKind(name, f.type);
+  // 预览层渲染：本机内存文件与 OS磁盘文件共用（f 只需是 Blob/File：有 size，可 slice）
+  function mlvRender(name, f, mtime, mime) {
     var box = document.getElementById('mlv'), body = document.getElementById('mlv-body'), ttl = document.getElementById('mlv-ttl');
     if (!box || !body) return;
+    var k = mKind(name, mime || f.type || '');
     closeMLV(true);
     if (ttl) ttl.textContent = name;
-    var foot = esc(mSize(f.size)) + ' · ' + esc(mTime(f.lastModified));
+    var foot = esc(mSize(f.size)) + ' · ' + esc(mTime(mtime));
     if (k === 'image') {
       body.innerHTML = '<div class="mlv-stage"><img class="mlv-img" alt="" /></div><p class="mlv-note">' + foot + '</p>';
       body.querySelector('img').src = mlvUrl(f);
@@ -265,8 +263,127 @@
     }
     box.classList.add('on');
   }
-
+  function openMLV(rel) {
+    if (!mloc || !mloc.map[rel]) return;
+    var f = mloc.map[rel];
+    var name = rel.lastIndexOf('/') > -1 ? rel.slice(rel.lastIndexOf('/') + 1) : rel;
+    mlvRender(name, f, f.lastModified, f.type);
+  }
   function foldIc() { return '<span class="fl-fold">' + SVG.folder + '</span>'; }
+
+  /* ---------- 文件 App · OS磁盘（os/fs.js，IndexedDB 虚拟盘；手机端轻量版）----------
+     路径 ['disk', id…]，与桌面访达同一份数据层（os/fs.js，库 xz-fs），数据存本机浏览器。
+     手机端：浏览、预览、新建文件夹、导入文件、重新命名、移到废纸篓、放回原处、清倒废纸篓。 */
+  var mdisk = { key: '', items: null, trail: null, byId: {}, hits: [], q: '', err: '', seq: 0 };
+  var mdiskMenu = null, mdiskSearchT = 0, mdiskSearchSeq = 0, mImportTarget = null, mImportIn = null;
+  function mdiskCurId() { return fp.length > 1 ? fp[fp.length - 1] : 'disk'; }
+  function mdToast(text) {
+    var t = document.createElement('div');
+    t.className = 'md-toast'; t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2200);
+  }
+  function mdErr(e) { mdToast((e && e.message) || '操作失败'); }
+  function loadMDisk(force) {
+    if (!window.XZFS || fp[0] !== 'disk') return;
+    var key = fp.join('|');
+    if (!force && mdisk.key === key && mdisk.items) return;
+    var id = mdiskCurId(), seq = ++mdisk.seq;
+    mdisk.key = key; mdisk.items = null; mdisk.trail = null; mdisk.err = '';
+    mdisk.q = ''; mdisk.hits = []; mdisk.byId = {}; mdiskMenu = null;
+    Promise.all([XZFS.trail(id), XZFS.list(id)]).then(function (res) {
+      if (seq !== mdisk.seq) return;
+      mdisk.trail = res[0]; mdisk.items = res[1];
+      res[0].concat(res[1]).forEach(function (m) { mdisk.byId[m.id] = m; });
+      var box = document.getElementById('fl-body'); if (box && fp[0] === 'disk') renderFiles();
+    }).catch(function (e) {
+      if (seq !== mdisk.seq) return;
+      mdisk.err = (e && e.message) || '读取失败'; mdisk.items = []; mdisk.trail = [];
+      var box = document.getElementById('fl-body'); if (box && fp[0] === 'disk') renderFiles();
+    });
+  }
+  function mdReload() { loadMDisk(true); }
+  function scheduleMDiskSearch() {
+    clearTimeout(mdiskSearchT);
+    var q = fSearch;
+    mdiskSearchT = setTimeout(function () {
+      if (!window.XZFS || fp[0] !== 'disk' || !q) return;
+      var seq = ++mdiskSearchSeq, key = fp.join('|');
+      XZFS.search(q).then(function (hits) {
+        if (seq !== mdiskSearchSeq || fp.join('|') !== key || fSearch !== q) return;
+        mdisk.q = q;
+        mdisk.hits = hits.filter(function (h) { return mdiskCurId() === 'trash' ? h.inTrash : !h.inTrash; });
+        mdisk.hits.forEach(function (h) { mdisk.byId[h.id] = h; });
+        var box = document.getElementById('fl-body'); if (box && fp[0] === 'disk') renderResults();
+      }).catch(function () {
+        if (seq !== mdiskSearchSeq) return;
+        mdisk.q = q; mdisk.hits = [];
+        var box = document.getElementById('fl-body'); if (box && fp[0] === 'disk') renderResults();
+      });
+    }, 160);
+  }
+  function openMDiskFile(id) {
+    if (!window.XZFS) return;
+    var m = mdisk.byId[id];
+    if (!m) return;
+    XZFS.blob(id).then(function (b) { mlvRender(m.name, b, m.mtime, m.mime); }).catch(mdErr);
+  }
+  function mdGo(dirId) {
+    if (!window.XZFS) return;
+    XZFS.trail(dirId).then(function (t) {
+      fp = ['disk'].concat(t.map(function (x) { return x.id; }));
+      fSearch = ''; mdiskMenu = null;
+      loadMDisk(true);
+      renderFiles();
+    }).catch(mdErr);
+  }
+  function rowMDisk(m) {
+    var isDir = m.kind === 'dir';
+    var ic = isDir ? '<span class="fl-fold">' + SVG.folder + '</span>' : '<span class="fl-doc' + (M_CLS[mKind(m.name, m.mime)] || '') + '"></span>';
+    var meta = (isDir ? '' : mSize(m.size) + ' · ') + mTime(m.mtime);
+    var html = '<div class="fl-row md-row">' +
+      '<button class="md-main" type="button" ' + (isDir ? 'data-mdir="' + attr(m.id) + '"' : 'data-mfile="' + attr(m.id) + '"') + '>' + ic +
+      '<span class="col"><span class="fn">' + esc(m.name) + '</span><span class="fmeta">' + esc(meta) + '</span></span></button>' +
+      '<button class="md-more" type="button" data-mmore="' + attr(m.id) + '" aria-label="更多操作" aria-expanded="' + (mdiskMenu === m.id ? 'true' : 'false') + '">⋯</button></div>';
+    if (mdiskMenu === m.id) {
+      html += '<div class="md-menu">' +
+        '<button type="button" data-mrename="' + attr(m.id) + '">重新命名</button>' +
+        (isDir ? '<button type="button" data-mimport="' + attr(m.id) + '">导入文件到此</button>' : '') +
+        '<button type="button" class="danger" data-mtrash="' + attr(m.id) + '">移到废纸篓</button></div>';
+    }
+    return html;
+  }
+  function rowMTrash(m, inTrash) {
+    var isDir = m.kind === 'dir';
+    var ic = isDir ? '<span class="fl-fold">' + SVG.folder + '</span>' : '<span class="fl-doc' + (M_CLS[mKind(m.name, m.mime)] || '') + '"></span>';
+    return '<div class="fl-row md-row"><span class="md-main static">' + ic +
+      '<span class="col"><span class="fn">' + esc(m.name) + '</span><span class="fmeta">' + esc(mTime(m.mtime)) + '</span></span></span>' +
+      '<button class="md-restore" type="button" data-mrestore="' + attr(m.id) + '">放回原处</button></div>';
+  }
+  function pickMImport(targetId) {
+    if (!mImportIn) mImportIn = document.getElementById('mdisk-in');
+    if (!mImportIn) return;
+    mImportTarget = typeof targetId === 'string' ? targetId : null;
+    try { mImportIn.value = ''; } catch (e) {}
+    mImportIn.click();
+  }
+  function importMDisk(files, parentId) {
+    if (!window.XZFS || !files || !files.length) return;
+    if (!parentId || parentId === 'trash') parentId = mdiskCurId();
+    if (parentId === 'trash') { mdToast('废纸篓里不能导入文件'); return; }
+    var ok = 0, skip = 0, chain = Promise.resolve();
+    files.forEach(function (f) {
+      chain = chain.then(function () {
+        if (f.size > 64 * 1024 * 1024) { skip++; return; }
+        return XZFS.mkfile(parentId, f.name, f, f.type || '').then(function () { ok++; }, function () { skip++; });
+      });
+    });
+    chain.then(function () {
+      mdToast('已导入 ' + ok + ' 个文件' + (skip ? '，' + skip + ' 个未导入' : ''));
+      mdReload();
+    });
+  }
+
   function rowNav(key, name, meta) {
     return '<button class="fl-row" type="button" data-fnav="' + attr(key) + '">' + foldIc() +
       '<span class="col"><span class="fn">' + esc(name) + '</span>' +
@@ -288,7 +405,54 @@
     var p = fp;
     var title = '收藏', rows = '', hint = '';
 
-    if (p[0] === 'local') {
+    if (p[0] === 'disk') {
+      // OS磁盘：IndexedDB 虚拟盘（与桌面访达同一份数据）
+      title = 'OS磁盘';
+      var mcur = p.length > 1 ? p[p.length - 1] : 'disk';
+      var mtrash = mcur === 'trash';
+      if (!window.XZFS) {
+        rows = '<p class="fl-none">此浏览器不支持本地存储，无法使用 OS磁盘</p>';
+      } else if (mdisk.err) {
+        rows = '<p class="fl-none">读取失败：' + esc(mdisk.err) + '</p>';
+      } else if (mdisk.key !== p.join('|') || !mdisk.items || !mdisk.trail) {
+        title = mtrash ? '废纸篓' : '磁盘';
+        rows = '<p class="fl-none">正在读取磁盘…</p>';
+      } else {
+        title = mtrash ? '废纸篓' : (mdisk.trail.length ? mdisk.trail[mdisk.trail.length - 1].name : 'OS磁盘');
+        if (fSearch) {
+          if (mdisk.q !== fSearch) {
+            rows = '<p class="fl-none">正在搜索…</p>';
+            scheduleMDiskSearch();
+          } else {
+            var mhits = mdisk.hits || [];
+            title = '搜索结果';
+            rows = mhits.length
+              ? mhits.slice(0, 80).map(function (h) {
+                  var hd = h.kind === 'dir';
+                  return '<button class="fl-row" type="button" ' + (hd ? 'data-mdir="' + attr(h.id) + '"' : 'data-mfile="' + attr(h.id) + '"') + '>' +
+                    (hd ? '<span class="fl-fold">' + SVG.folder + '</span>' : '<span class="fl-doc' + (M_CLS[mKind(h.name, h.mime)] || '') + '"></span>') +
+                    '<span class="col"><span class="fn">' + hl(h.name, fSearch) + '</span><span class="fmeta">' + esc(h.loc) + '</span></span>' +
+                    '<span class="fchev">›</span></button>';
+                }).join('')
+              : '<p class="fl-none">没有找到「' + esc(fSearch) + '」相关文件</p>';
+            hint = mhits.length + ' 个文件命中' + (mhits.length > 80 ? '（显示前 80）' : '');
+          }
+        } else {
+          var mits = mdisk.items || [];
+          if (mtrash) {
+            rows = '<div class="md-act"><button type="button" class="danger" data-mdisk-empty>清倒废纸篓</button></div>';
+            rows += mits.length ? mits.map(function (m) { return rowMTrash(m, true); }).join('') : '<p class="fl-none">废纸篓是空的</p>';
+            hint = mits.length + ' 个项目 · 点「放回原处」还原';
+          } else {
+            rows = '<div class="md-act"><button type="button" data-mdisk-mkdir>＋ 文件夹</button><button type="button" data-mdisk-import>导入文件</button></div>';
+            rows += mits.length ? mits.map(function (m) { return rowMDisk(m); }).join('') : '<p class="fl-none">这个文件夹是空的</p>';
+            if (p.length === 1) rows += rowNav('disk|trash', '废纸篓', '删除的项目可在这里放回原处');
+            hint = mits.length + ' 个项目 · 点文件夹进入，点文件预览，⋯ 更多';
+          }
+        }
+      }
+
+    } else if (p[0] === 'local') {
       // 本机文件：内存目录树（只在本次会话有效、只读）
       if (!mloc) {
         title = '本机文件';
@@ -346,7 +510,8 @@
       }
 
     } else if (!p.length) {
-      rows = (mloc
+      rows = rowNav('disk', 'OS磁盘', '内置盘 · 桌面 / 文稿 / 下载 / 图片 / 音乐 · 可读写') +
+        (mloc
         ? rowNav('local', '本机文件', mloc.name + ' · ' + mloc.n + ' 个文件 · 仅本机读取')
         : localPickRow('本机文件', '选择手机里的文件夹或文件 · 仅本机读取、不上传')) +
         rowNav('site', '私藏好站', SITES.length + ' 个站点 · ' + SITE_CATS.length + ' 个分类') +
@@ -424,8 +589,8 @@
       hint = VIDEOS.length + ' 个视频';
     }
 
-    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表（本机目录已在上面按当前目录树单独检索）
-    if (fSearch && p[0] !== 'local') {
+    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表（本机目录 / 磁盘已在上面按各自数据单独检索）
+    if (fSearch && p[0] !== 'local' && p[0] !== 'disk') {
       var kw = fSearch.toLowerCase();
       var hits = [];
       SITES.forEach(function (s) {
@@ -458,7 +623,7 @@
     // 搜索框 DOM 固定：清除键/麦克风由 CSS :placeholder-shown 切换。
     // 输入时只重绘 .fl-results，绝不重建 input——否则中文 IME 拼音组合会被打断。
     var searchBox = '<div class="fl-search">' + SVG.mag +
-      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : '搜索站点、资源、文档…') + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : '搜索收藏') + '" />' +
+      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : (p[0] === 'disk' ? '搜索磁盘文件名…' : '搜索站点、资源、文档…')) + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : (p[0] === 'disk' ? '搜索磁盘文件' : '搜索收藏')) + '" />' +
       '<button class="fl-search-clear" type="button" aria-label="清除搜索">✕</button>' +
       '<span class="mic">' + SVG.mic + '</span></div>';
 
@@ -517,6 +682,7 @@
       '<button class="fl-float lft" data-fback>‹</button>' +
       '<button class="fl-float rgt" type="button" data-fhome>收藏</button>' +
       '<input type="file" id="mloc-in" class="mloc-in" webkitdirectory multiple tabindex="-1" aria-hidden="true" />' +
+      '<input type="file" id="mdisk-in" class="mloc-in" multiple tabindex="-1" aria-hidden="true" />' +
       '<div class="scr-body" id="fl-body"></div>' +
       '<div class="fl-tabwrap"><div class="fl-tabbar">' +
       '<button class="fl-tab on" type="button" data-ftab="root">' + SVG.folderP + '收藏</button>' +
@@ -11822,7 +11988,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261225-47';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-50';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -13627,6 +13793,13 @@
 
   // 本机文件夹/文件选择：webkitdirectory 选文件夹（浏览器给的相对路径建树）；不支持时退化为多选文件平铺
   document.body.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'mdisk-in') {
+      var mf = e.target.files ? [].slice.call(e.target.files) : [];
+      try { e.target.value = ''; } catch (err2) {}
+      var dest = mImportTarget; mImportTarget = null;
+      if (mf.length) importMDisk(mf, typeof dest === 'string' ? dest : undefined);
+      return;
+    }
     if (!e.target || e.target.id !== 'mloc-in') return;
     var fl = e.target.files;
     if (fl && fl.length) pickMLoc(fl);
@@ -13659,6 +13832,63 @@
       return;
     }
     if (e.target.closest('[data-mlvclose]')) { closeMLV(); return; }
+    // ---- OS磁盘（手机端文件 App）----
+    if ((b = e.target.closest('[data-mmore]'))) {
+      var mmId = b.getAttribute('data-mmore');
+      mdiskMenu = mdiskMenu === mmId ? null : mmId;
+      renderFiles();
+      return;
+    }
+    if ((b = e.target.closest('[data-mdir]'))) { mdGo(b.getAttribute('data-mdir')); return; }
+    if ((b = e.target.closest('[data-mfile]'))) { openMDiskFile(b.getAttribute('data-mfile')); return; }
+    if ((b = e.target.closest('[data-mrestore]'))) {
+      XZFS.restore(b.getAttribute('data-mrestore')).then(function (m) {
+        mdToast('已把「' + m.name + '」放回原处');
+        mdReload();
+      }).catch(mdErr);
+      return;
+    }
+    if ((b = e.target.closest('[data-mrename]'))) {
+      var mrId = b.getAttribute('data-mrename'), mrM = mdisk.byId[mrId];
+      if (!mrM) return;
+      var nn = window.prompt('重新命名', mrM.name);
+      if (nn == null) return;
+      XZFS.rename(mrId, nn).then(function (m) {
+        mdiskMenu = null;
+        mdToast('已重新命名为「' + m.name + '」');
+        mdReload();
+      }).catch(mdErr);
+      return;
+    }
+    if ((b = e.target.closest('[data-mtrash]'))) {
+      var mtId = b.getAttribute('data-mtrash'), mtM = mdisk.byId[mtId];
+      if (!mtM) return;
+      if (!window.confirm('把「' + mtM.name + '」移到废纸篓？\n之后可在废纸篓里放回原处。')) return;
+      XZFS.trash(mtId).then(function () {
+        mdiskMenu = null;
+        mdToast('已移到废纸篓');
+        mdReload();
+      }).catch(mdErr);
+      return;
+    }
+    if ((b = e.target.closest('[data-mimport]'))) { pickMImport(b.getAttribute('data-mimport')); return; }
+    if ((b = e.target.closest('[data-mdisk-import]'))) { pickMImport(); return; }
+    if ((b = e.target.closest('[data-mdisk-mkdir]'))) {
+      var dn = window.prompt('新建文件夹', '未命名文件夹');
+      if (dn == null) return;
+      XZFS.mkdir(mdiskCurId(), dn).then(function (m) {
+        mdToast('已新建文件夹「' + m.name + '」');
+        mdReload();
+      }).catch(mdErr);
+      return;
+    }
+    if ((b = e.target.closest('[data-mdisk-empty]'))) {
+      var cnt = (mdisk.items || []).length;
+      if (!cnt) { mdToast('废纸篓已经是空的'); return; }
+      if (!window.confirm('清倒废纸篓？\n将永久删除 ' + cnt + ' 个项目，不可撤销。')) return;
+      XZFS.emptyTrash().then(function () { mdToast('已清倒废纸篓'); mdReload(); }).catch(mdErr);
+      return;
+    }
     if ((b = e.target.closest('[data-act]'))) {
       if (b.getAttribute('data-act') === 'doc') { closeMLV(); fp = []; fSearch = ''; renderFiles(); }
       openScr('scr-' + b.getAttribute('data-act'), b);
@@ -13667,16 +13897,26 @@
     if ((b = e.target.closest('[data-fnav]'))) {
       fp = decFp(b.getAttribute('data-fnav'));
       fSearch = '';
-      renderFiles();
+      if (fp[0] === 'disk') {
+        mdiskMenu = null;
+        loadMDisk(true);
+        renderFiles();
+      } else {
+        renderFiles();
+      }
       return;
     }
     if ((b = e.target.closest('[data-fback]'))) {
-      if (fp.length) { fp = fp.slice(0, -1); renderFiles(); } else { back(); }
+      if (fp.length) {
+        fp = fp.slice(0, -1);
+        if (fp[0] === 'disk') loadMDisk(true);
+        renderFiles();
+      } else { back(); }
       return;
     }
     if (e.target.closest('[data-back]')) { back(); return; }
     if ((b = e.target.closest('[data-fhome]'))) {
-      if (fp.length) { fp = []; renderFiles(); }
+      if (fp.length) { fp = []; fSearch = ''; renderFiles(); }
       return;
     }
     if ((b = e.target.closest('[data-ftab]'))) {

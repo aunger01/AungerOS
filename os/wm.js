@@ -34,6 +34,8 @@
 
   function emitWin(action, id, save) {
     if (silent || !window.XZPresence || !window.XZPresence.sendWindow) return;
+    // 文件预览窗是本机临时窗口（可拖可缩放），不参与多端窗口同步
+    if (String(id).indexOf('preview:') === 0) return;
     var el = wins[id];
     var state = el ? winState(el) : {};
     window.XZPresence.sendWindow(action, id, state, save !== false);

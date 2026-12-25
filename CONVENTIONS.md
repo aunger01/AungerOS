@@ -82,6 +82,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 - `XZApps.open(id, pos)` → `XZWM.open` → 给窗口元素绑 `wire(id, el)`（或缓存 `el.__wired` 只绑一次）。
 - `pos` 可覆盖 `title/html/barHtml/klass`（供「新窗口」「Safari 关闭默认站点」这类变体使用）。
 - 访达数据由 `os/collections.js` 的 `XZCollections` 现算（`buildDocs()` / `TREE` / `DOCS`）；改数据只改生成器 `scripts/gen_collections.py`，**别手改 `collections.js`**。
+- 访达/文件的「OS磁盘」数据层是 `os/fs.js` 的 `XZFS`（IndexedDB 库 `xz-fs`；桌面 `os/apps.js` 访达与手机 `ios/apps.js` 文件 App 共用）；改磁盘读写只动 `os/fs.js`，界面层不要直接开 IndexedDB。它与 `os/collections.js`（收藏数据）、`xz-finder`（本机目录句柄）互不相干。
 - 终端 `open/reveal/find/ls/cd` 直接调用访达与集合数据；案例页与主页工具卡走 `postMessage({__aungerTab:1, url, title})` 开标签（协议见 MAINTENANCE §9）。
 
 ### 2.5 启动台 · 程序坞 · 系统设置 · 小工具（电脑端特有）
