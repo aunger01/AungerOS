@@ -2,7 +2,7 @@
 
 > **读者**：要动这个仓库的人或 AI。目标很具体——**读完这一份，打开源码就知道电脑端和手机端分别是怎么搭的、新功能该往哪边写、按什么套路写**。
 > 与 [`MAINTENANCE.md`](MAINTENANCE.md) 的分工：本文讲「**怎么读、怎么写、写在哪**」；MAINTENANCE 讲「**怎么发、怎么验、哪里有坑**」。发版流程、版本号对照表、已知坑一律以 MAINTENANCE 为准。
-> **最后核对**：2026-12-25（**二期第 0 批：访达去外链化 · 清爽默认开启 · 扫码入口下线**：访达两端纯文件化（OS磁盘 / 废纸篓 / 本机），删 `qrwx/qrsph`、`showQr/QRS`、`videosScr/scr-videos`、`XZCollections` 消费者；两页不再加载 `collections.js` / `content.js`；清爽默认 `fxBlank:true` / `fresh:true` / `frOn()` 默认真，目标仅 `team`，迁移键 `xz.settings.freshv2` / `xz.fresh.ios.v2`；终端改走 `XZFS`；全站戳 `20261225-52`、离线清单 `20261225-f40672`（254 项），详见 MAINTENANCE 顶部与 §7.2 / §7.3 / §8）。
+> **最后核对**：2026-12-25（**二期第 1~2 批：系统卷双端 + 二期收尾删除 `collections.js` / `content.js` / `covers/` / `gen_collections.py`**，详见 MAINTENANCE §7.3b 与 §6 顶部；**二期第 0 批：访达去外链化 · 清爽默认开启 · 扫码入口下线**：访达两端纯文件化（OS磁盘 / 废纸篓 / 本机），删 `qrwx/qrsph`、`showQr/QRS`、`videosScr/scr-videos`、`XZCollections` 消费者；两页不再加载 `collections.js` / `content.js`；清爽默认 `fxBlank:true` / `fresh:true` / `frOn()` 默认真，目标仅 `team`，迁移键 `xz.settings.freshv2` / `xz.fresh.ios.v2`；终端改走 `XZFS`；全站戳 `20261225-52`、离线清单 `20261225-f40672`（254 项），详见 MAINTENANCE 顶部与 §7.2 / §7.3 / §8）。
 > **项目来源**：基于 [`chuspeeism/xiaozao-os`](https://github.com/chuspeeism/xiaozao-os)（「小灶 OS」，MIT）二次开发，现已独立演进为 Aunger OS。下文所述 `os/`、`ios/` 架构与工具链均为本站重写后的现状，与上游已大不相同；来源与许可声明见 README「来源与协议」。
 
 ---
@@ -19,7 +19,7 @@
 | 运行模型 | **多窗口**：每个 App 是一个可拖动/缩放/最小化的 `.window` | **单屏全屏栈**：每个 App/页面是一个 `.scr`，点图标放大进来、返回键缩回去 |
 | 入口导航 | 锁屏 → 桌面 ＋ 菜单栏 ＋ Dock ＋ 启动台（Launchpad） | 锁屏 → 主屏（`.home` 图标宫格）＋ 底栏 `.dockbar` |
 | 装 App 的方式 | `desktop.html` 有 **DOM 壳**（菜单栏/Dock 占位/启动台），`os/*.js` 各自注册 | `mobile.html` 直接写死主屏图标（`data-act` / `data-fxapp`；`data-qr` 扫码写法 2026-12-25 已删），屏本体由 `ios/apps.js` 拼字符串后注入 `#screens` |
-| 数据 | 旧：两端共用 `os/collections.js` / `os/content.js`（**2026-12-25 二期第 0 批起停用、两页不加载**）；现仅 `os/cases.js`（`mobile.html` 加载）与访达/文件 App 的 `XZFS`（`os/fs.js`，OS磁盘） | 同左 |
+| 数据 | `os/cases.js`（`mobile.html` 加载）与访达/文件 App 的 `XZFS`（`os/fs.js`，OS磁盘）；旧外链数据层 `os/collections.js` / `os/content.js` 已删（2026-12-25 二期收尾），全站无引用 | 同左 |
 | 状态持久化 | `localStorage`（键统一 `xz.*.v1`）+ IndexedDB（自定义壁纸）；刷新恢复 | 文件/仿 Safari（标签、历史）等进屏状态仍在内存；**有本地持久化的**：便签 `xz.notes.ios.v1`、时钟城市 `xz.clock.ios.cities`、设置与自选壁纸 `xz.settings.ios.v1` ＋ IndexedDB `xz-wall-ios`、小游戏存档与最佳成绩 `xz.<游戏>.ios.v1` / `xz.sudoku.ios.best`（均与桌面键隔离），刷新续存 |
 | 脚本加载 | `desktop.html` 同步加载常驻脚本；小工具经启动台**懒加载** | 全部同步加载，`ios/apps.js` 一次拼好除视频屏外的全部屏并逐个 `initXxx()`（视频屏留空壳懒渲染） |
 | 设备分流 | `desktop.html` 内联脚本：手机 UA 或宽度 ≤740px → 跳 `mobile.html`（`?mac=1` 强制留下） | `mobile.html` 同理：桌面 UA 且宽度 >740px → 跳 `desktop.html?mac=1`（`?ios=1` 强制留下）；服务端另由 `functions/index.js` 按 UA 200 直出 |
@@ -81,8 +81,8 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 - `XZApps.open(id, pos)` → `XZWM.open` → 给窗口元素绑 `wire(id, el)`（或缓存 `el.__wired` 只绑一次）。
 - `pos` 可覆盖 `title/html/barHtml/klass`（供「新窗口」「Safari 关闭默认站点」这类变体使用）。
-- 访达数据（历史）：旧版由 `os/collections.js` 的 `XZCollections` 现算（`buildDocs()` / `TREE` / `DOCS`）；**2026-12-25 二期第 0 批起这一套连同 `collections.js` / `content.js` 的加载一起下线**（文件与生成器暂留停用，勿再手改）。
-- 访达/文件的「OS磁盘」数据层是 `os/fs.js` 的 `XZFS`（IndexedDB 库 `xz-fs`；桌面 `os/apps.js` 访达与手机 `ios/apps.js` 文件 App 共用）；改磁盘读写只动 `os/fs.js`，界面层不要直接开 IndexedDB。它与已停用的 `os/collections.js`（旧收藏数据）、`xz-finder`（本机目录句柄）互不相干。访达现为纯文件管理器，只有 OS磁盘 / 废纸篓 / 本机 三种模式。
+- 访达数据（历史）：旧版由 `os/collections.js` 的 `XZCollections` 现算（`buildDocs()` / `TREE` / `DOCS`）；2026-12-25 二期第 0 批起这一套连同 `collections.js` / `content.js` 的加载一起下线，**二期收尾已把 `collections.js` / `content.js` / `os/covers/` / `scripts/gen_collections.py` 删除**。
+- 访达/文件的「OS磁盘」数据层是 `os/fs.js` 的 `XZFS`（IndexedDB 库 `xz-fs`；桌面 `os/apps.js` 访达与手机 `ios/apps.js` 文件 App 共用）；改磁盘读写只动 `os/fs.js`，界面层不要直接开 IndexedDB。它与 `xz-finder`（本机目录句柄）互不相干（旧收藏数据 `collections.js` 已删）。访达现为纯文件管理器，只有 OS磁盘 / 废纸篓 / 本机 三种模式。
 - 终端 `open/reveal/find/ls/cd` 直接调用访达与集合数据；案例页与主页工具卡走 `postMessage({__aungerTab:1, url, title})` 开标签（协议见 MAINTENANCE §9）。
 
 ### 2.5 启动台 · 程序坞 · 系统设置 · 小工具（电脑端特有）
@@ -131,7 +131,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 整个手机版是一个 IIFE，内部顺序固定：
 
-1. **常量与数据**：`CASES = XZCases`、`TEAM`（通讯录 3 人）；`CONTENT = XZContent` 仅弹幕处以 `(window.XZContent||{}).danmaku` 兜底（`content.js` 不加载）。**2026-12-25 二期第 0 批已删除 `COLS / VIDEOS / DOCS / QRS / SITES / DRIVES / SITE_TREE / SITE_CATS / DRIVE_BY_CAT / DRIVE_ORDER / DRIVE_CATS`，勿再引用。** 另：`fxBlank` 默认真、`frOn()` 无存档为真、`FR_TARGETS = ['team']`、`FR_MIG = 'xz.fresh.ios.v2'`（`frMigrate()`）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（7 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞 / aunger 澄蓝（2026-12-18 新增并默认，壁纸图 `os/media/wallpaper-mobile-aunger.webp?v=20261218-17`））、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261222-3`）、`ST_GH_SVG` / `ST_PHOTO_SVG`；主屏图标显隐/排序：`APPS_KEY = 'xz.settings.ios.v1.apps'`、`APP_MANIFEST`（33 枚图标清单；每项 `{k 存档key, attr/v 定位用 data-* 属性与值, n 中文名, i 缩略图, g 默认分组, lock?}`；「设置」`lock:true` 不可隐藏）、`APPS_DOCK_N = 4`（Dock 恒 4 槽）、`APPS_PAGE_ROWS_MIN/MAX = 4/7`（每屏 4 列、行数按可用高度实算 4~7 行，`appsPageCap()` 得每屏容量 cap：小屏 5 行=20、中屏 6 行=24、大屏最多 7 行=28）。存档新格式 **v5** `{v:5, home:[[第1屏 key…],[第2屏 key…],…], dock:[4 槽，key 或 null 空槽], hidden:[隐藏 key], origin:{key:{zone,slot,page}}, pg:停留页(0 起), cap:每屏格数}`，兼容 v4（固定 20 一屏）/ v3（home 一维数组）/ v2（`{v:2,order,hidden}`）/ 更早数组格式，`appsReadState()` 自动打平按当前容量重切并落盘（换机型/横竖屏/折叠屏导致 cap 变化时同样重排）；`appsWriteState()/appsResetState()` 读写，`appsApply(st?)` 按 `st.home` 分页重建 `.home-pages > .home-page > .grid` 与 `.dockbar` DOM（节点由 `appsHomeNode()/appsDockNode()` 重建，首次 apply 前 `appsCaptureSources()` 从静态 DOM 抓一份带 `?v=` 的图标 src）、同步设置页两组开关格（`data-appsgrp=home|dock`）与关于页主屏图标计数。拖拽排序模块：`appsBindDnD()`（初始化区挂在 `appsApply()` 前）用 pointer 事件实现长按 450ms → 编辑态（`body.apps-editing` 抖动 + `.apps-edit-tip` 提示）→ ghost 跟手 `.apps-ghost`；`appsIconAt(x,y)` 按矩形命中（排除 `.apps-src`）；同区实时 `splice` 插入重排（主屏内可跨页、空尾页收回），跨区只标 `.apps-drop` 目标、松手移入移出；拖到屏幕左右边缘自动翻屏、拖到末页边缘新建屏；点空白退出编辑；编辑态/拖动后的 click 由 document capture 拦截防止误开 App。
+1. **常量与数据**：`CASES = XZCases`、`TEAM`（通讯录 3 人）；`XZContent` 已随二期收尾删除，弹幕处以 `(window.XZContent||{}).danmaku` 兜底（恒为空、功能休眠）。**2026-12-25 二期第 0 批已删除 `COLS / VIDEOS / DOCS / QRS / SITES / DRIVES / SITE_TREE / SITE_CATS / DRIVE_BY_CAT / DRIVE_ORDER / DRIVE_CATS`，勿再引用。** 另：`fxBlank` 默认真、`frOn()` 无存档为真、`FR_TARGETS = ['team']`、`FR_MIG = 'xz.fresh.ios.v2'`（`frMigrate()`）。仿 Safari 一组：`FX_FIXED`（四个固定页定义 `site/fable/design/ip`，`ip` 带 `pinned` 不可关；`render:true` 的是案例渲染页，其余 `src` 走 iframe）、`FX_FAVS`（起始页收藏与开机标签顺序）、`FX_HOME_APPS`（主屏 AI 图标 key → `{url,title,icon}`）、`FX_NO_FRAME`（30 个禁止内嵌域名，同桌面）、`FX_SHORT`（起始页收藏短名）。便签：`NOTE_COLORS`（yellow/pink/mint/sky/lilac 五色）+ `NT_*_SVG` 图标串。时钟：`CITIES`（56 城 `[tz,中文名,搜索键,英文名]`）、`CK_KEY = 'xz.clock.ios.cities'`、`CK_*_SVG` 图标串。设置：`ST_KEY = 'xz.settings.ios.v1'`、`ST_WALLS`（7 款内置壁纸 `[id, 中文名]`：night 星夜 / dawn 晨曦 / aurora 极光 / ocean 深海 / mint 薄荷 / dusk 暮霞 / aunger 澄蓝（2026-12-18 新增并默认，壁纸图 `os/media/wallpaper-mobile-aunger.webp?v=20261218-17`））、`ST_VER`（关于页展示的资源版本，改任一手机端资源戳时递增到最新，当前 `20261222-3`）、`ST_GH_SVG` / `ST_PHOTO_SVG`；主屏图标显隐/排序：`APPS_KEY = 'xz.settings.ios.v1.apps'`、`APP_MANIFEST`（33 枚图标清单；每项 `{k 存档key, attr/v 定位用 data-* 属性与值, n 中文名, i 缩略图, g 默认分组, lock?}`；「设置」`lock:true` 不可隐藏）、`APPS_DOCK_N = 4`（Dock 恒 4 槽）、`APPS_PAGE_ROWS_MIN/MAX = 4/7`（每屏 4 列、行数按可用高度实算 4~7 行，`appsPageCap()` 得每屏容量 cap：小屏 5 行=20、中屏 6 行=24、大屏最多 7 行=28）。存档新格式 **v5** `{v:5, home:[[第1屏 key…],[第2屏 key…],…], dock:[4 槽，key 或 null 空槽], hidden:[隐藏 key], origin:{key:{zone,slot,page}}, pg:停留页(0 起), cap:每屏格数}`，兼容 v4（固定 20 一屏）/ v3（home 一维数组）/ v2（`{v:2,order,hidden}`）/ 更早数组格式，`appsReadState()` 自动打平按当前容量重切并落盘（换机型/横竖屏/折叠屏导致 cap 变化时同样重排）；`appsWriteState()/appsResetState()` 读写，`appsApply(st?)` 按 `st.home` 分页重建 `.home-pages > .home-page > .grid` 与 `.dockbar` DOM（节点由 `appsHomeNode()/appsDockNode()` 重建，首次 apply 前 `appsCaptureSources()` 从静态 DOM 抓一份带 `?v=` 的图标 src）、同步设置页两组开关格（`data-appsgrp=home|dock`）与关于页主屏图标计数。拖拽排序模块：`appsBindDnD()`（初始化区挂在 `appsApply()` 前）用 pointer 事件实现长按 450ms → 编辑态（`body.apps-editing` 抖动 + `.apps-edit-tip` 提示）→ ghost 跟手 `.apps-ghost`；`appsIconAt(x,y)` 按矩形命中（排除 `.apps-src`）；同区实时 `splice` 插入重排（主屏内可跨页、空尾页收回），跨区只标 `.apps-drop` 目标、松手移入移出；拖到屏幕左右边缘自动翻屏、拖到末页边缘新建屏；点空白退出编辑；编辑态/拖动后的 click 由 document capture 拦截防止误开 App。
 2. **模板函数**：每个屏一个 `xxxScr()`，返回一整段 HTML 字符串，根元素统一 `<div class="scr" id="scr-xxx">`，头部用 `nav('主屏', '标题')` 生成返回栏：
    - ~~`videosScr()` → `#scr-videos`（教程视频）~~：**2026-12-25 二期第 0 批已删**（屏空壳、函数、`openScr` 懒渲染分支一并去掉）。
    - `filesScr()` + `renderFiles()`/`renderResults()` → `#scr-doc`（文件 App，`fp` 数组是当前路径，`fSearch` 是搜索词；底部 tab `收藏/视频/文档`）
@@ -205,10 +205,8 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 | 文件 | 内容 | 两端谁在用 |
 |---|---|---|
-| `os/collections.js` | 旧访达/文件 App 数据（`sites` / `drives` / `cats` / `driveCats`）；**2026-12-25 二期第 0 批起停用、两页均不加载**（文件保留，脚本生成、禁止手改） | 无（历史：`os/apps.js`、`ios/apps.js`） |
-| `os/content.js` | 旧 `videos` / `docs` / `danmaku` 等；**同上停用不加载**（手机弹幕仅以 `(window.XZContent||{}).danmaku` 兜底） | 无 |
 | `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条） | 桌面 Safari、手机仿 Safari、`os/case-sites/*` 页 |
-| `os/icons/`、`os/covers/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材 | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
+| `os/icons/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材（`os/covers/` 已随二期收尾删除） | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
 | `os/music/` | **音乐应用子页**（`index.html` + `style.css` + `js/{store,providers,lx,app}.js`），纯静态、无后端：在线搜索（网易云/QQ/酷我）、自定义音源（Meting / 洛雪脚本）、本地音乐、歌词、电台、点底栏展开的沉浸式「正在播放」页 `#npv`、iOS 后台连播缓解（预取下一首直链 / `loop` 回绕 / 回前台恢复）与 MediaSession 锁屏控制 | 桌面 `os/music.js` 窗口 iframe、手机 `ios/apps.js` 的 `musicScr()` 全屏 iframe；两处 `os/music/index.html?v=` 戳必须同号 |
 | `sw.js` / `offline-list.js` / `offline-ui.js` / `offline.css` | **离线缓存模块（双端共用一套，不分 os/ios）**：SW 拦截 + 清单 + 独立浮层面板 | 两端 HTML 都引入同一套；入口 `window.XZOffline.open()`（桌面设置「通用」/ 手机设置「一键清爽」下方）；架构与纪律见 MAINTENANCE §12b |
@@ -234,7 +232,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZGameTetris / XZGameGomoku / XZGameCatchCat / XZGameSudoku / XZGameSolitaire / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具/小游戏（懒加载，统一 `.open()`）；手机端对应的 21 个小游戏没有全局对象，都在 `ios/apps.js` 的 `initXxx()` 里 |
 | `XZMusic` | `os/music.js` | 桌面端 Ausic（原「音乐」）窗口（`open()`；窗口里 iframe 载 `os/music/` 子页，`os/music/` 内部全局 `MusicApp`（`state/play/audio`），不经 `XZ*` 命名；`os/music/` 是独立项目 `aunger01/Ausic` 的同源镜像，Ausic 为上游、升级以 Ausic 为准同步过来） |
 | `XZSysVol`（`os/sysvol.js`，2026-12-25 二期第 1 批） | 双端共用：系统组件目录 + 保护白名单 + 已卸载状态，`localStorage['xz.sysvol.v1']`，变更派发 `xz-sysvol` | 双端已接：桌面（启动台 / 程序坞 / 系统设置「系统卷」/ 访达系统卷只读视图）；手机（主屏与 Dock 渲染过滤 `svOffKey` / 设置「系统卷」/ 文件 App 只读行，第 2 批） |
-| `XZCollections / XZContent / XZCases` | `os/collections.js` 等 | 共享数据（`XZCollections` / `XZContent` 2026-12-25 起无页面加载；`XZCases` 仍由 `mobile.html` 用） |
+| `XZCases` | `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条），桌面 Safari 与手机仿 Safari 用；`XZCollections` / `XZContent` 已随 `collections.js` / `content.js` 删除（2026-12-25 二期收尾） |
 | `XZIOS` | `ios/apps.js` | 手机端导航（`openScr/back/goHome/showQr`） |
 
 ### 5.2 CSS 类名前缀（避免撞车）

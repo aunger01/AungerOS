@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-25（**二期第 1~2 批：系统卷 + 手机端接入**，详见 §7.3b；**第 0 批：访达去外链化 · 清爽默认开启 · 扫码入口下线**：访达两端重构为纯文件管理器，只剩 OS磁盘 / 废纸篓 / 本机 三种模式，「私藏好站 / 下载合辑 / 教程文档 / 教程视频」全部下线，桌面 Dock 去公众号/视频号两枚（`APPS.qrwx` / `APPS.qrsph`）、手机主屏去微信/视频号/教程视频三枚（`showQr` / `QRS` / `scr-videos` / `videosScr` 全删），两页不再引入 `os/collections.js` 与 `os/content.js`（文件保留停用）；清爽模式两端默认开启（`fxBlank:true`、`fresh:true` / `frOn()` 无存档为真），目标只剩通讯录（桌面 `FRESH_TARGETS=['team']`、手机 `FR_TARGETS=['team']`），访达不再被隐藏，老存档走一次性迁移 `xz.settings.freshv2` / `xz.fresh.ios.v2`；终端 `ls/cd/find/open/stats` 改走 `XZFS`。戳 `20261225-52`（`appstyles.css` / `os/apps.js` / `os/desk.js` / `os/launchpad.js` / `os/dock.js` / `ios26.css` / `ios/apps.js` 与 `ST_VER`），离线清单 `offline-list.js?v=20261225-53`（清单 v `20261225-f40672`，254 项 / 14.67 MB，`covers` 包已剔除）。提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-25（**二期收尾**：停用资产 `os/collections.js` / `os/content.js` / `os/covers/` / `scripts/gen_collections.py` 已删除；**二期第 1~2 批：系统卷 + 手机端接入**，详见 §7.3b；**第 0 批：访达去外链化 · 清爽默认开启 · 扫码入口下线**：访达两端重构为纯文件管理器，只剩 OS磁盘 / 废纸篓 / 本机 三种模式，「私藏好站 / 下载合辑 / 教程文档 / 教程视频」全部下线，桌面 Dock 去公众号/视频号两枚（`APPS.qrwx` / `APPS.qrsph`）、手机主屏去微信/视频号/教程视频三枚（`showQr` / `QRS` / `scr-videos` / `videosScr` 全删），两页不再引入 `os/collections.js` 与 `os/content.js`（文件保留停用）；清爽模式两端默认开启（`fxBlank:true`、`fresh:true` / `frOn()` 无存档为真），目标只剩通讯录（桌面 `FRESH_TARGETS=['team']`、手机 `FR_TARGETS=['team']`），访达不再被隐藏，老存档走一次性迁移 `xz.settings.freshv2` / `xz.fresh.ios.v2`；终端 `ls/cd/find/open/stats` 改走 `XZFS`。戳 `20261225-52`（`appstyles.css` / `os/apps.js` / `os/desk.js` / `os/launchpad.js` / `os/dock.js` / `ios26.css` / `ios/apps.js` 与 `ST_VER`），离线清单 `offline-list.js?v=20261225-53`（清单 v `20261225-f40672`，254 项 / 14.67 MB，`covers` 包已剔除）。提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -36,7 +36,7 @@
 ## 2. 铁律
 
 1. **纯静态，无构建**——别引入 npm / 打包器，`main` 分支根目录就是站点根。
-2. **数据与渲染分离**——`os/collections.js` 是（旧）数据层，由 `scripts/gen_collections.py` 生成，**不手改**；改数据改生成器或不传参重跑。**2026-12-25 二期第 0 批起该数据层停用**：两页均不再加载 `os/collections.js` / `os/content.js`，文件与生成器暂留，详见 §6 顶部说明。
+2. **数据与渲染分离**——案例数据是 `os/cases.js`（`XZCases`），OS磁盘数据层是 `os/fs.js`（`XZFS`，IndexedDB），界面层不要直接开 IndexedDB。旧访达外链数据层（`os/collections.js` / `os/content.js`）与生成器 `scripts/gen_collections.py`、`os/covers/` 已于 2026-12-25 二期收尾**删除**，详见 §6 顶部说明。
 3. **改 JS/CSS 必 bump `?v=`**——路径里带版本号，不改就吃 7 天缓存，改版等于没上。**同一版本号内又改了内容也必须再递增末位**（2026-12-16 踩过：`20261215-30` 先在表格里加 GitHub 行、访客浏览器已缓存，随后改成关于页底部版权行但没升号，刷新仍是旧版；升到 `-31` 才生效）。
 4. **`_headers` 不许同层重叠**——规则是**叠加**不是覆盖，同路径多规则会产出 `max-age=604800, max-age=0` 双值而失效（详见 §12.2）。
 5. **导航站数据只读**——访达的站点来自 NavSphere，但 NavSphere 本身禁止直接改源码，改动一律走 GitHub Issue。访达侧要剔除的类目，加进生成器 `SKIP_CATS`。
@@ -72,12 +72,9 @@ sw.js                  离线缓存 Service Worker：无开关（缓存即状态
 offline-list.js        离线资源清单（生成器产物，勿手改）：XZ_OFFLINE = {v, shell, shellBytes, packs, totalBytes}（含体积，UI 显示 MB）；改资源后重跑 scripts/gen_offline_list.py
 offline-ui.js          离线缓存面板（两端共用独立浮层）：状态行（未启用/可用）/一键全下/按需下载(显示 MB)/占用量/分级清理/安装引导；入口 XZOffline.open()
 offline.css            离线面板样式（两端共用；iOS 由 data-ios=1 切浅色）
-  collections.js        访达旧外链数据（sites / drives / cats / driveCats）— 2026-12-25 二期第 0 批起停用、两页不加载；生成产物勿手改
-  content.js            视频、文档等旧文案数据（61 条视频，封面指向 os/covers/）— 同上，停用不加载
   cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
   case-sites/           案例页面本体（目录名带 `大师-`/`文奎-` 前缀，改名需同步 cases.js）
   cases/                案例封面图（webp/jpg，由 cases.js 的 cover 字段引用）
-  covers/               教程视频封面（70 张，由 content.js 的 cover 字段引用）— 停用，且已从离线清单剔除
   media/                壁纸、拨号/接通音效、贴纸素材（os.css 与 apps.js 引用）
   appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
   miniapps.css          启动台（Launchpad）与计算器等小工具样式（2026-12-14 新增）
@@ -105,13 +102,13 @@ safeip/                 IP 检测工具箱——**部署副本**，真身在独�
 tools/                  内嵌小工具站（sbti / aircard / help / zhangzhongjue）—— 来源台账与接入见 §10
 functions/index.js      CF Pages Functions：根路径按 UA 200 直出 /mobile 或 /desktop
 _headers                CF Pages 缓存头与 MIME
-scripts/gen_collections.py              访达数据生成器
+scripts/gen_offline_list.py             离线清单生成器（产出 offline-list.js，勿手改产物）
 .gitignore              本站维护的忽略规则
 LICENSE                 上游 MIT 许可与原作者署名（合规要求，勿删改）
 ```
 
 **双端分工**：桌面逻辑几乎全在 `os/apps.js`；手机版**不复用**它，独立写在 `ios/apps.js`。同一个功能通常要在两处各改一次。两端结构、落点速查与命名约定见 [`CONVENTIONS.md`](CONVENTIONS.md)。
-**目录地图核对法**：`git ls-files | grep -vE 'case-sites/|covers/|icons/|avatars/|qrs/|media/|assets/|flags/|img/|css/'` 可列出全部有逻辑/配置的文件；若出现本文没写到的，补进这张表。
+**目录地图核对法**：`git ls-files | grep -vE 'case-sites/|icons/|avatars/|qrs/|media/|assets/|flags/|img/|css/'` 可列出全部有逻辑/配置的文件；若出现本文没写到的，补进这张表。
 
 ---
 
@@ -166,7 +163,7 @@ curl -sS -H 'Accept-Encoding: identity' https://os.l1n2.com/tools/sbti/ | head -
 git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 # 或 git reset --hard <good-commit> && git push --force-with-lease origin main
 ```
-回滚后同样要复验；若回滚涉及数据，记得同步确认 `collections.js` 计数。
+回滚后同样要复验；回滚涉及 `os/fs.js` 时，注意其版本戳与两端调用方一起回退。
 
 ---
 
@@ -178,8 +175,7 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 |---|---|
 | `os/apps.js` | `desktop.html` 里 `apps.js?v=` |
 | `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
-| `os/collections.js` | （已停用：两页均不再加载，无需 bump） |
-| `os/content.js` / `os/cases.js` | 两页对应 `?v=`（`content.js` 已停用不加载；`cases.js` 仍由 `mobile.html` 加载，照旧） |
+| `os/cases.js` | `mobile.html` 里 `cases.js?v=`（桌面不加载） |
 | `os/wm.js` / `os/desk.js` / `os/menu.js` / `os/dock.js` / `os/wallpaper.js` / `os/widgets.js` | 桌面页对应 `?v=`（`dock.js`/`wallpaper.js`/`widgets.js` 随页同步引入，锁屏遮罩下渲染无闪烁） |
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
@@ -231,7 +227,7 @@ CF Pages 对 HTML 默认就发 `public, max-age=0, must-revalidate`，所以给�
 
 ## 6. 数据层：访达（2026-12-25 已停用 · 历史资料）
 
-> **二期第 0 批（2026-12-25）：本节所述外链数据层已整体下线。** 访达改为纯文件管理器（OS磁盘 / 废纸篓 / 本机），桌面与手机两页均不再引入 `os/collections.js`、`os/content.js`；「私藏好站 / 下载合辑 / 教程文档 / 教程视频」与扫码入口（公众号 / 视频号）均已移除，终端也不再检索 collections（改读 `XZFS`，见 §7.3）。`os/collections.js`、`os/content.js`、`os/covers/`、`scripts/gen_collections.py` **保留但停止维护**，离线清单也已剔除 `covers` 包。以下 6.1–6.5 仅作历史记录，将来若恢复外链须重新审数据（并注意发布流程不再要求重跑 collections 生成器）。
+> **二期第 0 批（2026-12-25）：本节所述外链数据层已整体下线。** 访达改为纯文件管理器（OS磁盘 / 废纸篓 / 本机），桌面与手机两页均不再引入 `os/collections.js`、`os/content.js`；「私藏好站 / 下载合辑 / 教程文档 / 教程视频」与扫码入口（公众号 / 视频号）均已移除，终端也不再检索 collections（改读 `XZFS`，见 §7.3）。`os/collections.js`、`os/content.js`、`os/covers/`、`scripts/gen_collections.py` 已于 2026-12-25 二期收尾**删除**，全站再无引用；离线清单的 `covers` 包此前已剔除。以下 6.1–6.5 仅作历史记录（其中的命令与路径均已失效）。
 
 ### 6.1 两个数据源
 
@@ -240,7 +236,7 @@ CF Pages 对 HTML 默认就发 `public, max-age=0, must-revalidate`，所以给�
 | `sites` 私藏好站 | NavSphere `navigation.json` 全量叶子（按一级类目/子分类归位） | 911 条 / 11 分类（2026-12-25 剔除三敏感子类后） |
 | `drives` 下载合辑 | 本机「站点草稿/收藏站点-网盘与下载链接汇总.md」，一条多链拆多行 | 143 条 / 9 类 |
 
-### 6.2 生成器
+### 6.2 生成器（已删除，命令仅存档）
 
 ```bash
 # 方式一：显式传路径
@@ -879,7 +875,6 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 |---|---|
 | 本仓库维护手册 | `MAINTENANCE.md`（本文） |
 | 双端开发规范与源码导读 | `CONVENTIONS.md` |
-| 访达数据生成器 | `scripts/gen_collections.py` |
 | 离线清单生成器 | `scripts/gen_offline_list.py` |
 | AI 长期记忆正本（本机） | `WorkBuddy/.workbuddy/memory/details/AungerOS.md` |
 | 待办与长期约定（本机） | `WorkBuddy/.workbuddy/memory/details/未结待办.md` 第 11、11b 条 |
