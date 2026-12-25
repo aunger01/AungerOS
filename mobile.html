@@ -22,8 +22,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="stylesheet" href="ios/ios.css?v=20261224-30" />
-<link rel="stylesheet" href="ios/ios26.css?v=20261222-8" />
+<link rel="stylesheet" href="ios/ios.css?v=20261224-31" />
+<link rel="stylesheet" href="ios/ios26.css?v=20261225-32" />
 <link rel="stylesheet" href="offline.css?v=20261222-4" />
 <script>
   // 壁纸 / 主题色：首帧前先把上次选的壁纸挂到 <html>，并同步 theme-color（内置款只切属性，渐变换色；自选照片随后由 ios/apps.js 从 IndexedDB 读图补上）
@@ -32,15 +32,26 @@
     aunger: '#1a86b0', night: '#1e2a6e', dawn: '#2b1f4a', aurora: '#0c1430',
     ocean: '#071a33', mint: '#0b5e63', dusk: '#3a1b5e', custom: '#2c2c34'
   };
+  // 深色外观首帧恢复：auto 跟随系统深色或深色壁纸，dark / light 为手动档；
+  // 只挂 html[data-ios-theme]，具体深浅样式由 ios.css / ios26.css 统一命中。
+  var XZIOSDarkWalls = { night: 1, aurora: 1, ocean: 1, dusk: 1, custom: 1 };
   (function () {
     try {
       var s = JSON.parse(localStorage.getItem('xz.settings.ios.v1') || '{}') || {};
+      var wall = '';
       if (s.wall && /^(aunger|night|dawn|aurora|ocean|mint|dusk|custom)$/.test(s.wall)) {
-        document.documentElement.setAttribute('data-ios-wall', s.wall);
+        wall = s.wall;
+        document.documentElement.setAttribute('data-ios-wall', wall);
         var m = document.querySelector('meta[name="theme-color"]');
-        if (m && window.XZWallTheme[s.wall]) m.setAttribute('content', window.XZWallTheme[s.wall]);
+        if (m && window.XZWallTheme[wall]) m.setAttribute('content', window.XZWallTheme[wall]);
       }
-    } catch (e) {}
+      var mode = s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto';
+      var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var dark = mode === 'dark' || (mode === 'auto' && (!!XZIOSDarkWalls[wall] || !!sysDark));
+      document.documentElement.setAttribute('data-ios-theme', dark ? 'dark' : 'light');
+    } catch (e) {
+      document.documentElement.setAttribute('data-ios-theme', 'light');
+    }
   })();
 </script>
 <script>
@@ -212,7 +223,7 @@
 <script src="os/content.js?v=20261210-3"></script>
 <script src="os/collections.js?v=20261211-4"></script>
 <script src="os/cases.js?v=20261210-3"></script>
-<script src="ios/apps.js?v=20261224-28"></script>
+<script src="ios/apps.js?v=20261225-32"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
 <script src="offline-list.js?v=20261224-28"></script>

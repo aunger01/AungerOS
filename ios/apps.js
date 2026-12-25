@@ -11600,7 +11600,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261224-28';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-32';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -11611,9 +11611,35 @@
     var wall = 'aunger', known = false;
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === o.wall) known = true;
     if (known) wall = o.wall; else if (o.wall === 'custom') wall = 'custom';
-    return { wall: wall, fxBlank: !!o.fxBlank };
+    var theme = o.theme === 'dark' || o.theme === 'light' ? o.theme : 'auto';
+    return { wall: wall, fxBlank: !!o.fxBlank, theme: theme };
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
+
+  /* ---------- 外观模式（2026-12-24）：dark / light / auto，默认 auto 延续 P0 行为
+     auto = 系统深色外观 或 深色/自选壁纸 → 深色；手动档优先于壁纸与系统。
+     只挂 html[data-ios-theme] 并通知音乐 iframe，样式统一由 CSS 命中。 ---------- */
+  var ST_DARK_WALLS = { night: 1, aurora: 1, ocean: 1, dusk: 1, custom: 1 };
+  function stEffectiveTheme(theme, wall) {
+    var t = theme || stRead().theme;
+    if (t === 'dark' || t === 'light') return t;
+    var w = wall || (stRead().wall === 'custom' && !stUrl ? 'aunger' : stRead().wall);
+    var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return (ST_DARK_WALLS[w] || sysDark) ? 'dark' : 'light';
+  }
+  function stNotifyMusic(eff) {
+    try {
+      var mf = document.querySelector('#scr-music .ms-frame');
+      var cw = mf && mf.contentWindow;
+      if (cw && mf.getAttribute('src')) cw.postMessage({ type: 'xz-theme', theme: eff }, location.origin);
+    } catch (e) {}
+  }
+  function stApplyTheme() {
+    var s = stRead(), eff = stEffectiveTheme(s.theme, s.wall === 'custom' && !stUrl ? 'aunger' : s.wall);
+    document.documentElement.setAttribute('data-ios-theme', eff);
+    stNotifyMusic(eff);
+    return eff;
+  }
 
   /* ---------- 主屏图标显隐（2026-12-17）：27 枚（主屏 23 + Dock 4）可单独开关，设置锁定。
      存档 xz.settings.ios.v1.apps = 可见 key 的 JSON 数组；不存在/null = 全显（老用户无感）。
@@ -12497,6 +12523,12 @@
       var wid = (s.wall === 'custom' && !stUrl) ? 'aunger' : s.wall;
       if (m && th[wid]) m.setAttribute('content', th[wid]);
     } catch (e) {}
+    stApplyTheme();
+  }
+  // auto 档跟随系统深浅变化（与首帧脚本、stApplyTheme 共用同一计算）
+  if (window.matchMedia) {
+    var stMq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (stMq.addEventListener) stMq.addEventListener('change', function () { if (stRead().theme === 'auto') stApplyTheme(); });
   }
   function stSetBlob(blob) {
     if (stUrl) { try { URL.revokeObjectURL(stUrl); } catch (e) {} stUrl = ''; }
@@ -12593,6 +12625,17 @@
     return '<div class="scr se" id="scr-settings">' + nav('主屏', '设置') +
       '<div class="scr-body se-body">' +
         // 顶部导航栏已有居中标题「设置」，正文不再重复大标题（圣上 2026-12-17 反馈）
+        '<p class="se-sec">外观</p>' +
+        '<section class="se-card se-look">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>外观模式</b><small>自动跟随系统深色或深色壁纸；手动选深色、浅色时优先于系统与壁纸。</small></div>' +
+          '</div>' +
+          '<div class="se-mode" role="group" aria-label="外观模式">' +
+            '<button type="button" class="se-mode-btn" data-setheme="dark">深色</button>' +
+            '<button type="button" class="se-mode-btn" data-setheme="light">浅色</button>' +
+            '<button type="button" class="se-mode-btn" data-setheme="auto">自动</button>' +
+          '</div>' +
+        '</section>' +
         '<p class="se-sec">一键清爽</p>' +
         '<section class="se-card se-fresh">' +
           '<div class="se-row">' +
@@ -12720,6 +12763,11 @@
     if (box) box.hidden = !(!!stBlob && s.wall === 'custom');
     var info = el.querySelector('.se-cus-info');
     if (info && stBlob) info.textContent = '当前自选照片约 ' + Math.max(1, Math.round(stBlob.size / 1024)) + ' KB，仅保存在本机浏览器，不上传、不占站点流量。';
+    [].slice.call(el.querySelectorAll('[data-setheme]')).forEach(function (b) {
+      var on = b.getAttribute('data-setheme') === s.theme;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     [].slice.call(el.querySelectorAll('.se-tg')).forEach(function (b) {
       var key = b.getAttribute('data-setg');
       var on = key === 'wxOn' ? wxRead().on : !!s[key];
@@ -12807,6 +12855,16 @@
         frSet(on);
         stUI();
         toast(on ? '已开启清爽模式' : '已关闭清爽模式');
+        return;
+      }
+      if ((b = e.target.closest('[data-setheme]'))) {
+        var mode = b.getAttribute('data-setheme');
+        var cs = stRead();
+        cs.theme = mode;
+        stWrite(cs);
+        var eff = stApplyTheme();
+        stUI();
+        toast('外观已切到「' + (mode === 'auto' ? '自动' : mode === 'dark' ? '深色' : '浅色') + '」' + (mode === 'auto' ? '（当前' + (eff === 'dark' ? '深色' : '浅色') + '）' : ''));
         return;
       }
       if ((b = e.target.closest('[data-sewall]'))) { sel(b.getAttribute('data-sewall')); return; }
@@ -13276,7 +13334,7 @@
     if (id === 'scr-music') {
       var ms = document.getElementById(id);
       var mf = ms && ms.querySelector('.ms-frame');
-      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261224-28#theme=light';
+      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261224-28#theme=' + stEffectiveTheme();
     }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;
@@ -13463,5 +13521,6 @@
     tout.scrollTop = tout.scrollHeight;
   });
 
+  stApplyTheme();
   window.XZIOS = { openScr: openScr, back: back, goHome: goHome, showQr: showQr };
 })();
