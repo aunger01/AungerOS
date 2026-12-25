@@ -233,6 +233,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `XZWidgets` | `os/widgets.js` | 桌面小组件（`setOn/isOn/resetPos/resetAll/onCount/items`） |
 | `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZGameTetris / XZGameGomoku / XZGameCatchCat / XZGameSudoku / XZGameSolitaire / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具/小游戏（懒加载，统一 `.open()`）；手机端对应的 21 个小游戏没有全局对象，都在 `ios/apps.js` 的 `initXxx()` 里 |
 | `XZMusic` | `os/music.js` | 桌面端 Ausic（原「音乐」）窗口（`open()`；窗口里 iframe 载 `os/music/` 子页，`os/music/` 内部全局 `MusicApp`（`state/play/audio`），不经 `XZ*` 命名；`os/music/` 是独立项目 `aunger01/Ausic` 的同源镜像，Ausic 为上游、升级以 Ausic 为准同步过来） |
+| `XZSysVol`（`os/sysvol.js`，2026-12-25 二期第 1 批） | 双端共用：系统组件目录 + 保护白名单 + 已卸载状态，`localStorage['xz.sysvol.v1']`，变更派发 `xz-sysvol` | 桌面启动台 / 程序坞 / 系统设置「系统卷」/ 访达系统卷只读视图已接；手机主屏与设置待第 2 批 |
 | `XZCollections / XZContent / XZCases` | `os/collections.js` 等 | 共享数据（`XZCollections` / `XZContent` 2026-12-25 起无页面加载；`XZCases` 仍由 `mobile.html` 用） |
 | `XZIOS` | `ios/apps.js` | 手机端导航（`openScr/back/goHome/showQr`） |
 

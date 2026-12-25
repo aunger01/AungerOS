@@ -379,6 +379,15 @@ var APPS = {
 
 **「已上线」等文案是原站内容，非 AI 添加，勿擅自删。**
 
+### 7.3b 系统卷（2026-12-25 二期第 1 批，桌面；手机第 2 批待做）
+
+- **数据与状态**：`os/sysvol.js`（`window.XZSysVol`，`desktop.html` 在 `fs.js` 之后引入，离线清单 `shell` 自动收录）。清单 `DESKTOP` / `MOBILE` 各一份 `[key, 名称, 类别]`，`key` 与启动台 `appKey`、程序坞 id、手机 `APP_MANIFEST.k` 对齐；**系统保护白名单** `PROTECTED = { desktop: {launchpad, doc, fx, term, settings}, mobile: {doc, fx, term, settings} }`（通讯录 2026-12-25 圣上谕「也是广告」移出白名单，改为可卸载）；**已卸载状态**存 `localStorage['xz.sysvol.v1'] = {desktop:[...], mobile:[...]}`（只存可卸载组件的 id）。每次变更在 `document` 派发 `xz-sysvol`（`detail.plat`）。
+- **语义**：「卸载」只从启动台 / 程序坞 / 手机主屏隐藏，**不删数据、不删源码**，离线清单与静态文件原样保留；`uninstall(plat,key)` 命中白名单直接返回 `false` 并派发 `denied`；`restoreAll(plat)` 清空该端卸载记录（一键还原）。API：`list / stats / isProtected / isOff / offList / uninstall / install / restoreAll / KEY`。桌面目录 34 个组件（受保护 5：启动台 / 访达 / Safari / 终端 / 系统设置；可卸载 29：工具 7 + 游戏 19 + 外链 2 + 通讯录 1）；手机目录 31 个（受保护 4、可卸载 27）。
+- **桌面接入**：`os/launchpad.js` 的 `orderApps()` 与拖拽 `order` 过滤已卸载项、监听 `xz-sysvol` 即时重绘（拖拽排序仍写完整 order，装回后回原位）；`os/dock.js` 用 `shown()` 过滤显示（存档顺序保留）、`xz-sysvol` 重绘；`os/settings.js` 左栏第 6 项「系统卷」（`data-tab="sysvol"`，`open('sysvol')` 可直达）：四项统计（系统组件 / 系统保护 / 可卸载 / 已卸载）+ 组件清单（受保护显示「系统保护」；已卸载显示「重新安装」；其余显示「卸载」）+「一键还原」，`sync()` 每次重绘 `.sv-list`，按钮走 `el` 上的事件委托；`os/apps.js` 访达侧栏「位置」组**首位是「系统卷」（排在 OS磁盘 / 废纸篓上方，默认进入仍是 OS磁盘）**（`data-sysvol-open`，路径 `['__sys__']`，`isSysPath → paintSys()`）为**只读**列表（名称 / 类别 / 状态 / 说明），支持搜索框本地过滤，`data-fsmode=""` 自然隐藏磁盘工具条，无改名 / 删除 / 拖拽 / 右键；停在系统卷时收到 `xz-sysvol` 自动重绘。
+- **样式**：`os/miniapps.css` 末尾「系统设置 ▸ 系统卷」段（`.sv-*`，浅 / 深两套）。
+- **验收**：`_tmp_research/pw_sysvol.js`（34 组件 / 受保护 5 / 可卸载 29；卸载 2048 + 元宝搜索后启动台 33→31、程序坞少元宝；通讯录 `team` 可卸载、`uninstall('desktop','term')` 返回 false 且无卸载按钮；重新安装、一键还原后全部回位，0 报错）。截图 `shots/sv_finder_list.png` / `sv_settings.png` / `sv_settings_off.png`。
+- **手机端（第 2 批，未做）**：`mobile.html` 引 `sysvol.js`、主屏按 `isOff('mobile', k)` 过滤、设置页加系统卷清单与一键还原、文件 App 是否加系统卷只读行待定。
+
 ### 7.4 案例（Safari · 浏览器里的封面案例）
 
 **两个案例集是实体页**（2026-12-14 起）：`os/case-sites/claude-fable.html`、`claude-design.html`，浏览器地址栏直接输就能单独打开。Safari 里用 `csPane()` 懒加载 iframe 承载它们，地址栏因此显示真实路径（`os/case-sites/claude-fable.html`），分享键也能直接跳出。

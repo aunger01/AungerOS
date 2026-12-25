@@ -3325,3 +3325,19 @@ html[data-theme="dark"] .st-about-ok {
 }
 html[data-theme="dark"] .st-about-ok:hover { background: #3d3b49; }
 html[data-theme="dark"] .st-about-ok:active { background: #484657; }
+
+/* 系统设置 ▸ 系统卷（2026-12-25 二期第 1 批）：组件清单行 + 卸载/还原按钮 */
+.sv-list { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 10px; max-height: 186px; overflow: auto; padding-right: 2px; }
+.sv-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 12px; color: #262b36; }
+.sv-row:nth-child(odd) { background: rgba(255, 255, 255, 0.62); }
+.sv-row.off .sv-nm { color: #9aa1b1; text-decoration: line-through; }
+.sv-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sv-cat { flex: none; font-size: 10.5px; color: #7a8294; background: rgba(58, 74, 108, 0.08); padding: 1px 6px; border-radius: 6px; }
+.sv-state { flex: none; font-size: 10.5px; color: #9a5a5a; }
+.sv-lock { flex: none; font-size: 10.5px; color: #7a8294; }
+.sv-btn { flex: none; padding: 3px 9px; font-size: 11px; }
+.sv-btn.sv-del { color: #9a5a5a; }
+html[data-theme="dark"] .sv-row { color: #e3e6f0; }
+html[data-theme="dark"] .sv-row:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+html[data-theme="dark"] .sv-cat { color: #8d94a8; background: rgba(255, 255, 255, 0.09); }
+html[data-theme="dark"] .sv-lock, html[data-theme="dark"] .sv-state { color: #8d94a8; }

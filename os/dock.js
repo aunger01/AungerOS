@@ -166,7 +166,12 @@
     applySize(on.length);
   }
 
-  function render() { paint(read(), ''); }
+  // 系统卷：已卸载的组件不在程序坞显示（存档里的顺序保留，重新安装后会回到原位）
+  function shown() {
+    var sv = window.XZSysVol;
+    return read().filter(function (id) { return !(sv && sv.isOff('desktop', id)); });
+  }
+  function render() { paint(shown(), ''); }
 
   // 拖拽换位（2026-12-18，v2 改 iOS 手感）：按住图标拖起来——残影跟手、原位占位变淡、
   // 其余图标 FLIP 滑动让位；松手落位写存档，轻点（未移动）仍打开应用。
@@ -275,7 +280,11 @@
   }
 
   document.addEventListener('xz-settings', render);
-  window.addEventListener('resize', function () { applySize(read().length); });
+  document.addEventListener('xz-sysvol', function (e) {
+    if (e.detail && e.detail.plat && e.detail.plat !== 'desktop') return;
+    render();
+  });
+  window.addEventListener('resize', function () { applySize(shown().length); });
   if (dock) {
     dock.addEventListener('pointerdown', onDown);
     document.addEventListener('pointermove', onMove);

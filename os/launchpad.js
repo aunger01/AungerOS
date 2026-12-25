@@ -3,7 +3,7 @@
 // 首次打开才建 DOM，不开不占任何资源；计算器脚本也等点开时才懒加载。
 (function () {
   if (window.XZLaunchpad) return;
-  var V = '20261225-52';
+  var V = '20261225-53';
 
   // 只放站内应用（外链与扫码留在 Dock，不进启动台）
   var APPS = [
@@ -134,7 +134,11 @@
   function writeOrder(order) { try { localStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) {} }
   function orderApps() {
     var byKey = {}; APPS.forEach(function (a) { byKey[appKey(a)] = a; });
-    return readOrder().map(function (k) { return byKey[k]; }).filter(Boolean);
+    // 系统卷：已卸载的组件不出现在启动台（卸载只隐藏，不删数据；系统设置 ▸ 系统卷 可还原）
+    var sv = window.XZSysVol;
+    return readOrder().map(function (k) { return byKey[k]; }).filter(function (a) {
+      return a && !(sv && sv.isOff('desktop', appKey(a)));
+    });
   }
 
   var BY_KEY = {};
@@ -223,7 +227,8 @@
     var a = grid.__list[+b.getAttribute('data-lp')];
     if (!a) return;
     lpSlots();   // 以当前静止布局为准刷新槽位（首帧隐藏时渲染的旧表已失效）
-    lpDnd = { key: appKey(a), sx: e.clientX, sy: e.clientY, moved: false, el: b, ghost: null, ox: 0, oy: 0, left: 0, top: 0, order: readOrder() };
+    lpDnd = { key: appKey(a), sx: e.clientX, sy: e.clientY, moved: false, el: b, ghost: null, ox: 0, oy: 0, left: 0, top: 0,
+      order: readOrder().filter(function (k) { return !(window.XZSysVol && window.XZSysVol.isOff('desktop', k)); }) };
   }
   function lpLift() {
     var d = lpDnd, r = d.el.getBoundingClientRect();
@@ -414,6 +419,11 @@
 
   document.addEventListener('keydown', function (e) {
     if (isOpen && e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  // 系统卷状态变化（卸载 / 重新安装 / 一键还原）：启动台开着就即时重绘
+  document.addEventListener('xz-sysvol', function (e) {
+    if (e.detail && e.detail.plat && e.detail.plat !== 'desktop') return;
+    if (el && isOpen) renderGrid(input ? input.value : '');
   });
 
   window.XZLaunchpad = { open: open, close: close, toggle: toggle, openApp: openApp };

@@ -108,12 +108,13 @@
   var ICON_INFO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
   var ICON_WIDGET = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>';
   var ICON_GENERAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4.2h12M2 8h12M2 11.8h12"/><circle cx="5.2" cy="4.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="10.4" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="6.6" cy="11.8" r="1.7" fill="currentColor" stroke="none"/></svg>';
+  var ICON_DOC = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3" width="12.4" height="10" rx="2"/><path d="M1.8 6.4h12.4"/><circle cx="4.4" cy="10.2" r="0.7" fill="currentColor" stroke="none"/></svg>';
   var ICON_GITHUB = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 
   function dockHtml() {
     var dk = DK();
     return GROUPS.map(function (g) {
-      var items = dk.items.filter(function (it) { return it.group === g.id; });
+      var items = dk.items.filter(function (it) { return it.group === g.id && !(window.XZSysVol && window.XZSysVol.isOff('desktop', it.id)); });
       if (!items.length) return '';
       return '<div class="s-dk-group">' + g.name + '</div>' +
         '<div class="s-dkgrid">' + items.map(function (it) {
@@ -140,6 +141,7 @@
           '<button type="button" class="s-nav" data-tab="widgets"><span class="s-nic p5">' + ICON_WIDGET + '</span>桌面小组件</button>' +
           '<button type="button" class="s-nav" data-tab="safari"><img class="s-nic-img" src="os/icons/safari.png" alt="" draggable="false" />浏览器</button>' +
           '<button type="button" class="s-nav" data-tab="general"><span class="s-nic p4">' + ICON_GENERAL + '</span>通用</button>' +
+          '<button type="button" class="s-nav" data-tab="sysvol"><span class="s-nic p2">' + ICON_DOC + '</span>系统卷</button>' +
           '<button type="button" class="s-nav" data-tab="about"><span class="s-nic p3">' + ICON_INFO + '</span>关于</button>' +
           '<div class="s-side-foot">设置自动保存，<br>仅存于此浏览器</div>' +
         '</aside>' +
@@ -222,6 +224,22 @@
               '<button type="button" class="s-cus-btn s-offline-open">打开</button>' +
             '</div>' +
           '</section>' +
+          '<section class="s-pane" data-pane="sysvol">' +
+            '<h2 class="s-h">系统卷</h2>' +
+            '<p class="s-note">系统卷是只读的 OS 组件目录：列出启动台与程序坞用到的全部系统组件。「系统保护」白名单里的核心组件不可卸载；其余组件可卸载——只是从启动台、程序坞里隐藏，不删数据与文件，可随时重新安装。</p>' +
+            '<div class="s-about s-sv-stats">' +
+              '<div class="s-about-row"><span>系统组件</span><b class="s-sv-total">0 个</b></div>' +
+              '<div class="s-about-row"><span>系统保护</span><b class="s-sv-prot">0 个</b></div>' +
+              '<div class="s-about-row"><span>可卸载</span><b class="s-sv-rem">0 个</b></div>' +
+              '<div class="s-about-row"><span>已卸载</span><b class="s-sv-off">0 个</b></div>' +
+            '</div>' +
+            '<div class="s-sub">组件清单</div>' +
+            '<div class="sv-list" role="list"></div>' +
+            '<div class="s-wrow">' +
+              '<p class="s-note">一键还原：清空卸载记录，把全部可卸载组件装回原处；壁纸、程序坞排布等其他设置不受影响。</p>' +
+              '<button type="button" class="s-cus-btn s-sv-restore">一键还原</button>' +
+            '</div>' +
+          '</section>' +
           '<section class="s-pane" data-pane="about">' +
             '<h2 class="s-h">关于</h2>' +
             '<div class="s-about">' +
@@ -241,6 +259,24 @@
         '</div>' +
         '<div class="s-toast" role="status" aria-live="polite"></div>' +
       '</div>';
+  }
+
+  // 系统卷清单（每次 sync 重绘；按钮点击走 el 上的委托，故重绘不丢事件）
+  function svListHtml() {
+    var V = window.XZSysVol;
+    if (!V) return '<p class="s-note">系统卷模块尚未就绪，请刷新页面重试。</p>';
+    return V.list('desktop').map(function (it) {
+      var act = it.prot
+        ? '<span class="sv-lock" title="系统保护白名单：核心组件不可卸载">系统保护</span>'
+        : (it.off
+          ? '<button type="button" class="s-cus-btn sv-btn" data-sv-install="' + it.key + '">重新安装</button>'
+          : '<button type="button" class="s-cus-btn sv-btn sv-del" data-sv-uninstall="' + it.key + '">卸载</button>');
+      return '<div class="sv-row' + (it.prot ? ' prot' : '') + (it.off ? ' off' : '') + '" role="listitem" data-svrow="' + it.key + '">' +
+        '<span class="sv-nm">' + it.name + '</span>' +
+        '<span class="sv-cat">' + it.catName + '</span>' +
+        (it.off ? '<span class="sv-state">已卸载</span>' : '') +
+        act + '</div>';
+    }).join('');
   }
 
   function sync(el) {
@@ -282,6 +318,16 @@
     if (num) num.textContent = dockOn.length + ' / ' + dk.max;
     var an = el.querySelector('.s-about-dock');
     if (an) an.textContent = dockOn.length + ' / ' + dk.max;
+    if (window.XZSysVol) {
+      var svBox = el.querySelector('.sv-list');
+      if (svBox) svBox.innerHTML = svListHtml();
+      var svs = window.XZSysVol.stats('desktop');
+      var setSv = function (sel, v) { var n = el.querySelector(sel); if (n) n.textContent = v; };
+      setSv('.s-sv-total', svs.total + ' 个');
+      setSv('.s-sv-prot', svs.prot + ' 个');
+      setSv('.s-sv-rem', svs.removable + ' 个');
+      setSv('.s-sv-off', svs.off + ' 个');
+    }
     // 自定义壁纸缩略图与说明
     if (window.XZWidgets) {
       [].slice.call(el.querySelectorAll('.s-tg[data-wk]')).forEach(function (b) {
@@ -404,6 +450,27 @@
         else toast(el, '离线模块尚未就绪，请刷新页面重试');
         return;
       }
+      var svb = e.target.closest('[data-sv-uninstall],[data-sv-install]');
+      if (svb) {
+        var Vsv = window.XZSysVol;
+        if (!Vsv) { toast(el, '系统卷模块尚未就绪，请刷新页面重试'); return; }
+        var svk = svb.getAttribute('data-sv-uninstall') || svb.getAttribute('data-sv-install');
+        var svi = Vsv.list('desktop').filter(function (x) { return x.key === svk; })[0];
+        var svn = svi ? svi.name : svk;
+        if (svb.hasAttribute('data-sv-uninstall')) {
+          if (Vsv.uninstall('desktop', svk)) { sync(el); toast(el, '已卸载「' + svn + '」，可在系统卷重新安装'); }
+        } else if (Vsv.install('desktop', svk)) {
+          sync(el); toast(el, '已重新安装「' + svn + '」');
+        }
+        return;
+      }
+      if (e.target.closest('.s-sv-restore')) {
+        if (!window.XZSysVol) return;
+        var svn2 = window.XZSysVol.restoreAll('desktop');
+        sync(el);
+        toast(el, svn2 ? ('已一键还原 ' + svn2 + ' 个组件') : '所有组件都在，无需还原');
+        return;
+      }
       if (e.target.closest('.s-reset')) {
         save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, fresh: DEFAULTS.fresh });
         if (window.XZWidgets) window.XZWidgets.resetAll();
@@ -438,6 +505,7 @@
     // 首帧后 XZWall 从 IndexedDB 读完图会派发 xz-wall，刷新缩略图
     document.addEventListener('xz-wall', function () { if (el.isConnected) sync(el); });
     document.addEventListener('xz-widgets', function () { if (el.isConnected) sync(el); });
+    document.addEventListener('xz-sysvol', function (e) { if (el.isConnected && (!e.detail || !e.detail.plat || e.detail.plat === 'desktop')) sync(el); });
     sync(el);
   }
 
@@ -445,7 +513,7 @@
     var el = window.XZWM.open('settings', '系统设置', html(), { klass: 'app-settings', width: 760, height: 560 });
     if (!el) return null;
     if (!el.__sWired) { el.__sWired = true; el.__sTab = 'look'; wire(el); }
-    if (tab && ['look', 'desk', 'widgets', 'safari', 'general', 'about'].indexOf(tab) > -1) el.__sTab = tab;
+    if (tab && ['look', 'desk', 'widgets', 'safari', 'general', 'sysvol', 'about'].indexOf(tab) > -1) el.__sTab = tab;
     sync(el);
     return el;
   }

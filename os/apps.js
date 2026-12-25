@@ -189,15 +189,23 @@
         '<button class="it local-pick" type="button" data-local-pick title="选择一个本机文件夹（只读浏览）"><span class="f-folder"></span>选择文件夹…</button>' +
         '<div class="local-vol-slot"></div>'
       : '';
-    // OS磁盘：OS 自己的 IndexedDB 虚拟磁盘（全环境可用，可读写；逻辑仿 macOS 内置盘）
-    var diskGroup = typeof window.XZFS !== 'undefined'
+    // 位置组：系统卷在上（只读的 OS 组件目录，不受 IndexedDB 可用性影响），OS磁盘与废纸篓在下；
+    // 顺序按 macOS 侧栏习惯「系统卷 → 内置盘」，默认进入的仍是 OS磁盘（node.path 初始 [DISK]）
+    var hasSV = typeof window.XZSysVol !== 'undefined';
+    var hasFS = typeof window.XZFS !== 'undefined';
+    var posGroup = (hasSV || hasFS)
       ? '<p class="grp">位置</p>' +
-        '<button class="it disk-open" type="button" data-disk-open title="OS磁盘（挂在浏览器里的内置盘，刷新不丢）"><span class="f-disk"></span>OS磁盘</button>' +
-        '<button class="it disk-open" type="button" data-disk-trash-open title="废纸篓（可放回原处）"><span class="f-trash"></span>废纸篓</button>'
+        (hasSV
+          ? '<button class="it sysvol-open" type="button" data-sysvol-open title="系统卷（只读）：查看系统组件与系统保护白名单"><span class="f-disk"></span>系统卷</button>'
+          : '') +
+        (hasFS
+          ? '<button class="it disk-open" type="button" data-disk-open title="OS磁盘（挂在浏览器里的内置盘，刷新不丢）"><span class="f-disk"></span>OS磁盘</button>' +
+            '<button class="it disk-open" type="button" data-disk-trash-open title="废纸篓（可放回原处）"><span class="f-trash"></span>废纸篓</button>'
+          : '')
       : '';
     return '<div class="finder">' +
       '<nav class="finder-side">' +
-      diskGroup +
+      posGroup +
       localGroup +
       '</nav>' +
       '<div class="finder-list"></div>' +
@@ -628,6 +636,7 @@
       var countEl = el.querySelector('.doc-count');
       var ttlEl = el.querySelector('.finder-bar .ttl');
       var DISK = '__disk__';
+      var SYS = '__sys__';   // 系统卷（只读，二期第 1 批）
       var node = { path: [DISK] };   // 二期起访达默认直接进 OS磁盘
       /* 目录历史栈：侧栏、面包屑、文件夹、终端 reveal 走的每一条路都可回退/重进 */
       var hist = { stack: [[DISK]], idx: 0 };
@@ -710,6 +719,7 @@
       var modalEl = null, modalCancel = null;   // 确认弹层
       var renLock = false;
       function isDiskPath(p) { return !!(p && p[0] === DISK); }
+      function isSysPath(p) { return !!(p && p[0] === SYS); }
       function curDiskId() { var p = node.path; return p.length > 1 ? p[p.length - 1] : 'disk'; }
       function curIds() { return node.path.slice(1); }
       function metaOf(id) { for (var i = 0; i < disk.metas.length; i++) if (disk.metas[i].id === id) return disk.metas[i]; return null; }
@@ -819,6 +829,44 @@
         en('[data-disk-restore]', has && inTrash);
         en('[data-disk-empty]', true);
       }
+      /* 系统卷（2026-12-25 二期第 1 批）：只读浏览系统组件目录与白名单状态；卸载/还原在 系统设置 ▸ 系统卷 */
+      function paintSys() {
+        var SV = window.XZSysVol;
+        el.setAttribute('data-fsmode', '');
+        renderVol();
+        var sb = el.querySelector('[data-sysvol-open]'); if (sb) sb.classList.add('on');
+        var dsk0 = el.querySelector('[data-disk-open]'); if (dsk0) dsk0.classList.remove('on');
+        var trs0 = el.querySelector('[data-disk-trash-open]'); if (trs0) trs0.classList.remove('on');
+        var q = query;
+        crumbsEl.innerHTML = q
+          ? '系统卷 <span class="sep">›</span> 搜索 <b class="here">' + escHtml(q) + '</b>'
+          : '<b class="here">系统卷</b>';
+        if (ttlEl) ttlEl.textContent = q ? '搜索' : '系统卷';
+        listEl.classList.remove('local');
+        listEl.classList.toggle('view-icon', view === 'icon');
+        var items = SV ? SV.list('desktop') : [];
+        if (q) {
+          var kw = q.toLowerCase();
+          items = items.filter(function (it) { return (it.name + ' ' + it.catName + ' ' + it.key).toLowerCase().indexOf(kw) > -1; });
+        }
+        var html = '<div class="fl-head"><span>名称</span><span>类别</span><span>状态</span><span>说明</span></div>';
+        if (!SV) html += '<p class="fl-empty">系统卷模块尚未就绪</p>';
+        else if (!items.length) html += '<p class="fl-empty">没有找到「' + escHtml(q || '') + '」相关的组件</p>';
+        else html += items.map(function (it) {
+          var state = it.prot ? '系统保护' : (it.off ? '已卸载' : '已安装');
+          var note = it.prot ? '不可卸载' : (it.off ? '已卸载，可重装' : '可卸载');
+          return '<div class="fl-row sys-row" data-sk="' + escAttr(it.key) + '" title="' + escAttr(it.name + ' · ' + state) + '">' +
+            '<span class="nm"><span class="f-doc k-txt"></span><b>' + (q ? markHit(it.name, q) : escHtml(it.name)) + '</b></span>' +
+            '<span class="c2">' + escHtml(it.catName) + '</span>' +
+            '<span class="c3">' + escHtml(state) + '</span>' +
+            '<span class="c4">' + escHtml(note) + '</span></div>';
+        }).join('');
+        listEl.innerHTML = html;
+        listEl.scrollTop = 0;
+        var st = SV ? SV.stats('desktop') : null;
+        setStatus(items.length, ' 个系统组件' + (st ? (' · 受保护 ' + st.prot + ' · 可卸载 ' + st.removable + ' · 已卸载 ' + st.off) : '') + ' · 只读，卸载与还原请到 系统设置 ▸ 系统卷');
+        syncNav();
+      }
       function paintDisk() {
         if (!FS) {
           el.setAttribute('data-fsmode', '');
@@ -839,6 +887,7 @@
         }
         el.setAttribute('data-fsmode', trashMode ? 'trash' : 'disk');
         renderVol();
+        var svb = el.querySelector('[data-sysvol-open]'); if (svb) svb.classList.remove('on');
         var dsk = el.querySelector('[data-disk-open]'); if (dsk) dsk.classList.toggle('on', !trashMode);
         var trs = el.querySelector('[data-disk-trash-open]'); if (trs) trs.classList.toggle('on', trashMode);
         if (query) {
@@ -1219,6 +1268,7 @@
         var mySeq = ++paintSeq;
         var segs = node.path.slice(1);
         renderVol();
+        var svb = el.querySelector('[data-sysvol-open]'); if (svb) svb.classList.remove('on');
         crumbsEl.innerHTML = localCrumbsHtml(node.path, local.name);
         if (ttlEl) ttlEl.textContent = query ? '搜索' : (segs.length ? segs[segs.length - 1] : (local.name || '本机'));
         if (!local.handle) {
@@ -1386,6 +1436,7 @@
         listEl.classList.toggle('local', isLocalPath(node.path));
         renderVol();
         if (isLocalPath(node.path)) { el.setAttribute('data-fsmode', ''); paintLocal(); return; }
+        if (isSysPath(node.path)) { paintSys(); return; }
         if (isDiskPath(node.path)) { paintDisk(); return; }
         /* 兜底：二期起访达只有 OS磁盘 / 废纸篓 / 本机，其余路径一律回 OS磁盘 */
         enter([DISK]);
@@ -1437,6 +1488,11 @@
           }
         }, 160);
       };
+      // 系统卷状态变化（系统设置里卸载/还原后，正开着的系统卷即时重绘）
+      document.addEventListener('xz-sysvol', function (e) {
+        if (el.isConnected && isSysPath(node.path) && (!e.detail || !e.detail.plat || e.detail.plat === 'desktop')) paint();
+      });
+
       /* Esc 关掉最上层的文件预览窗（预览窗是独立窗口，不随访达切目录自动关闭） */
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closeTopPreview();
@@ -1450,6 +1506,7 @@
           if (!t || !t.closest) return;
           if (t.closest('[data-disk-trash-open]')) { enter([DISK, 'trash']); return; }
           if (t.closest('[data-disk-open]')) { enter([DISK]); return; }
+          if (t.closest('[data-sysvol-open]')) { enter([SYS]); return; }
           if (t.closest('[data-local-forget]')) { e.stopPropagation(); forgetLocal(); return; }
           if (t.closest('[data-local-pick]')) { pickLocal(); return; }
           if (t.closest('[data-local-open]')) { openLocal(); }
@@ -1459,6 +1516,7 @@
           var t = e.target;
           if (t && t.closest && t.closest('[data-disk-open]')) { e.preventDefault(); enter([DISK]); return; }
           if (t && t.closest && t.closest('[data-disk-trash-open]')) { e.preventDefault(); enter([DISK, 'trash']); return; }
+          if (t && t.closest && t.closest('[data-sysvol-open]')) { e.preventDefault(); enter([SYS]); return; }
           var v = t && t.closest && t.closest('[data-local-open]');
           if (v) { e.preventDefault(); openLocal(); }
         });
