@@ -400,6 +400,7 @@ var APPS = {
 - **品牌菜单**：关于本机（打开系统设置「关于」页）/ 系统设置…（`⌘,`，打开系统设置「外观」页）/ 进入全屏 / 重新载入 / 关闭所有窗口。开设置走 `XZLaunchpad.openApp('settings', tab)`（懒加载后 `XZSettings.open(tab)`）。品牌按钮是 `<button class="menu-brand">`，`menu.js` 收集触发器时 `triggers.unshift(brand)`，key 用 `trigKey(t)` 即 `data-menu` 优先、否则文字。
 - 菜单结构在 `MENUS` 对象里定义（`label` / `hint` / `action` / `sep`），加菜单项往这里加即可。
 - 动作全部接现成对象：`XZApps.open(id)` 开应用、`XZWM.close(id)` 关窗口、Fullscreen API 全屏、剪贴板复制链接。
+- **前往▸安杰主页 / 安杰导航**（2026-12-25 起）在 OS 内 Safari 打开，不再跳系统新标签：安杰主页优先切 Safari 自带固定标签（本地镜像 `/site/`，未开窗则开 Safari 默认停主页；固定标签被关则 `openUrl` 直载 `https://l1n2.com`）；安杰导航走 `XZApps.openUrl('https://nav.l1n2.com', '安杰导航')` 开内嵌标签（该站 CSP `frame-ancestors` 已放行 `https://*.l1n2.com`）。
 - **显示▸进入/退出全屏**：`requestFullscreen`/`exitFullscreen`，文案随 `fullscreenchange` 同步；浏览器拒绝则静默忽略，原生 F11 仍可用。这是 PWA 安装引导的替代方案（不改 manifest）。
 - 交互：点触发项开合、划过其它菜单自动切换、点外部/Esc/缩放关闭；面板 `z-index:4200`（盖窗口 11+ 与右键菜单 3600，低于锁屏 5000）。
 - 手机端无菜单栏，全屏属电脑端功能，不在 `ios/` 实现。

@@ -52,6 +52,22 @@
     }
   }
   function openExternal(url) { window.open(url, '_blank', 'noopener'); }
+  // 在 OS 内 Safari 打开网址：走 openUrl 内嵌标签，缺接口时退回系统新标签
+  function openInSafari(url, title) {
+    if (window.XZApps && typeof window.XZApps.openUrl === 'function') { window.XZApps.openUrl(url, title); return; }
+    openExternal(url);
+  }
+  // 安杰主页：Safari 自带同款固定标签（本地镜像 /site/）。已开窗口切回该标签、未开则开 Safari 默认停在主页；
+  // 固定标签被手动关掉时退回内嵌标签直载线上地址
+  function openHomeInSafari() {
+    var el = document.querySelector('.window.app-web');
+    if (!el && window.XZApps && typeof window.XZApps.open === 'function') el = window.XZApps.open('fx');
+    if (el) {
+      var home = el.querySelector('.web-tab[data-tab="site"]');
+      if (home) { home.click(); return; }
+    }
+    openInSafari('https://l1n2.com', '安杰主页');
+  }
   function openSettings(tab) {
     if (window.XZLaunchpad && typeof window.XZLaunchpad.openApp === 'function') window.XZLaunchpad.openApp('settings', tab);
   }
@@ -123,8 +139,8 @@
       { label: 'Safari · 浏览器', action: function () { openApp('fx'); } },
       { label: '通讯录', action: function () { openApp('team'); } },
       { sep: true },
-      { label: '安杰主页 ↗', action: function () { openExternal('https://l1n2.com'); } },
-      { label: '导航站 ↗', action: function () { openExternal('https://nav.l1n2.com'); } }
+      { label: '安杰主页', action: openHomeInSafari },
+      { label: '安杰导航', action: function () { openInSafari('https://nav.l1n2.com', '安杰导航'); } }
     ],
     '帮助': [
       { label: '命令速查（help）', action: showHelp },
