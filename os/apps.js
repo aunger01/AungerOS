@@ -266,10 +266,142 @@
     if (path.length > 1) segs.push('<b class="here">' + escHtml(path[1]) + '</b>');
     return 'Aunger OS 共享盘 <span class="sep">›</span> ' + segs.join(' <span class="sep">›</span> ');
   }
+  /* ---------- 访达 · 本机目录（File System Access API，只读） ----------
+     仅桌面 Chromium（Chrome / Edge）有 showDirectoryPicker；Safari、Firefox、手机端没有，
+     这时「本机」分组整块不渲染，访达仍是原来的收藏视图。
+     句柄存 IndexedDB（结构化克隆可存句柄）；重开浏览器后 queryPermission 为 prompt，
+     需用户再点一次「授权」（requestPermission 必须在点击手势里调）。
+     只读：只申请 { mode: 'read' }，绝不写、删、改用户文件。 */
+  var LOCAL_ROOT = '__local__';
+  var HAS_FSA = typeof window.showDirectoryPicker === 'function';
+  function isLocalPath(p) { return !!(p && p[0] === LOCAL_ROOT); }
+  var KIND_MAP = (function () {
+    var m = {};
+    function add(list, label, cls, pv) {
+      list.split('|').forEach(function (e) { m[e] = { label: label, cls: cls, pv: pv }; });
+    }
+    add('png|jpg|jpeg|gif|webp|svg|bmp|ico|avif|heic|heif|tif|tiff', '图片', 'img', 'img');
+    add('mp3|flac|wav|m4a|aac|ogg|oga|opus|wma|aif|aiff', '音频', 'aud', 'aud');
+    add('mp4|m4v|webm|mkv|mov|avi|wmv|flv|3gp|ts', '视频', 'vid', 'vid');
+    add('pdf', 'PDF', 'pdf', 'pdf');
+    add('txt|md|markdown|mdx|log|json|jsonl|yaml|yml|toml|ini|cfg|conf|env|csv|tsv|xml|srt|ass|vtt|gitignore|editorconfig', '文本', 'txt', 'txt');
+    add('js|mjs|cjs|ts|tsx|jsx|vue|svelte|css|scss|less|html|htm|py|rb|go|rs|java|kt|c|h|cpp|hpp|cs|php|sh|bash|zsh|ps1|bat|cmd|sql|lua|r|swift|dart', '代码', 'txt', 'txt');
+    add('zip|rar|7z|tar|gz|bz2|xz|iso', '压缩包', 'zip', '');
+    add('doc|docx|ppt|pptx|xls|xlsx|wps|et|dps|rtf|epub', '文档', 'doc', '');
+    add('exe|msi|apk|dmg|deb|pkg|appimage|lnk', '应用', 'app', '');
+    add('ttf|otf|woff|woff2', '字体', 'font', '');
+    return m;
+  })();
+  function extOf(name) { var m = /\.([a-z0-9]+)$/i.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
+  function kindOf(name, isDir) {
+    if (isDir) return { label: '文件夹', cls: 'dir', pv: '' };
+    return KIND_MAP[extOf(name)] || { label: '文件', cls: 'file', pv: '' };
+  }
+  function fmtSize(n) {
+    if (n == null) return '--';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  function fmtTime(ms) {
+    if (!ms) return '--';
+    var d = new Date(ms), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  // IndexedDB 只存一个键 lastDir（目录句柄）；失败一律静默，不阻断访达
+  function fsIdb(mode, job) {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no indexedDB')); return; }
+      var r = indexedDB.open('xz-finder', 1);
+      r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
+      r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () {
+        var db = r.result, tx, req;
+        try { tx = db.transaction('kv', mode); req = job(tx.objectStore('kv')); }
+        catch (e) { db.close(); rej(e); return; }
+        tx.oncomplete = function () { db.close(); res(req ? req.result : undefined); };
+        tx.onerror = function () { db.close(); rej(tx.error); };
+        tx.onabort = function () { db.close(); rej(tx.error); };
+      };
+    });
+  }
+  function fsLoadDir() { return fsIdb('readonly', function (st) { return st.get('lastDir'); }).catch(function () { return null; }); }
+  function fsSaveDir(h) { return fsIdb('readwrite', function (st) { return st.put(h, 'lastDir'); }).catch(function () {}); }
+  function fsDropDir() { return fsIdb('readwrite', function (st) { return st.delete('lastDir'); }).catch(function () {}); }
+  function fsPerm(h, ask) {
+    if (!h) return Promise.resolve('denied');
+    var fn = ask ? (h.requestPermission || h.queryPermission) : (h.queryPermission || h.requestPermission);
+    if (!fn) return Promise.resolve('granted');
+    try { return Promise.resolve(fn.call(h, { mode: 'read' })).catch(function () { return 'denied'; }); }
+    catch (e) { return Promise.resolve('denied'); }
+  }
+  function headLocal() {
+    return '<div class="fl-head"><span>名称</span><span>修改日期</span><span>大小</span><span>种类</span></div>';
+  }
+  function rowLocal(e, q) {
+    if (e.kind === 'dir') {
+      return '<div class="fl-row dir" data-ldir="' + escAttr(e.name) + '" title="点击进入">' +
+        '<span class="nm"><span class="f-folder"></span><b>' + markHit(e.name, q) + '</b></span>' +
+        '<span class="c2">--</span><span class="c3">--</span><span class="c4">文件夹</span></div>';
+    }
+    var k = kindOf(e.name, false);
+    return '<div class="fl-row lfile" data-lfile="' + escAttr(e.name) + '" title="' + escAttr(e.name + ' · 点击预览') + '">' +
+      '<span class="nm"><span class="f-doc k-' + k.cls + '"></span><b>' + markHit(e.name, q) + '</b></span>' +
+      '<span class="c2">' + escHtml(fmtTime(e.mtime)) + '</span>' +
+      '<span class="c3">' + escHtml(fmtSize(e.size)) + '</span>' +
+      '<span class="c4">' + escHtml(k.label) + '</span></div>';
+  }
+  function localCrumbsHtml(path, volName) {
+    var segs = path.slice(1), name = volName || '本机';
+    var out = [segs.length ? '<b class="cb" data-crumb="1">' + escHtml(name) + '</b>' : '<b class="here">' + escHtml(name) + '</b>'];
+    segs.forEach(function (s, i) {
+      out.push(i === segs.length - 1
+        ? '<b class="here">' + escHtml(s) + '</b>'
+        : '<b class="cb" data-crumb="' + (i + 2) + '">' + escHtml(s) + '</b>');
+    });
+    return '本机 <span class="sep">›</span> ' + out.join(' <span class="sep">›</span> ');
+  }
+  // 从根句柄沿 segs 逐级取子目录句柄，并列出条目（文件夹置前、名称自然排序）
+  function readLocalDir(root, segs) {
+    var chain = Promise.resolve(root);
+    (segs || []).forEach(function (s) {
+      chain = chain.then(function (d) { return d.getDirectoryHandle(s); });
+    });
+    return chain.then(function (dir) {
+      if (!dir || typeof dir.values !== 'function') return [];
+      var out = [], it = dir.values(), LIMIT = 2000, over = false;
+      function finish() {
+        out.sort(function (a, b) {
+          if (a.kind !== b.kind) return a.kind === 'dir' ? -1 : 1;
+          return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true, sensitivity: 'base' });
+        });
+        out.truncated = over;
+        return out;
+      }
+      function step() {
+        return it.next().then(function (r) {
+          if (r.done) return finish();
+          var e = r.value;
+          if (out.length >= LIMIT) { over = true; return finish(); }
+          if (e.kind === 'directory') { out.push({ name: e.name, kind: 'dir' }); return step(); }
+          if (typeof e.getFile !== 'function') { out.push({ name: e.name, kind: 'file', size: 0, mtime: 0 }); return step(); }
+          return e.getFile().then(function (f) {
+            out.push({ name: e.name, kind: 'file', size: f.size, mtime: f.lastModified });
+          }, function () {
+            out.push({ name: e.name, kind: 'file', size: 0, mtime: 0 });
+          }).then(step);
+        });
+      }
+      return step();
+    });
+  }
+
   var finderBar = '<div class="finder-bar">' +
     '<span class="navs"><img src="os/icons/ctl/back.svg" alt="后退" data-fl-back role="button" tabindex="0" aria-label="后退" /><img class="dis" src="os/icons/ctl/forward.svg" alt="前进" data-fl-fwd role="button" tabindex="0" aria-label="前进" /></span>' +
     '<span class="ttl">全部收藏</span><span class="sp"></span>' +
     '<span class="seg"><span class="on" data-view-btn="list" role="button" tabindex="0" aria-label="列表视图"><img src="os/icons/ctl/view-2.svg" alt="列表" /></span><span data-view-btn="icon" role="button" tabindex="0" aria-label="图标视图"><img src="os/icons/ctl/view-1.svg" alt="图标" /></span></span>' +
+    '<span class="fl-refresh" data-fl-refresh role="button" tabindex="0" aria-label="刷新当前文件夹" title="刷新"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.6 4.5"/><path d="M20 5v6h-6"/></svg></span>' +
     '<span class="fl-search-wrap"><input class="fl-search" type="text" placeholder="搜索" aria-label="搜索全部收藏" spellcheck="false" autocomplete="off" /><button class="fl-clear" type="button" aria-label="清空搜索" hidden>✕</button></span>' +
     '</div>';
   function finderHtml() {
@@ -281,6 +413,12 @@
       if (!n) return '';
       return '<button class="it" type="button" data-doc-filter="' + escAttr(tag) + '"><span class="f-folder"></span>' + escHtml(tag) + ' <i style="font-style:normal;opacity:.5">' + n + '</i></button>';
     }).join('');
+    // 本机目录：只在支持 File System Access 的桌面 Chromium 出现，其余环境整块不渲染
+    var localGroup = HAS_FSA
+      ? '<p class="grp">本机</p>' +
+        '<button class="it local-pick" type="button" data-local-pick title="选择一个本机文件夹（只读浏览）"><span class="f-folder"></span>选择文件夹…</button>' +
+        '<div class="local-vol-slot"></div>'
+      : '';
     return '<div class="finder">' +
       '<nav class="finder-side">' +
       '<p class="grp">个人收藏</p>' +
@@ -290,6 +428,7 @@
       '<p class="grp">位置</p>' +
       '<span class="it"><span class="f-folder"></span>Aunger OS 共享盘</span>' +
       placeItems +
+      localGroup +
       '</nav>' +
       '<div class="finder-list">' +
       FL_HEAD +
@@ -712,9 +851,14 @@
       var query = '';
       var HIT_LIMIT = 300;
       var dv = el.querySelector('.docview');
+      /* ---- 本机目录状态（只读） ---- */
+      var local = { handle: null, name: '', granted: false };
+      var dvUrl = null;   // 预览用 blob 地址，关闭/切换时回收
+      var paintSeq = 0;   // 异步列目录的竞态令牌
 
       function closeDv() {
         if (!dv) return;
+        if (dvUrl) { try { URL.revokeObjectURL(dvUrl); } catch (e) {} dvUrl = null; }
         dv.hidden = true;
         dv.innerHTML = '';
       }
@@ -736,6 +880,187 @@
         });
       }
 
+      function setStatus(n, hint) {
+        if (countEl) countEl.textContent = n;
+        var hintEl = el.querySelector('.doc-hint');
+        if (hintEl) hintEl.textContent = hint;
+      }
+      function renderVol() {
+        var slot = el.querySelector('.local-vol-slot');
+        if (!slot) return;
+        if (!local.handle) { slot.innerHTML = ''; return; }
+        var on = isLocalPath(node.path) ? ' on' : '';
+        var tip = local.granted ? ('打开「' + local.name + '」（只读）') : '需要重新授权：点此授权并打开「' + local.name + '」';
+        slot.innerHTML = '<div class="it local-vol' + on + '" role="button" tabindex="0" data-local-open title="' + escAttr(tip) + '">' +
+          '<span class="f-folder"></span><span class="lv-name">' + escHtml(local.name || '本机') + '</span>' +
+          '<span class="lv-x" role="button" aria-label="断开此文件夹" title="断开此文件夹（不会删除文件）" data-local-forget>✕</span></div>';
+      }
+      function paintLocal() {
+        var mySeq = ++paintSeq;
+        var segs = node.path.slice(1);
+        el.querySelectorAll('[data-doc-filter]').forEach(function (b) { b.classList.remove('on'); });
+        renderVol();
+        crumbsEl.innerHTML = localCrumbsHtml(node.path, local.name);
+        if (ttlEl) ttlEl.textContent = query ? '搜索' : (segs.length ? segs[segs.length - 1] : (local.name || '本机'));
+        if (!local.handle) {
+          listEl.innerHTML = '<p class="fl-empty">未挂载本机文件夹</p>';
+          setStatus(0, ' · 点左栏「选择文件夹…」挑一个本机目录（只读浏览，不会改动你的文件）');
+          syncNav();
+          return;
+        }
+        if (!local.granted) {
+          listEl.innerHTML = headLocal() + '<p class="fl-empty">需要重新授权访问「' + escHtml(local.name) + '」<br><button class="loc-grant" type="button" data-local-grant>授权访问（只读）</button></p>';
+          setStatus(0, ' · 浏览器每次重开后都要确认一次文件夹权限');
+          syncNav();
+          return;
+        }
+        if (!query) listEl.innerHTML = headLocal() + '<p class="fl-empty">正在读取文件夹…</p>';
+        readLocalDir(local.handle, segs).then(function (entries) {
+          if (mySeq !== paintSeq || !isLocalPath(node.path) || !listEl.isConnected) return;
+          var q = query.toLowerCase();
+          var shown = q ? entries.filter(function (e) { return e.name.toLowerCase().indexOf(q) > -1; }) : entries;
+          var html = headLocal();
+          if (!shown.length) {
+            html += '<p class="fl-empty">' + (query ? '当前文件夹里没有匹配「' + escHtml(query) + '」的项目' : '这个文件夹是空的') + '</p>';
+          } else {
+            html += shown.map(function (e) { return rowLocal(e, query); }).join('');
+          }
+          if (entries.truncated) html += '<p class="fl-empty">项目过多，仅显示前 ' + entries.length + ' 项</p>';
+          listEl.innerHTML = html;
+          listEl.scrollTop = 0;
+          if (countEl) countEl.textContent = shown.length;
+          var hintEl = el.querySelector('.doc-hint');
+          if (hintEl) hintEl.textContent = query
+            ? ' 条结果 · 只搜索当前文件夹，Esc 退出搜索'
+            : ' 个项目 · 只读浏览 · 点文件夹进入，点文件预览';
+          syncNav();
+        }).catch(function (err) {
+          if (mySeq !== paintSeq || !listEl.isConnected) return;
+          var msg = err && err.name === 'NotFoundError' ? '文件夹已被移动或删除，请重新选择'
+            : (err && err.name === 'NotAllowedError' ? '没有读取权限（请重新授权）' : ((err && err.message) || '未知错误'));
+          listEl.innerHTML = headLocal() + '<p class="fl-empty">读取失败：' + escHtml(msg) + '</p>';
+          setStatus(0, '');
+          syncNav();
+        });
+      }
+      /* 点本机文件：在右侧 docview 面板里预览（文本/图片/音频/视频/PDF），其余类型给信息卡 */
+      function openLocalFile(name) {
+        if (!dv || !local.handle || !local.granted) return;
+        var segs = node.path.slice(1);
+        var k = kindOf(name, false);
+        var chain = Promise.resolve(local.handle);
+        segs.forEach(function (s) { chain = chain.then(function (d) { return d.getDirectoryHandle(s); }); });
+        chain.then(function (dir) { return dir.getFileHandle(name); })
+          .then(function (fh) { return fh.getFile(); })
+          .then(function (file) {
+            if (dvUrl) { try { URL.revokeObjectURL(dvUrl); } catch (e) {} dvUrl = null; }
+            var bar = '<div class="dv-bar"><span class="dv-dot r"></span><span class="dv-dot y"></span><span class="dv-dot g"></span>' +
+              '<b class="dv-name">' + escHtml(name) + '</b>' +
+              '<span class="dv-meta">' + escHtml(k.label) + ' · ' + escHtml(fmtSize(file.size)) + ' · ' + escHtml(fmtTime(file.lastModified)) + '</span>' +
+              '<button class="dv-close" type="button" aria-label="关闭">✕</button></div>';
+            function show(body) {
+              if (!dv.isConnected) return;
+              dv.innerHTML = bar + body;
+              dv.hidden = false;
+              var btn = dv.querySelector('.dv-close');
+              if (btn) btn.addEventListener('click', closeDv);
+            }
+            if (k.pv === 'img') {
+              dvUrl = URL.createObjectURL(file);
+              show('<div class="lv-media"><img src="' + dvUrl + '" alt="' + escAttr(name) + '"></div>');
+            } else if (k.pv === 'aud') {
+              dvUrl = URL.createObjectURL(file);
+              show('<div class="lv-media"><div class="lv-aud"><div class="lv-aud-ic">♪</div><b>' + escHtml(name) + '</b>' +
+                '<span>' + escHtml(fmtSize(file.size)) + ' · ' + escHtml(k.label) + '</span>' +
+                '<audio class="lv-audio" controls src="' + dvUrl + '"></audio></div></div>');
+            } else if (k.pv === 'vid') {
+              dvUrl = URL.createObjectURL(file);
+              show('<div class="lv-media"><video class="lv-video" controls src="' + dvUrl + '" title="' + escAttr(name) + '"></video></div>');
+            } else if (k.pv === 'pdf') {
+              dvUrl = URL.createObjectURL(file);
+              show('<iframe class="lv-pdf" title="' + escAttr(name) + '" src="' + dvUrl + '"></iframe>');
+            } else if (k.pv === 'txt') {
+              var LIMIT = 256 * 1024;
+              var part = file.size > LIMIT ? file.slice(0, LIMIT) : file;
+              part.arrayBuffer().then(function (buf) {
+                var text;
+                try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+                catch (e1) {
+                  try { text = new TextDecoder('gb18030').decode(buf); }
+                  catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+                }
+                show('<div class="dv-paper lv-text"><pre class="lv-paper">' + escHtml(text) + '</pre>' +
+                  (file.size > LIMIT ? '<p class="lv-more">文件较大，仅预览前 ' + Math.round(LIMIT / 1024) + ' KB（共 ' + escHtml(fmtSize(file.size)) + '）</p>' : '') + '</div>');
+              }).catch(function () {
+                show('<div class="lv-media"><div class="lv-unsup"><b>' + escHtml(name) + '</b><p>读取文本失败</p></div></div>');
+              });
+            } else {
+              show('<div class="lv-media"><div class="lv-unsup"><b>' + escHtml(name) + '</b><p>' + escHtml(k.label) + ' · ' + escHtml(fmtSize(file.size)) + '</p>' +
+                '<p class="lv-unsup-tip">此类型暂不支持在 OS 内预览（浏览器无法调用本机程序打开）。</p></div></div>');
+            }
+          }).catch(function (err) {
+            if (!dv || !dv.isConnected) return;
+            dv.innerHTML = '<div class="dv-bar"><span class="dv-dot r"></span><span class="dv-dot y"></span><span class="dv-dot g"></span>' +
+              '<b class="dv-name">' + escHtml(name) + '</b><span class="dv-meta">无法打开</span><button class="dv-close" type="button" aria-label="关闭">✕</button></div>' +
+              '<div class="lv-media"><div class="lv-unsup"><b>' + escHtml(name) + '</b><p>' + escHtml((err && err.message) || '读取失败') + '</p></div></div>';
+            dv.hidden = false;
+            var eb = dv.querySelector('.dv-close');
+            if (eb) eb.addEventListener('click', closeDv);
+          });
+      }
+      function pickLocal() {
+        if (!HAS_FSA) return;
+        var p;
+        try { p = window.showDirectoryPicker({ mode: 'read', id: 'xz-finder' }); }
+        catch (e) { setStatus(0, ' · 无法打开文件夹选择器：' + ((e && e.message) || e)); return; }
+        if (!p || typeof p.then !== 'function') return;
+        p.then(function (h) {
+          local.handle = h;
+          local.name = h.name || '本机';
+          local.granted = true;
+          fsSaveDir(h);
+          renderVol();
+          enter([LOCAL_ROOT]);
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;   // 用户取消选择
+          setStatus(0, ' · 选择文件夹失败：' + ((err && err.message) || err));
+        });
+      }
+      function openLocal() {
+        if (!local.handle) return;
+        if (local.granted) { enter([LOCAL_ROOT]); return; }
+        // 授权必须在用户点击手势里发起
+        fsPerm(local.handle, true).then(function (st) {
+          if (st === 'granted') {
+            local.granted = true;
+            renderVol();
+            enter([LOCAL_ROOT]);
+          } else {
+            setStatus(0, ' · 未获授权，无法访问「' + local.name + '」');
+          }
+        });
+      }
+      function forgetLocal() {
+        local.handle = null; local.name = ''; local.granted = false;
+        fsDropDir();
+        renderVol();
+        if (isLocalPath(node.path)) enter([]); else paint();
+      }
+      function bootLocal() {
+        if (!HAS_FSA) return;
+        renderVol();
+        fsLoadDir().then(function (h) {
+          if (!h || h.kind !== 'directory') return;
+          local.handle = h;
+          local.name = h.name || '本机';
+          local.granted = false;
+          return fsPerm(h, false).then(function (st) {
+            local.granted = st === 'granted';
+            renderVol();
+          });
+        }).catch(function () {});
+      }
+
       function syncNav() {
         var b = el.querySelector('[data-fl-back]');
         var f = el.querySelector('[data-fl-fwd]');
@@ -744,6 +1069,10 @@
       }
       function paint() {
         listEl.classList.toggle('view-icon', view === 'icon');
+        listEl.classList.toggle('local', isLocalPath(node.path));
+        renderVol();
+        if (isLocalPath(node.path)) { paintLocal(); return; }
+        paintSeq++;
         var count = 0, hint = '', ttl = '全部收藏';
         if (query) {
           // 搜索态：跨目录平铺，面包屑换成搜索路径，侧栏取消选中
@@ -845,14 +1174,41 @@
         });
       });
 
-      // 单击文件夹进入下一层；单击下载资源打开详情
+      // 本机分组：选文件夹 / 打开或授权卷 / 断开（卷是动态渲染的，用事件委托）
+      var sideEl = el.querySelector('.finder-side');
+      if (sideEl) {
+        sideEl.addEventListener('click', function (e) {
+          var t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest('[data-local-forget]')) { e.stopPropagation(); forgetLocal(); return; }
+          if (t.closest('[data-local-pick]')) { pickLocal(); return; }
+          if (t.closest('[data-local-open]')) { openLocal(); }
+        });
+        sideEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          var v = e.target && e.target.closest && e.target.closest('[data-local-open]');
+          if (v) { e.preventDefault(); openLocal(); }
+        });
+      }
+
+      // 单击文件夹进入下一层；单击下载资源打开详情；本机目录走真实文件系统
       listEl.addEventListener('click', function (e) {
         var t = e.target;
+        if (t && t.closest) {
+          if (t.closest('[data-local-grant]')) { e.preventDefault(); openLocal(); return; }
+          var lf = t.closest('.lfile');
+          if (lf) { e.preventDefault(); openLocalFile(lf.getAttribute('data-lfile')); return; }
+        }
         while (t && t !== listEl && !(t.classList && (t.classList.contains('dir') || t.classList.contains('drv')))) t = t.parentNode;
         if (!t || t === listEl) return;
         e.preventDefault();
         if (t.classList.contains('drv')) {
           openDv(t.getAttribute('data-drv'));
+          return;
+        }
+        if (isLocalPath(node.path)) {
+          var ldir = t.getAttribute('data-ldir');
+          if (ldir) enter(node.path.concat([ldir]));
           return;
         }
         var key = t.getAttribute('data-dir');
@@ -896,6 +1252,20 @@
         });
       });
 
+      /* 刷新：本机目录重新读盘（收藏视图只重绘） */
+      var refBtn = el.querySelector('[data-fl-refresh]');
+      if (refBtn) {
+        refBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        function doRefresh() {
+          if (isLocalPath(node.path)) closeDv();
+          paint();
+        }
+        refBtn.addEventListener('click', doRefresh);
+        refBtn.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doRefresh(); }
+        });
+      }
+
       /* 搜索框：只重绘列表容器，输入框本身不重建 —— 否则中文输入法组合会被打断 */
       var sIn = el.querySelector('.fl-search');
       var sClear = el.querySelector('.fl-clear');
@@ -922,6 +1292,7 @@
         if (query) { if (sIn) sIn.value = ''; setQuery(''); }
       });
       paint();
+      bootLocal();
     }
     if (id === 'fx') {
       var tabbar = el.querySelector('.web-tabbar');

@@ -109,6 +109,163 @@
   var fp = [];   // 文件 App 当前路径
   var fSearch = '';   // 文件 App 搜索关键词（空＝不搜索）
 
+  /* ---------- 文件 App · 本机文件（2026-12-25，与桌面访达「本机」同一诉求）----------
+     手机浏览器没有 showDirectoryPicker，改用 <input type="file" webkitdirectory multiple>：
+     选完一次就把该文件夹（或若干文件）读成内存目录树，只在当前会话有效、只读、不上传；
+     不支持 webkitdirectory 的浏览器会退化成多选文件，此时全部平铺在根。
+     路径是浏览器给的相对路径（webkitRelativePath），外层所选文件夹名当根名、省掉一层。 */
+  var mloc = null;      // { name, tree, map: { rel: File }, n }
+  var mlvUrls = [];     // 预览中的 blob URL，关闭时统一回收
+  var MLV_PRE_MAX = 262144;
+  var MLV_EXT = {
+    image: /^(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/,
+    audio: /^(mp3|wav|m4a|aac|flac|ogg|oga|opus|weba)$/,
+    video: /^(mp4|webm|m4v|mov|ogv)$/,
+    text: /^(txt|md|markdown|json|js|mjs|cjs|ts|tsx|jsx|css|scss|less|html?|xml|ya?ml|toml|ini|conf|cfg|sh|bat|cmd|ps1|py|rb|go|rs|java|kt|c|h|cpp|hpp|cs|php|sql|csv|tsv|log|srt|vtt)$/
+  };
+  function mlocNode() { return { c: {}, f: [] }; }
+  function mlocAdd(tree, parts, file) {
+    var cur = tree, i;
+    for (i = 0; i < parts.length - 1; i++) {
+      if (!cur.c[parts[i]]) cur.c[parts[i]] = mlocNode();
+      cur = cur.c[parts[i]];
+    }
+    cur.f.push({ n: parts[parts.length - 1], f: file });
+  }
+  // 编码目录段：段名可能含 | 或 %，data-fnav 属性里按 | 拼接后需还原
+  function encSegs(arr) { return arr.map(encodeURIComponent).join('|'); }
+  function decFp(raw) {
+    if (raw !== 'local' && raw.indexOf('local|') !== 0) return raw.split('|');
+    return raw.split('|').map(function (x, i) { return i ? decodeURIComponent(x) : x; });
+  }
+  function mNatCmp(a, b) { return String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true, sensitivity: 'base' }); }
+  function mSize(n) {
+    n = +n || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  function mTime(ts) {
+    var d = new Date(ts || Date.now()), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function mExt(name) {
+    var i = String(name).lastIndexOf('.');
+    return i > 0 ? String(name).slice(i + 1).toLowerCase() : '';
+  }
+  function mKind(name, mime) {
+    var e = mExt(name); mime = mime || '';
+    if (MLV_EXT.image.test(e) || /^image\//.test(mime)) return 'image';
+    if (MLV_EXT.audio.test(e) || /^audio\//.test(mime)) return 'audio';
+    if (MLV_EXT.video.test(e) || /^video\//.test(mime)) return 'video';
+    if (e === 'pdf' || mime === 'application/pdf') return 'pdf';
+    if (MLV_EXT.text.test(e) || /^text\//.test(mime) || /json|xml|javascript/.test(mime)) return 'text';
+    return 'other';
+  }
+  var M_CLS = { image: ' fl-img', audio: ' fl-aud', video: ' fl-vid', pdf: ' fl-pdf', text: ' fl-txt' };
+  function mCount(node) {
+    var n = node.f.length;
+    Object.keys(node.c).forEach(function (k) { n += mCount(node.c[k]); });
+    return n;
+  }
+  function relDir(rel) { var i = rel.lastIndexOf('/'); return i > 0 ? rel.slice(0, i) : '本机'; }
+  function localPickRow(label, meta) {
+    return '<button class="fl-row" type="button" data-flpick><span class="fl-fold">' + SVG.folder + '</span>' +
+      '<span class="col"><span class="fn">' + esc(label) + '</span><span class="fmeta">' + esc(meta) + '</span></span>' +
+      '<span class="fchev">›</span></button>';
+  }
+  function rowLocalFile(rel, name, meta) {
+    return '<button class="fl-row" type="button" data-flfile="' + attr(rel) + '">' +
+      '<span class="fl-doc' + (M_CLS[mKind(name, '')] || '') + '"></span>' +
+      '<span class="col"><span class="fn">' + esc(name) + '</span><span class="fmeta">' + esc(meta) + '</span></span>' +
+      '<span class="fchev">›</span></button>';
+  }
+  function pickMLoc(fl) {
+    var tree = mlocNode(), map = {}, top = '';
+    for (var i = 0; i < fl.length; i++) {
+      var f = fl[i];
+      var parts = String(f.webkitRelativePath || f.name || '').replace(/\\/g, '/').split('/').filter(Boolean);
+      if (!parts.length) continue;
+      if (parts.length > 1 && !top) top = parts[0];
+      mlocAdd(tree, parts, f);
+      map[parts.join('/')] = f;
+    }
+    if (!Object.keys(map).length) return;
+    var keys = Object.keys(tree.c);
+    var name = '所选文件';
+    if (!tree.f.length && keys.length === 1) {
+      // 选文件夹时所有文件都在同一个顶层目录下：剥掉这层，根即所选文件夹本身
+      name = keys[0];
+      tree = tree.c[keys[0]];
+      var nmap = {};
+      Object.keys(map).forEach(function (k) { nmap[k.replace(/^[^\/]+\//, '')] = map[k]; });
+      map = nmap;
+    } else if (top) {
+      name = top;
+    }
+    mloc = { name: name, tree: tree, map: map, n: Object.keys(map).length };
+    closeMLV();
+    fp = ['local'];
+    fSearch = '';
+    renderFiles();
+  }
+  function mlvUrl(f) { var u = URL.createObjectURL(f); mlvUrls.push(u); return u; }
+  function closeMLV(keepOpen) {
+    mlvUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+    mlvUrls = [];
+    var box = document.getElementById('mlv'), body = document.getElementById('mlv-body');
+    if (body) body.innerHTML = '';
+    if (box && !keepOpen) box.classList.remove('on');
+  }
+  function openMLV(rel) {
+    if (!mloc || !mloc.map[rel]) return;
+    var f = mloc.map[rel];
+    var name = rel.lastIndexOf('/') > -1 ? rel.slice(rel.lastIndexOf('/') + 1) : rel;
+    var k = mKind(name, f.type);
+    var box = document.getElementById('mlv'), body = document.getElementById('mlv-body'), ttl = document.getElementById('mlv-ttl');
+    if (!box || !body) return;
+    closeMLV(true);
+    if (ttl) ttl.textContent = name;
+    var foot = esc(mSize(f.size)) + ' · ' + esc(mTime(f.lastModified));
+    if (k === 'image') {
+      body.innerHTML = '<div class="mlv-stage"><img class="mlv-img" alt="" /></div><p class="mlv-note">' + foot + '</p>';
+      body.querySelector('img').src = mlvUrl(f);
+    } else if (k === 'audio') {
+      body.innerHTML = '<div class="mlv-audio"><span class="fl-doc fl-aud"></span><p class="mlv-name">' + esc(name) + '</p></div>' +
+        '<audio controls preload="metadata"></audio><p class="mlv-note">' + foot + '</p>';
+      body.querySelector('audio').src = mlvUrl(f);
+    } else if (k === 'video') {
+      body.innerHTML = '<video class="mlv-video" controls playsinline preload="metadata"></video><p class="mlv-note">' + foot + '</p>';
+      body.querySelector('video').src = mlvUrl(f);
+    } else if (k === 'pdf') {
+      body.innerHTML = '<iframe class="mlv-pdf" title="' + attr(name) + '"></iframe><p class="mlv-note">PDF 预览 · ' + foot + '</p>';
+      body.querySelector('iframe').src = mlvUrl(f);
+    } else if (k === 'text') {
+      body.innerHTML = '<pre class="mlv-pre">正在读取…</pre>';
+      var pre = body.querySelector('.mlv-pre');
+      var cut = f.size > MLV_PRE_MAX;
+      f.slice(0, MLV_PRE_MAX).arrayBuffer().then(function (buf) {
+        var txt;
+        try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch (e1) { try { txt = new TextDecoder('gb18030').decode(buf); } catch (e2) { txt = new TextDecoder().decode(buf); } }
+        if (!document.body.contains(pre) || !box.classList.contains('on')) return;   // 期间已关闭
+        pre.textContent = txt || '（空文件）';
+        if (cut) {
+          var note = document.createElement('p');
+          note.className = 'mlv-note';
+          note.textContent = '仅显示前 256 KB（共 ' + mSize(f.size) + '）';
+          if (pre.parentNode) pre.parentNode.appendChild(note);
+        }
+      }).catch(function () { pre.textContent = '读取失败'; });
+    } else {
+      body.innerHTML = '<div class="mlv-stage"><div class="mlv-card"><span class="fl-doc"></span>' +
+        '<b class="mlv-name">' + esc(name) + '</b><span>' + foot + '</span><span>' + esc(f.type || '未知类型') + '</span></div></div>' +
+        '<p class="mlv-note">该类型暂不支持在 OS 内预览</p>';
+    }
+    box.classList.add('on');
+  }
+
   function foldIc() { return '<span class="fl-fold">' + SVG.folder + '</span>'; }
   function rowNav(key, name, meta) {
     return '<button class="fl-row" type="button" data-fnav="' + attr(key) + '">' + foldIc() +
@@ -131,8 +288,68 @@
     var p = fp;
     var title = '收藏', rows = '', hint = '';
 
-    if (!p.length) {
-      rows = rowNav('site', '私藏好站', SITES.length + ' 个站点 · ' + SITE_CATS.length + ' 个分类') +
+    if (p[0] === 'local') {
+      // 本机文件：内存目录树（只在本次会话有效、只读）
+      if (!mloc) {
+        title = '本机文件';
+        rows = localPickRow('选择文件夹…', '从手机里选一个文件夹，只在本机读取、不上传');
+        hint = '仅在本机读取，不上传服务器';
+      } else {
+        var segs = p.slice(1);
+        title = segs.length ? segs[segs.length - 1] : mloc.name;
+        var kw0 = fSearch.toLowerCase();
+        if (fSearch) {
+          var hits = [];
+          (function walkNd(nd, base) {
+            nd.f.forEach(function (it) {
+              if ((base + it.n).toLowerCase().indexOf(kw0) > -1) hits.push({ rel: base + it.n, it: it });
+            });
+            Object.keys(nd.c).sort(mNatCmp).forEach(function (d) { walkNd(nd.c[d], base + d + '/'); });
+          })(mloc.tree, '');
+          title = '搜索结果';
+          rows = hits.length
+            ? hits.slice(0, 80).map(function (h) {
+                return rowLocalFile(h.rel, h.it.n, relDir(h.rel) + ' · ' + mSize(h.it.f.size));
+              }).join('')
+            : '<p class="fl-none">没有找到「' + esc(fSearch) + '」相关文件</p>';
+          hint = hits.length + ' 个文件命中' + (hits.length > 80 ? '（显示前 80）' : '');
+        } else {
+          var nd = mloc.tree, okNd = true;
+          for (var si = 0; si < segs.length; si++) {
+            nd = nd && nd.c[segs[si]];
+            if (!nd) { okNd = false; break; }
+          }
+          if (!okNd) {
+            rows = '<p class="fl-none">该目录已不存在，请重新选择文件夹</p>';
+            hint = '';
+          } else {
+            var dn = Object.keys(nd.c).sort(mNatCmp);
+            var fn = nd.f.slice().sort(function (a, b) { return mNatCmp(a.n, b.n); });
+            var maxRows = 500, out = [];
+            dn.forEach(function (d) {
+              if (out.length >= maxRows) return;
+              out.push(rowNav('local|' + encSegs(segs.concat(d)), d, mCount(nd.c[d]) + ' 个文件'));
+            });
+            fn.forEach(function (it) {
+              if (out.length >= maxRows) return;
+              out.push(rowLocalFile(segs.concat(it.n).join('/'), it.n, mSize(it.f.size) + ' · ' + mTime(it.f.lastModified)));
+            });
+            rows = out.join('');
+            var tot = dn.length + fn.length;
+            if (!tot) rows = '<p class="fl-none">这个文件夹是空的</p>';
+            // 记住的目录可反复进出；要换目录在本机根列表里重新选
+            if (!segs.length) rows += localPickRow('重新选择文件夹…', mloc.name + ' · 共 ' + mloc.n + ' 个文件 · 本次会话有效');
+            hint = '本机 · ' + dn.length + ' 个文件夹 · ' + fn.length + ' 个文件' +
+              (tot > maxRows ? '（显示前 ' + maxRows + ' 项）' : '') + ' · 只读不上传';
+          }
+        }
+      }
+
+    } else if (!p.length) {
+      rows = (mloc
+        ? rowNav('local', '本机文件', mloc.name + ' · ' + mloc.n + ' 个文件 · 仅本机读取')
+        : localPickRow('本机文件', '选择手机里的文件夹或文件 · 仅本机读取、不上传')) +
+        rowNav('site', '私藏好站', SITES.length + ' 个站点 · ' + SITE_CATS.length + ' 个分类') +
         rowNav('drive', '下载合辑', DRIVES.length + ' 条资源 · ' + DRIVE_CATS.length + ' 个分类') +
         rowNav('doc', '教程文档', DOCS.length + ' 份文档') +
         rowNav('video', '教程视频', VIDEOS.length + ' 个视频');
@@ -207,8 +424,8 @@
       hint = VIDEOS.length + ' 个视频';
     }
 
-    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表
-    if (fSearch) {
+    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表（本机目录已在上面按当前目录树单独检索）
+    if (fSearch && p[0] !== 'local') {
       var kw = fSearch.toLowerCase();
       var hits = [];
       SITES.forEach(function (s) {
@@ -241,7 +458,7 @@
     // 搜索框 DOM 固定：清除键/麦克风由 CSS :placeholder-shown 切换。
     // 输入时只重绘 .fl-results，绝不重建 input——否则中文 IME 拼音组合会被打断。
     var searchBox = '<div class="fl-search">' + SVG.mag +
-      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜索站点、资源、文档…" aria-label="搜索收藏" />' +
+      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : '搜索站点、资源、文档…') + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : '搜索收藏') + '" />' +
       '<button class="fl-search-clear" type="button" aria-label="清除搜索">✕</button>' +
       '<span class="mic">' + SVG.mic + '</span></div>';
 
@@ -299,12 +516,17 @@
     return '<div class="scr files" id="scr-doc">' +
       '<button class="fl-float lft" data-fback>‹</button>' +
       '<button class="fl-float rgt" type="button" data-fhome>收藏</button>' +
+      '<input type="file" id="mloc-in" class="mloc-in" webkitdirectory multiple tabindex="-1" aria-hidden="true" />' +
       '<div class="scr-body" id="fl-body"></div>' +
       '<div class="fl-tabwrap"><div class="fl-tabbar">' +
       '<button class="fl-tab on" type="button" data-ftab="root">' + SVG.folderP + '收藏</button>' +
       '<button class="fl-tab" type="button" data-ftab="video">' + SVG.clock + '视频</button>' +
       '<button class="fl-tab" type="button" data-ftab="doc">' + SVG.folder + '文档</button>' +
-      '</div></div></div>';
+      '</div></div>' +
+      '<div class="mlv" id="mlv" role="dialog" aria-modal="true" aria-label="本机文件预览">' +
+      '<header class="nav"><button class="back" type="button" data-mlvclose><span class="chev">‹</span> 文件</button><b class="ttl" id="mlv-ttl"></b></header>' +
+      '<div class="mlv-body" id="mlv-body"></div>' +
+      '</div></div>';
   }
 
   /* 通讯录（原「团队」，与桌面启动台同名）→ 联系人列表 */
@@ -11600,7 +11822,7 @@
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261225-43';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-47';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -13403,6 +13625,14 @@
     renderResults();
   });
 
+  // 本机文件夹/文件选择：webkitdirectory 选文件夹（浏览器给的相对路径建树）；不支持时退化为多选文件平铺
+  document.body.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'mloc-in') return;
+    var fl = e.target.files;
+    if (fl && fl.length) pickMLoc(fl);
+    try { e.target.value = ''; } catch (err) {}
+  });
+
   document.body.addEventListener('click', function (e) {
     var b;
     // 地址栏编辑态：点工具条以外的任意处（页面/空白）都自动收起编辑，不拦本次点击
@@ -13419,13 +13649,23 @@
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
     if ((b = e.target.closest('[data-fxapp]'))) { fxOpenApp(b.getAttribute('data-fxapp'), b); return; }
+    if ((b = e.target.closest('[data-flpick]'))) {
+      var pin = document.getElementById('mloc-in');
+      if (pin) { try { pin.value = ''; } catch (err0) {} pin.click(); }
+      return;
+    }
+    if ((b = e.target.closest('[data-flfile]'))) {
+      openMLV(b.getAttribute('data-flfile'));
+      return;
+    }
+    if (e.target.closest('[data-mlvclose]')) { closeMLV(); return; }
     if ((b = e.target.closest('[data-act]'))) {
-      if (b.getAttribute('data-act') === 'doc') { fp = []; fSearch = ''; renderFiles(); }
+      if (b.getAttribute('data-act') === 'doc') { closeMLV(); fp = []; fSearch = ''; renderFiles(); }
       openScr('scr-' + b.getAttribute('data-act'), b);
       return;
     }
     if ((b = e.target.closest('[data-fnav]'))) {
-      fp = b.getAttribute('data-fnav').split('|');
+      fp = decFp(b.getAttribute('data-fnav'));
       fSearch = '';
       renderFiles();
       return;

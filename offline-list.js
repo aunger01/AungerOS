@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261225-f4bab0",
+  "v": "20261225-13cce2",
   "shell": [
     "/",
     "/index.html",
@@ -15,7 +15,7 @@ self.XZ_OFFLINE = {
     "/os/icons/music-v2.png",
     "/os/icons/aunger-64-dark-v4.png?v=20261223-1",
     "/os/os.css?v=20261224-29",
-    "/os/appstyles.css?v=20261225-39",
+    "/os/appstyles.css?v=20261225-45",
     "/os/miniapps.css?v=20261225-39",
     "/offline.css?v=20261222-4",
     "/os/avatars/start.jpg?v=20261210-1",
@@ -24,8 +24,8 @@ self.XZ_OFFLINE = {
     "/image-slot.js",
     "/os/wm.js?v=20261214-17",
     "/os/content.js?v=20261210-3",
-    "/os/collections.js?v=20261211-9",
-    "/os/apps.js?v=20261222-2",
+    "/os/collections.js?v=20261225-45",
+    "/os/apps.js?v=20261225-45",
     "/os/desk.js?v=20261215-4",
     "/os/statusbar.js?v=20261214-18",
     "/os/launchpad.js?v=20261225-43",
@@ -36,10 +36,10 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261225-37",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261225-42",
+    "/offline-list.js?v=20261225-48",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261224-31",
-    "/ios/ios26.css?v=20261225-32",
+    "/ios/ios26.css?v=20261225-47",
     "/os/icons/contacts.png",
     "/os/icons/wechat.png",
     "/os/icons/shipinhao.png",
@@ -74,11 +74,10 @@ self.XZ_OFFLINE = {
     "/os/icons/terminal.png",
     "/os/icons/finder.png",
     "/os/icons/safari.png",
-    "/os/collections.js?v=20261211-4",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261225-43"
+    "/ios/apps.js?v=20261225-47"
   ],
-  "shellBytes": 2349068,
+  "shellBytes": 2208714,
   "packs": [
     {
       "id": "games",
@@ -384,5 +383,5 @@ self.XZ_OFFLINE = {
       "bytes": 308261
     }
   ],
-  "totalBytes": 17366165
+  "totalBytes": 17225811
 };

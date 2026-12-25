@@ -4230,3 +4230,40 @@ html[data-ios-theme="dark"] .scr.clock .ck-sug-item { border-bottom-color: rgba(
 html[data-ios-theme="dark"] .scr:not(.se):not(.music):not(.calc):not(.term):not(.safari):not(.files):not(.cts):not(.notes):not(.clock):not(.ct-glass) {
   background: #12131b;
 }
+
+/* ---------- 手机端本机文件（2026-12-25）：入口行、扩展名徽标与预览层 ---------- */
+.mloc-in { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fl-doc.fl-img::after { content: "IMG"; background: #2f9e63; }
+.fl-doc.fl-aud::after { content: "AUD"; background: #d9578a; }
+.fl-doc.fl-vid::after { content: "VID"; background: #3f7de0; }
+.fl-doc.fl-pdf::after { content: "PDF"; background: #d6453d; }
+.mlv {
+  position: absolute; inset: 0; z-index: 80;
+  display: flex; flex-direction: column;
+  background: var(--i-bg);
+  visibility: hidden; pointer-events: none;
+  transform: translate3d(100%, 0, 0);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0.25, 1), visibility 0s linear 0.3s;
+}
+.mlv.on { visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0.25, 1); }
+.mlv .nav { flex: none; }
+.mlv .nav .ttl { max-width: 62%; overflow: hidden; text-overflow: ellipsis; }
+.mlv-body { flex: 1; min-height: 0; overflow: auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.mlv-stage { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 56vh; }
+.mlv-img { max-width: 100%; max-height: 68vh; border-radius: 12px; display: block; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); }
+.mlv-video { width: 100%; max-height: 68vh; border-radius: 12px; background: #000; display: block; }
+.mlv-pdf { width: 100%; height: 70vh; border: 0; border-radius: 12px; background: #fff; display: block; }
+.mlv-audio { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 0 22px; }
+.mlv-audio .fl-doc { transform: scale(1.25); margin-bottom: 6px; }
+.mlv audio { width: 100%; display: block; }
+.mlv-name { font-size: 16px; font-weight: 600; color: var(--i-ink); word-break: break-all; }
+.mlv-pre {
+  margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.65;
+  color: var(--i-ink); background: var(--i-card); border-radius: 14px; padding: 14px 16px;
+  white-space: pre-wrap; word-break: break-word;
+  user-select: text; -webkit-user-select: text;
+}
+.mlv-note { margin-top: 12px; text-align: center; font-size: 12px; color: var(--i-ink-3); }
+.mlv-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--i-ink-2); font-size: 13px; padding: 0 20px; }
+.mlv-card .fl-doc { transform: scale(1.4); margin-bottom: 12px; }
+.mlv-card .mlv-name { color: var(--i-ink); }

@@ -51,6 +51,11 @@ nav = json.load(open(NAV, encoding='utf-8'))['navigationItems']
 # 注意：只影响仿访达数据，导航站本身照旧（NavSphere 改动须走 Issue）。
 SKIP_CATS = {'常用推荐'}
 
+# 访达不收录的二级分类（按子分类名，跨一级类目生效）
+# VPS服务 / 临时机场 / 域名服务 属「代码聚合」下的敏感/不宜公开目录。
+# 圣上 2026-12-25 谕：OS 里的访达砍掉这三类目录（只影响访达数据，导航站照旧）。
+SKIP_SUBS = {'VPS服务', '临时机场', '域名服务'}
+
 sites = []
 seen = set()
 
@@ -80,7 +85,10 @@ def walk(node, top_title, sub_title, depth=0):
                       'cat': top_title, 'sub': (sub_title or '')})
     # 子分类
     for sc in (node.get('subCategories') or []):
-        walk(sc, top_title, clean(sc.get('title') or sc.get('name') or ''), depth + 1)
+        sub_name = clean(sc.get('title') or sc.get('name') or '')
+        if sub_name in SKIP_SUBS:
+            continue
+        walk(sc, top_title, sub_name, depth + 1)
 
 for top in nav:
     top_title = clean(top.get('title') or top.get('name') or '')

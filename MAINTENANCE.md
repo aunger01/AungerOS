@@ -235,8 +235,8 @@ CF Pages 对 HTML 默认就发 `public, max-age=0, must-revalidate`，所以给�
 
 | 段 | 来源 | 当前规模 |
 |---|---|---|
-| `sites` 私藏好站 | NavSphere `navigation.json` 全量叶子（按一级类目/子分类归位） | 942 条 / 11 分类 |
-| `drives` 下载合辑 | 本机「站点草稿/收藏站点-网盘与下载链接汇总.md」，一条多链拆多行 | 142 条 / 9 类 |
+| `sites` 私藏好站 | NavSphere `navigation.json` 全量叶子（按一级类目/子分类归位） | 911 条 / 11 分类（2026-12-25 剔除三敏感子类后） |
+| `drives` 下载合辑 | 本机「站点草稿/收藏站点-网盘与下载链接汇总.md」，一条多链拆多行 | 143 条 / 9 类 |
 
 ### 6.2 生成器
 
@@ -269,6 +269,14 @@ SKIP_CATS = {'常用推荐'}
 ```
 
 导航站顶部的「常用推荐」是快捷入口（安杰主页 / 聚合网盘搜索 / 天气预报），在访达里与「位置」重复、无导航价值，**2026-12-10 起不收录**。只影响仿访达，导航站照旧。
+
+**二级分类黑名单 `SKIP_SUBS`（2026-12-25 圣上谕）**：
+
+```python
+SKIP_SUBS = {'VPS服务', '临时机场', '域名服务'}
+```
+
+`代码聚合` 下这三个目录属敏感 / 不宜公开，OS 访达里整目录砍掉（按子分类名匹配，跨一级类目生效）；导航站本身照旧，只清理访达数据层。当日是直接删掉 `os/collections.js` 中对应 39 条 `sites` 行（未整体重跑生成器，避免夹带未审的数据漂移；`sites` 950 → 911），`SKIP_SUBS` 已写进 `scripts/gen_collections.py` 的 `walk()`，下次重跑会自动兜住。
 
 ### 6.4 长期约定（两条，跨会话生效）
 
@@ -319,6 +327,24 @@ var APPS = {
 **全库搜索**：工具栏右侧常驻输入框（`.fl-search`），输入即搜，Enter 不拦截。`searchDocs()` 在 `DOCS` 内存里匹配 `title/source/sub/tag/cat/url/网盘渠道名`，标题命中排前；结果用 `rowHit()` 平铺（不再按目录嵌套），超过 `HIT_LIMIT = 300` 只渲染前 300 条但计数照报全量。`markHit()` 高亮必须**先按原文切片再逐段 `escHtml`**，先转义整串再插 `<em>` 会二次转义（手机端踩过，界面直接显示字面 `<em>`）。Esc 清空搜索并回到原目录；搜索态不压栈。
 
 **图标视图**：`.finder-list.view-icon` 用 CSS Grid 重排同一份 DOM（`fl-head` 隐藏、行变纵向卡片、图标 `transform: scale()` 放大），**不另写一套渲染**，所以搜索/目录/高亮在两种视图下共用。偏好存 `localStorage['xz.doc.view']`（`list` / `icon`），关窗重开沿用。
+
+**本机目录（2026-12-25 加，只读，File System Access API）**：左栏「位置」下新增「本机」分组——「选择文件夹…」调 `showDirectoryPicker({mode:'read', id:'xz-finder'})` 挂一个真实本地目录，像卷一样列进侧栏（`.local-vol`，带 `✕` 断开，不删文件）。核心概念：
+
+- **可用环境**：仅桌面 Chromium（Chrome/Edge）有 `showDirectoryPicker`；顶部 `HAS_FSA = typeof window.showDirectoryPicker === 'function'`，不支持的环境（Safari、Firefox）**整块不渲染「本机」分组**，访达行为不变。手机端没有该 API，改走另一套 `webkitdirectory` 方案（见下条「手机端本机文件」）。工具栏刷新按钮 `[data-fl-refresh]` 所有环境都有（收藏视图只是重绘）。
+- **本地路径**：统一用 `['__local__', ...子目录名]`（`LOCAL_ROOT = '__local__'`，`isLocalPath()` 判定），复用原有 `node.path` / `hist` 历史栈 / 面包屑 `data-crumb`（本地索引从 1 起，`enter(node.path.slice(0, idx))` 通用）/ 前进后退 / 列表·图标视图 / `.fl-search` 搜索（本地模式下只过滤当前文件夹，不跨目录不递归）。`enter()` / `jump()` / `setQuery()` 无需特判，`paint()` 开头分流：`isLocalPath` → `paintLocal()`（async，`paintSeq` 令牌防竞态，晚到的旧结果丢弃）。
+- **列目录**：`readLocalDir(root, segs)` 逐级 `getDirectoryHandle()` 后 `values()` 迭代；文件 `getFile()` 取 `size/lastModified`，文件夹不取；排序=文件夹在前、`localeCompare(zh-Hans-CN, {numeric:true})`；上限 `LIMIT = 2000` 条（超出标 `truncated` 在列表底部提示）。**不递归统计文件夹大小**。
+- **持久化 / 授权**：IndexedDB 库 `xz-finder` store `kv` 键 `lastDir` 存目录句柄（结构化克隆可直接存句柄）；重开浏览器 `queryPermission` 为 `prompt` 时不静默，侧栏卷标置待授权态，点卷（或列表里「授权访问」按钮）在点击手势里 `requestPermission({mode:'read'})`。**只申请 `read`，绝不写/删/重命名用户文件**（写操作留待后续分期，且须单独拍板）。
+- **文件预览**：点 `.fl-row.lfile` → `openLocalFile()` 在原有 `.docview` 浮层里显示，按扩展名 `KIND_MAP` 分类：文本/代码（`pre.lv-paper`，≥256 KB 只读前 256 KB 并提示；UTF-8 严格解码失败回退 GB18030）、图片/音频/视频/PDF（`URL.createObjectURL(file)`，关闭/切换时 `revokeObjectURL` 回收）、其余类型（压缩包/Office/应用/未知）给信息卡「暂不支持预览」。DOM 结构 `.lv-media` / `.lv-aud` / `.lv-video` / `.lv-pdf` / `.lv-unsup`，样式在 `os/appstyles.css` 末尾「访达 · 本机目录」段（含深色规则）。
+- **文件图标**：沿用 `.f-doc`，按分类加 `k-img / k-aud / k-vid / k-pdf / k-zip / k-doc / k-app / k-font` 类做淡色底区分；表格四列本地为 名称 / 修改日期 / 大小 / 种类（`.finder-list.local` 覆盖列宽，`:not(.view-icon)` 限定不干扰图标视图）。
+- **测试注意**：Playwright 无法操作系统原生文件夹选择框，本地验收 `_tmp_research/pw_finder_local.js` 用 `addInitScript` 注入假 `window.showDirectoryPicker`（假句柄实现 `values()/getDirectoryHandle/getFileHandle/getFile/queryPermission/requestPermission`，假句柄不可结构化克隆，`fsSaveDir` 的 `.catch` 会静默吞掉 DataCloneError，属预期）；另用 `Object.defineProperty(window,'showDirectoryPicker',{value:undefined})` 模拟无 API 环境验分组消失。
+
+**手机端本机文件（2026-12-25 加，与桌面访达「本机」同一诉求，`ios/apps.js` 文件 App 内独立实现）**：
+
+- **方案**：手机浏览器没有 `showDirectoryPicker`，改用 `<input type="file" id="mloc-in" webkitdirectory multiple>`（`.mloc-in` 视觉隐藏，点 `[data-flpick]` 触发 `click()`）。选完一次即由 `pickMLoc(files)` 用 `File.webkitRelativePath` 建内存目录树 `mloc = { name, tree, map: { rel: File }, n }`；**只在当前会话有效、只读、不上传**，无任何持久化。不支持 `webkitdirectory` 的环境退化成多选文件，全部平铺在根。
+- **路径**：`fp = ['local', ...目录名]`，目录名经 `encodeURIComponent` 后按 `|` 拼进 `data-fnav`，读回时 `decFp()` 逐段解码（防目录名含 `|`/`%`）；根下剥掉浏览器附带的最外层所选文件夹名，标题即该文件夹名。`data-fback` / `data-fhome` / `data-ftab` 沿用原有语义（回到收藏根后，「本机文件」行变成 `data-fnav="local"` 的普通文件夹行可反复进出，不再弹选择器；本机根底部「重新选择文件夹…」再走 `data-flpick`）。
+- **渲染**：`filesBody()` 头部单独分支（`p[0] === 'local'`）——目录在前文件在后（`mNatCmp` 中文自然排序），目录行复用 `rowNav`，文件行 `rowLocalFile()`（`data-flfile="<相对路径>"`，按扩展名挂 `fl-img/fl-aud/fl-vid/fl-pdf/fl-txt` 徽标）；单层上限 `maxRows = 500` 条并标 `（显示前 500 项）`；搜索框在本机模式只搜整棵本机树（文件名/相对路径，前 80 条），不走收藏全库分支；搜索框 placeholder 在 `filesBody()` 里按是否本机切换。
+- **预览**：点文件 `openMLV(rel)` → `#scr-doc > .mlv` 右滑全屏层（`.nav` 复用，`[data-mlvclose]` 关闭）。图片/音频/视频/PDF 用 `URL.createObjectURL`（`mlvUrls` 记着，`closeMLV()` 统一 `revokeObjectURL`）；文本/代码上限 `MLV_PRE_MAX = 262144`，UTF-8 严格解码失败回退 `gb18030`，异步回填前校验 `pre` 仍在文档中且 `.mlv.on` 仍在（防已关闭后写入）；其余类型给 `.mlv-card` 信息卡「该类型暂不支持在 OS 内预览」。
+- **测试注意**：`_tmp_research/pw_mloc.js` 用 Playwright `setInputFiles('#mloc-in', 目录)` 直接触发 `change` 事件模拟选文件夹（夹具 `_tmp_research/mloc_fixture/AungerFiles/` 含中文文本/图片/音频/未知类型/子目录），浅深两态各跑一遍：根列表 → 进目录 → 文本预览 → 返回 → 收藏根再进入 → 图片/音频 → 本机内搜索 → 未知类型卡。
 
 **致命坑**：`win-bar` 上的 `setPointerCapture()` 会同时吃掉 click 与输入框焦点。所有需要真实交互的控件必须 `pointerdown` 里 `stopPropagation()`（视图切换、后退/前进已如此），搜索框另在 `wm.js` 的拖拽排除表里加了 `.finder-bar .fl-search-wrap`。**新加工具栏控件时这两步至少要做一个，否则「点了没反应」**。
 
