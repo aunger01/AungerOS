@@ -3144,3 +3144,97 @@ html[data-theme="dark"] .ms-frame { background: #101218; }
 .dk-tag.ok { background: rgba(224, 150, 60, 0.16); color: #b26a1c; }
 .dk-tag.mov { background: rgba(108, 110, 210, 0.14); color: #5b5dc0; }
 .dk-ready .dk-start { margin-top: 10px; padding: 8px 22px; font-size: 13px; }
+
+/* ============================================================
+   P1 · 桌面端深色外观（2026-12-25）
+   §1 系统设置：整窗跟随 html[data-theme="dark"]，浅色外观不命中。
+   .window.app-settings 的浅色顶栏/底色规则特异性高过 os.css P0，
+   故此处整窗一并覆盖；图标底色、开关与选中态沿用浅色系的色相压暗。
+   ============================================================ */
+html[data-theme="dark"] .window.app-settings { background: #14121c; }
+html[data-theme="dark"] .window.app-settings .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .window.app-settings .win-title { color: var(--os-win-bar-ink); }
+html[data-theme="dark"] .s-app { background: linear-gradient(180deg, #1b1925 0%, #14121c 100%); color: #ecebf2; }
+html[data-theme="dark"] .s-side { background: rgba(255, 255, 255, 0.045); border-right-color: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .s-brand { color: #f1f0f6; }
+html[data-theme="dark"] .s-nav { color: #aab0c2; }
+html[data-theme="dark"] .s-nav:hover { background: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .s-nav.on { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+html[data-theme="dark"] .s-side-foot { color: #7e859b; }
+html[data-theme="dark"] .s-h { color: #f1f0f6; }
+html[data-theme="dark"] .s-sub { color: #8a91a5; }
+
+/* 外观分段控件 */
+html[data-theme="dark"] .s-mode { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .s-mode button { color: #b3b9ca; }
+html[data-theme="dark"] .s-mode button:hover { color: #ffffff; }
+html[data-theme="dark"] .s-mode button.on {
+  background: rgba(255, 255, 255, 0.16); color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* 壁纸网格（缩略图本身保留原壁纸色） */
+html[data-theme="dark"] .s-wall { color: #b3b9ca; }
+html[data-theme="dark"] .s-wall.on b { color: #ffffff; }
+html[data-theme="dark"] .s-thumb { border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+html[data-theme="dark"] .s-wall.on .s-thumb,
+html[data-theme="dark"] .s-wall-cus.on .s-thumb.has {
+  box-shadow: 0 0 0 2px #1b1925, 0 0 0 4px #8aa4d8, 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* 开关行 / 关于卡片 */
+html[data-theme="dark"] .s-row,
+html[data-theme="dark"] .s-about {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+html[data-theme="dark"] .s-row b,
+html[data-theme="dark"] .s-about-row b { color: #ecebf2; }
+html[data-theme="dark"] .s-row small,
+html[data-theme="dark"] .s-about-row span { color: #8d94a8; }
+html[data-theme="dark"] .s-tg { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3); }
+html[data-theme="dark"] .s-tg::after { background: #f3f2f7; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+html[data-theme="dark"] .s-tg.on { background: #7b97d2; }
+
+/* 关于页底 / 重置 / 轻提示（提示胶囊反色，暗底上才看得见） */
+html[data-theme="dark"] .s-gh-ico,
+html[data-theme="dark"] .s-gh-txt { color: #7e859b; }
+html[data-theme="dark"] .s-gh-ico:hover { color: #d7dbe8; }
+html[data-theme="dark"] .s-note { color: #8d94a8; }
+html[data-theme="dark"] .s-reset { background: rgba(255, 255, 255, 0.1); color: #e3e6f0; }
+html[data-theme="dark"] .s-reset:hover { background: rgba(255, 255, 255, 0.16); }
+html[data-theme="dark"] .s-toast { background: rgba(238, 238, 244, 0.94); color: #1b1a24; }
+
+/* 程序坞图标网格 */
+html[data-theme="dark"] .s-dk-num { background: rgba(138, 164, 216, 0.18); color: #b3c4e6; }
+html[data-theme="dark"] .s-dk-tip { color: #8d94a8; }
+html[data-theme="dark"] .s-dk-group { color: #7e859b; }
+html[data-theme="dark"] .s-dk {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #b9bfd0;
+}
+html[data-theme="dark"] .s-dk:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.18); }
+html[data-theme="dark"] .s-dk img { filter: grayscale(1) invert(1); opacity: 0.55; }
+html[data-theme="dark"] .s-dk.on { background: rgba(255, 255, 255, 0.14); border-color: rgba(138, 164, 216, 0.55); color: #ffffff; }
+html[data-theme="dark"] .s-dk.on img { filter: none; opacity: 1; }
+html[data-theme="dark"] .s-dk-sw { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3); }
+html[data-theme="dark"] .s-dk-sw::after { background: #f3f2f7; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+html[data-theme="dark"] .s-dk.on .s-dk-sw { background: #7b97d2; }
+html[data-theme="dark"] .s-dk.full .s-dk-sw { background: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .s-dk.lock:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(138, 164, 216, 0.55); }
+html[data-theme="dark"] .s-dk.lock .s-dk-sw { background: #8fa3c9; }
+
+/* 自定义壁纸与说明 */
+html[data-theme="dark"] .s-thumb[data-w="custom"] { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.22); }
+html[data-theme="dark"] .s-thumb[data-w="custom"]::before { color: #9aa1b5; }
+html[data-theme="dark"] .s-thumb[data-w="custom"].has { border-color: rgba(255, 255, 255, 0.14); }
+html[data-theme="dark"] .s-cus-info { color: #8d94a8; }
+html[data-theme="dark"] .s-cus-btn { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: #dfe3ee; }
+html[data-theme="dark"] .s-cus-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.22); }
+html[data-theme="dark"] .s-cus-btn.s-cus-rm { color: #e69c9c; }
+html[data-theme="dark"] .s-cus-btn.s-cus-rm:hover { background: rgba(255, 120, 120, 0.14); border-color: rgba(255, 140, 140, 0.32); }
