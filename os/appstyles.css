@@ -1029,3 +1029,23 @@ html[data-theme="dark"] .case-preview { background: #12131b; }
 html[data-theme="dark"] .web-page { background: #14131c; }
 html[data-theme="dark"] .web-blank { background: #16151f; color: var(--os-ink-3); }
 html[data-theme="dark"] .web-blank b { color: var(--os-ink); }
+
+/* ============================================================
+   P1 · 桌面端深色外观（2026-12-25）
+   §3 通讯录：左侧名单与窗壳压深，右侧暗色名片本就深色、只收深一档；
+   头像 / 彩色图标保持原样。浅色外观不命中。
+   ============================================================ */
+html[data-theme="dark"] .window.app-ct { background: #15141c; border-color: rgba(255, 255, 255, 0.14); }
+html[data-theme="dark"] .window.app-ct .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .window.app-ct .win-title { color: var(--os-win-bar-ink); }
+html[data-theme="dark"] .ct-bar .pill { background: rgba(255, 255, 255, 0.1); color: #c3c8d6; }
+html[data-theme="dark"] .ct-list { background: #191822; border-right-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .ct-item { color: #e6e4ee; }
+html[data-theme="dark"] .ct-item .nm-wrap { border-bottom-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .ct-item.on { background: #2f7cf6; color: #ffffff; }
+html[data-theme="dark"] .ct-item.on .nm-wrap { border-bottom-color: transparent; }
+html[data-theme="dark"] .ct-count { color: #7b8296; }
+html[data-theme="dark"] .ct-detail { background: #2c2b36; }

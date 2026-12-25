@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261225-7c49dc",
+  "v": "20261225-eed4c7",
   "shell": [
     "/",
     "/index.html",
@@ -15,8 +15,8 @@ self.XZ_OFFLINE = {
     "/os/icons/music-v2.png",
     "/os/icons/aunger-64-dark-v4.png?v=20261223-1",
     "/os/os.css?v=20261224-29",
-    "/os/appstyles.css?v=20261225-35",
-    "/os/miniapps.css?v=20261225-33",
+    "/os/appstyles.css?v=20261225-39",
+    "/os/miniapps.css?v=20261225-39",
     "/offline.css?v=20261222-4",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
@@ -36,7 +36,7 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261225-37",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261225-36",
+    "/offline-list.js?v=20261225-38",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261224-31",
     "/ios/ios26.css?v=20261225-32",
@@ -78,7 +78,7 @@ self.XZ_OFFLINE = {
     "/os/cases.js?v=20261210-3",
     "/ios/apps.js?v=20261225-32"
   ],
-  "shellBytes": 2342468,
+  "shellBytes": 2349044,
   "packs": [
     {
       "id": "games",
@@ -384,5 +384,5 @@ self.XZ_OFFLINE = {
       "bytes": 274137
     }
   ],
-  "totalBytes": 17325365
+  "totalBytes": 17331941
 };

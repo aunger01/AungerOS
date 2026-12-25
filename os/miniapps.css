@@ -3238,3 +3238,90 @@ html[data-theme="dark"] .s-cus-btn { background: rgba(255, 255, 255, 0.08); bord
 html[data-theme="dark"] .s-cus-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.22); }
 html[data-theme="dark"] .s-cus-btn.s-cus-rm { color: #e69c9c; }
 html[data-theme="dark"] .s-cus-btn.s-cus-rm:hover { background: rgba(255, 120, 120, 0.14); border-color: rgba(255, 140, 140, 0.32); }
+/* ============================================================
+   P1 · 桌面端深色外观（2026-12-25）
+   §3 时钟 + 便签弹层：
+   - 时钟整窗跟随（表盘保留奶油白盘面，读时更清楚）；
+   - 便签彩纸保持原色（黄/粉/绿/蓝/紫），只压暗 ⋯ 菜单与「关于便签」弹层。
+   浅色外观不命中。
+   ============================================================ */
+html[data-theme="dark"] .window.app-clock { background: #17161f; border-color: rgba(255, 255, 255, 0.14); }
+html[data-theme="dark"] .window.app-clock .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .window.app-clock .win-title { color: var(--os-win-bar-ink); }
+html[data-theme="dark"] .clock-app { background: #1b1a24; color: #ecebf2; }
+html[data-theme="dark"] .clk-tabs { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .clk-tab { color: #b3b9ca; }
+html[data-theme="dark"] .clk-tab:hover { background: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .clk-tab.on { background: rgba(255, 255, 255, 0.18); color: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+html[data-theme="dark"] .clk-now { border-bottom-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .clk-now-label { color: #858ca0; }
+html[data-theme="dark"] .clk-now-date { color: #8a91a5; }
+html[data-theme="dark"] .clk-city:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+html[data-theme="dark"] .clk-city-diff { color: #8a91a5; }
+html[data-theme="dark"] .clk-city-del { color: #6e7689; }
+html[data-theme="dark"] .clk-city-del:hover { background: rgba(255, 255, 255, 0.1); color: #ff6b5e; }
+html[data-theme="dark"] .clk-add-input {
+  background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: #ecebf2;
+}
+html[data-theme="dark"] .clk-add-input::placeholder { color: #7b8296; }
+html[data-theme="dark"] .clk-suggest {
+  background: #23212d; border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .clk-sug-item { color: #e4e2ec; }
+html[data-theme="dark"] .clk-sug-en { color: #8a91a5; }
+html[data-theme="dark"] .clk-sug-item:hover,
+html[data-theme="dark"] .clk-sug-item.active { background: #ff9f0a; color: #ffffff; }
+html[data-theme="dark"] .clk-sug-item:hover .clk-sug-en,
+html[data-theme="dark"] .clk-sug-item.active .clk-sug-en { color: rgba(255, 255, 255, 0.85); }
+html[data-theme="dark"] .clk-sw-time span { color: #8a91a5; }
+html[data-theme="dark"] .clk-btn {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #2f2d3a, #262430);
+  color: #ecebf2;
+}
+html[data-theme="dark"] .clk-btn:hover:not(:disabled) { background: #353343; }
+html[data-theme="dark"] .clk-btn:active:not(:disabled) { background: #3e3c4e; }
+html[data-theme="dark"] .clk-btn.clk-sw-toggle { background: linear-gradient(180deg, #ff9f3a, #f08c1e); color: #ffffff; border-color: #d97c15; }
+html[data-theme="dark"] .clk-btn.clk-sw-toggle:hover:not(:disabled) { background: #ffa84d; }
+html[data-theme="dark"] .clk-lap { border-top-color: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .clk-lap span:first-child { color: #8a91a5; }
+html[data-theme="dark"] .clk-ti-set { color: #a9aebe; }
+html[data-theme="dark"] .clk-ti-set input {
+  background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: #ecebf2;
+}
+html[data-theme="dark"] .clk-ti-tip { color: #8a91a5; }
+html[data-theme="dark"] .clk-ti-track { stroke: rgba(255, 255, 255, 0.12); }
+
+/* 便签：⋯ 菜单 */
+html[data-theme="dark"] .st-menu {
+  background: rgba(30, 28, 40, 0.98); border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+html[data-theme="dark"] .st-menu-label { color: #9aa1b4; }
+html[data-theme="dark"] .st-menu-sep { background: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .st-menu-about { color: #e2e0ea; }
+html[data-theme="dark"] .st-menu-about:hover { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .st-menu-del { color: #ff7b72; }
+html[data-theme="dark"] .st-menu-del:hover { background: rgba(255, 90, 80, 0.16); }
+html[data-theme="dark"] .st-color { border-color: rgba(255, 255, 255, 0.25); }
+html[data-theme="dark"] .st-color.on { outline-color: rgba(255, 255, 255, 0.75); }
+
+/* 便签：「关于便签」弹层 */
+html[data-theme="dark"] .st-about-mask { background: rgba(0, 0, 0, 0.5); }
+html[data-theme="dark"] .st-about-card {
+  background: #1e1c27; border-color: rgba(255, 255, 255, 0.12); color: #e6e4ec;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="dark"] .st-about-head {
+  background: linear-gradient(180deg, #282633, #211f2b); border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .st-about-x { color: #a9aebe; }
+html[data-theme="dark"] .st-about-x:hover { background: rgba(255, 255, 255, 0.1); }
+html[data-theme="dark"] .st-about-tip { color: #e2b25c; }
+html[data-theme="dark"] .st-about-ok {
+  background: linear-gradient(180deg, #35333f, #2a2834); color: #ecebf2; border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme="dark"] .st-about-ok:hover { background: #3d3b49; }
+html[data-theme="dark"] .st-about-ok:active { background: #484657; }
