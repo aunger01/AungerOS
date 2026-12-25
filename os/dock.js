@@ -14,7 +14,7 @@
   var BASE = 10;   // 到 10 个都按 64px 显示
   var SIZE = 64, STEP = 4, MIN = 40;   // 超过 10 个后每多 1 个缩 4px，最小 40px
 
-  // 顺序即程序坞中的默认顺序（2026-12-18 起外链 doubao/yuanbao/qrsph/qrwx 归到左侧混排，不再单独放右侧）；
+  // 顺序即程序坞中的默认顺序（2026-12-18 起外链 doubao/yuanbao 归到左侧混排；12-25 二期下掉公众号/视频号扫码）；
   // 启动台固定最左、不参与拖拽。图标一律带 ?v=：无查询串的图标会被 CF 边缘缓存成旧图。
   var ITEMS = [
     { id: 'launchpad', name: '启动台', tip: '启动台', group: 'sys', icon: 'os/icons/launchpad.svg?v=' + V, kind: 'launchpad' },
@@ -50,12 +50,10 @@
     { id: 'doodle', name: '涂鸦板', tip: '涂鸦板', group: 'mini', icon: 'os/icons/doodle.svg?v=20261215-21', kind: 'app' },
     { id: 'pp', name: 'Photopea', tip: 'Photopea', group: 'mini', icon: 'os/icons/photopea.svg?v=20261215-24', kind: 'app' },
     { id: 'doubao', name: '豆包', tip: '豆包', group: 'link', icon: 'os/icons/doubao.png?v=' + V, kind: 'safari', url: 'https://www.doubao.com/' },
-    { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索', group: 'link', icon: 'os/icons/yuanbao.png?v=' + V, kind: 'safari', url: 'https://so.qq.com/' },
-    { id: 'qrsph', name: '视频号', tip: '视频号 · 扫码', group: 'link', icon: 'os/icons/shipinhao.png?v=' + V, kind: 'app' },
-    { id: 'qrwx', name: '公众号', tip: '公众号 · 扫码关注', group: 'link', icon: 'os/icons/wechat.png?v=' + V, kind: 'app' }
+    { id: 'yuanbao', name: '元宝搜索', tip: '元宝搜索', group: 'link', icon: 'os/icons/yuanbao.png?v=' + V, kind: 'safari', url: 'https://so.qq.com/' }
   ];
 
-  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao', 'qrsph', 'qrwx'];
+  var DEFAULT = ['launchpad', 'term', 'doc', 'fx', 'team', 'doubao', 'yuanbao'];
 
   var byId = {};
   ITEMS.forEach(function (it) { byId[it.id] = it; });

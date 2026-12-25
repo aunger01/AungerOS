@@ -19,14 +19,14 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: false, dock: null, fresh: false };
-  // 一键清爽：一次性拨开关，不锁定。开启隐藏这四枚 Dock 图标并关闭默认站点；关闭则一律显示回来。
-  // 桌面端无独立「教程视频」图标（教程视频收在访达的位置区），故只有四枚 + Safari。
-  var FRESH_TARGETS = ['doc', 'team', 'qrsph', 'qrwx'];
+  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: true, dock: null, fresh: true };
+  var MIG_KEY = 'xz.settings.freshv2';   // 二期一次性迁移：老存档默认转为清爽，之后尊重用户手动切换
+  // 一键清爽：默认打开。只隐藏通讯录并关闭 Safari 默认站点；访达是 OS磁盘 入口，始终保留不被隐藏。
+  var FRESH_TARGETS = ['team'];
   var GROUPS = [
     { id: 'sys', name: '系统应用' },
     { id: 'mini', name: '小工具' },
-    { id: 'link', name: '外链与扫码' }
+    { id: 'link', name: '外链' }
   ];
 
   // window.XZDock 由 desktop.html 同步引入的 os/dock.js 提供
@@ -38,6 +38,15 @@
     var dk = DK();
     var s = {};
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
+    // 二期一次性迁移：老存档默认转为清爽（Safari 空白 + 隐藏通讯录），之后尊重用户手动切换
+    var migrated = false;
+    try { migrated = localStorage.getItem(MIG_KEY) === '1'; } catch (e) {}
+    if (!migrated) {
+      s.fxBlank = true; s.fresh = true;
+      var base = Array.isArray(s.dock) ? s.dock.slice() : (dk.default || []).slice();
+      s.dock = base.filter(function (id) { return FRESH_TARGETS.indexOf(id) < 0; });
+      try { localStorage.setItem(KEY, JSON.stringify(s)); localStorage.setItem(MIG_KEY, '1'); } catch (e) {}
+    }
     var wall = DEFAULTS.wall;
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
     if (s.wall === 'custom') wall = 'custom';   // 自定义壁纸：图片在 IndexedDB，读取失败时由 XZWall 回退澄蓝
@@ -205,7 +214,7 @@
           '<section class="s-pane" data-pane="general">' +
             '<h2 class="s-h">通用</h2>' +
             '<div class="s-row">' +
-              '<div class="s-row-txt"><b>一键清爽模式</b><small>开启后隐藏程序坞里的访达、通讯录、视频号、公众号，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。关闭清爽则把这些项一并打开。</small></div>' +
+              '<div class="s-row-txt"><b>一键清爽模式</b><small>默认开启：隐藏程序坞里的通讯录，并关闭 Safari 默认站点（新开为空白标签）；访达是 OS磁盘 入口，始终保留。只拨这两项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。</small></div>' +
               '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
             '</div>' +
             '<div class="s-row">' +
@@ -357,7 +366,7 @@
           if (on) {
             list = list.filter(function (id) { return FRESH_TARGETS.indexOf(id) < 0; });
           } else {
-            // 关闭清爽：把隐藏的四枚补回末尾（一律打开），保留用户既有拖拽顺序，不再按固定顺序重排
+            // 关闭清爽：把隐藏项补回末尾，保留用户既有拖拽顺序
             FRESH_TARGETS.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });
           }
           save({ dock: list, fxBlank: on, fresh: on });

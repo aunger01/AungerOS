@@ -8,7 +8,7 @@
     if (e.target && e.target.closest('img, image-slot, .desk-file')) e.preventDefault();
   });
 
-  // Aunger 定制：桌面不再铺视频图标（已收进 访达 › 教程视频），保持桌面清爽
+  // Aunger 定制：桌面不铺视频图标（二期教程视频已下线），保持桌面清爽
   // 需要恢复时在页面里设 window.XZ_DESK_VIDEOS = true
   var videos = window.XZ_DESK_VIDEOS === true
     ? ((window.XZContent && window.XZContent.videos) || [])

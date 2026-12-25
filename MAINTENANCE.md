@@ -1,7 +1,7 @@
 # Aunger OS 维护手册
 
 > **读者**：接手本站的人，或下一个 AI。读完这一份，就应能独立完成「改、验、发、回滚」。
-> **最后核对**：2026-12-23（**音乐应用三期：iOS 后台连播缓解 + 锁屏 MediaSession 控制** + 电脑版「驴子跳」：音乐子页 `os/music/` 戳 `20261223-6`（`index.html` / `style.css` / `js/*.js` 含 `radio.js`），桌面外壳 `os/music.js?v=20261223-6`（懒加载随 `os/launchpad.js` V `20261223-6`）、手机入口 `ios/apps.js?v=20261223-6`（`ST_VER` 同步）；音乐图标 `os/icons/music-v2.png?v=20261223-3`、`os/dock.js?v=20261223-3`；手机端 `ios/ios.css?v=20261221-11`、`ios26.css?v=20261222-8`；桌面端 `os/os.css?v=20261223-1`、`os/miniapps.css?v=20261222-8`、`os/apps.js?v=20261222-2`、`os/wallpaper.js?v=20261218-14`；离线模块 `sw.js`（无戳、`_headers` 即时校验）、`offline-list.js?v=20261223-6`（清单 v `20261223-68f002`，328 项含 `music` 包 7 项、`os/music.js?v=20261223-6`）、`offline-ui.js?v=20261222-7`、`offline.css?v=20261222-4`，清单版本见 `offline-list.js` 内 `XZ_OFFLINE.v`，提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
+> **最后核对**：2026-12-25（**二期第 0 批：访达去外链化 · 清爽默认开启 · 扫码入口下线**：访达两端重构为纯文件管理器，只剩 OS磁盘 / 废纸篓 / 本机 三种模式，「私藏好站 / 下载合辑 / 教程文档 / 教程视频」全部下线，桌面 Dock 去公众号/视频号两枚（`APPS.qrwx` / `APPS.qrsph`）、手机主屏去微信/视频号/教程视频三枚（`showQr` / `QRS` / `scr-videos` / `videosScr` 全删），两页不再引入 `os/collections.js` 与 `os/content.js`（文件保留停用）；清爽模式两端默认开启（`fxBlank:true`、`fresh:true` / `frOn()` 无存档为真），目标只剩通讯录（桌面 `FRESH_TARGETS=['team']`、手机 `FR_TARGETS=['team']`），访达不再被隐藏，老存档走一次性迁移 `xz.settings.freshv2` / `xz.fresh.ios.v2`；终端 `ls/cd/find/open/stats` 改走 `XZFS`。戳 `20261225-52`（`appstyles.css` / `os/apps.js` / `os/desk.js` / `os/launchpad.js` / `os/dock.js` / `ios26.css` / `ios/apps.js` 与 `ST_VER`），离线清单 `offline-list.js?v=20261225-53`（清单 v `20261225-f40672`，254 项 / 14.67 MB，`covers` 包已剔除）。提交以 `git log -1` 为准）。规则若与代码不符，以代码为准，并回头修正本文。
 > **配套文档**：[`CONVENTIONS.md`](CONVENTIONS.md) 是双端开发规范与源码导读——读完源码级清楚电脑端 / 手机端分别怎么搭、新功能写在哪、命名与编码约定；本文专注「怎么发、怎么验、哪里有坑」。
 
 ---
@@ -36,7 +36,7 @@
 ## 2. 铁律
 
 1. **纯静态，无构建**——别引入 npm / 打包器，`main` 分支根目录就是站点根。
-2. **数据与渲染分离**——`os/collections.js` 是数据层，由 `scripts/gen_collections.py` 生成，**不手改**；改数据改生成器或不传参重跑。
+2. **数据与渲染分离**——`os/collections.js` 是（旧）数据层，由 `scripts/gen_collections.py` 生成，**不手改**；改数据改生成器或不传参重跑。**2026-12-25 二期第 0 批起该数据层停用**：两页均不再加载 `os/collections.js` / `os/content.js`，文件与生成器暂留，详见 §6 顶部说明。
 3. **改 JS/CSS 必 bump `?v=`**——路径里带版本号，不改就吃 7 天缓存，改版等于没上。**同一版本号内又改了内容也必须再递增末位**（2026-12-16 踩过：`20261215-30` 先在表格里加 GitHub 行、访客浏览器已缓存，随后改成关于页底部版权行但没升号，刷新仍是旧版；升到 `-31` 才生效）。
 4. **`_headers` 不许同层重叠**——规则是**叠加**不是覆盖，同路径多规则会产出 `max-age=604800, max-age=0` 双值而失效（详见 §12.2）。
 5. **导航站数据只读**——访达的站点来自 NavSphere，但 NavSphere 本身禁止直接改源码，改动一律走 GitHub Issue。访达侧要剔除的类目，加进生成器 `SKIP_CATS`。
@@ -72,12 +72,12 @@ sw.js                  离线缓存 Service Worker：无开关（缓存即状态
 offline-list.js        离线资源清单（生成器产物，勿手改）：XZ_OFFLINE = {v, shell, shellBytes, packs, totalBytes}（含体积，UI 显示 MB）；改资源后重跑 scripts/gen_offline_list.py
 offline-ui.js          离线缓存面板（两端共用独立浮层）：状态行（未启用/可用）/一键全下/按需下载(显示 MB)/占用量/分级清理/安装引导；入口 XZOffline.open()
 offline.css            离线面板样式（两端共用；iOS 由 data-ios=1 切浅色）
-  collections.js        访达数据（sites / drives / cats / driveCats）— 生成，勿手改
-  content.js            视频、文档等文案数据（61 条视频，封面指向 os/covers/）
+  collections.js        访达旧外链数据（sites / drives / cats / driveCats）— 2026-12-25 二期第 0 批起停用、两页不加载；生成产物勿手改
+  content.js            视频、文档等旧文案数据（61 条视频，封面指向 os/covers/）— 同上，停用不加载
   cases.js              案例列表（21 条，标题/封面/页面路径；封面指向 os/cases/）
   case-sites/           案例页面本体（目录名带 `大师-`/`文奎-` 前缀，改名需同步 cases.js）
   cases/                案例封面图（webp/jpg，由 cases.js 的 cover 字段引用）
-  covers/               教程视频封面（70 张，由 content.js 的 cover 字段引用）
+  covers/               教程视频封面（70 张，由 content.js 的 cover 字段引用）— 停用，且已从离线清单剔除
   media/                壁纸、拨号/接通音效、贴纸素材（os.css 与 apps.js 引用）
   appstyles.css os.css  桌面样式（os.css 里写死 media/ 壁纸路径）
   miniapps.css          启动台（Launchpad）与计算器等小工具样式（2026-12-14 新增）
@@ -178,8 +178,8 @@ git revert <bad-commit> && git push origin main    # 推荐：留痕可追
 |---|---|
 | `os/apps.js` | `desktop.html` 里 `apps.js?v=` |
 | `ios/apps.js` | `mobile.html` 里 `apps.js?v=` |
-| `os/collections.js` | `desktop.html` 与 `mobile.html` 两处 `collections.js?v=` |
-| `os/content.js` / `os/cases.js` | 两页对应 `?v=` |
+| `os/collections.js` | （已停用：两页均不再加载，无需 bump） |
+| `os/content.js` / `os/cases.js` | 两页对应 `?v=`（`content.js` 已停用不加载；`cases.js` 仍由 `mobile.html` 加载，照旧） |
 | `os/wm.js` / `os/desk.js` / `os/menu.js` / `os/dock.js` / `os/wallpaper.js` / `os/widgets.js` | 桌面页对应 `?v=`（`dock.js`/`wallpaper.js`/`widgets.js` 随页同步引入，锁屏遮罩下渲染无闪烁） |
 | `os/os.css` / `os/appstyles.css` | `desktop.html` 里对应 `?v=` |
 | `os/miniapps.css` | `desktop.html` 里 `miniapps.css?v=`（启动台/小工具共用样式，放一文件） |
@@ -229,7 +229,9 @@ CF Pages 对 HTML 默认就发 `public, max-age=0, must-revalidate`，所以给�
 
 ---
 
-## 6. 数据层：访达（私藏好站 / 下载合辑）
+## 6. 数据层：访达（2026-12-25 已停用 · 历史资料）
+
+> **二期第 0 批（2026-12-25）：本节所述外链数据层已整体下线。** 访达改为纯文件管理器（OS磁盘 / 废纸篓 / 本机），桌面与手机两页均不再引入 `os/collections.js`、`os/content.js`；「私藏好站 / 下载合辑 / 教程文档 / 教程视频」与扫码入口（公众号 / 视频号）均已移除，终端也不再检索 collections（改读 `XZFS`，见 §7.3）。`os/collections.js`、`os/content.js`、`os/covers/`、`scripts/gen_collections.py` **保留但停止维护**，离线清单也已剔除 `covers` 包。以下 6.1–6.5 仅作历史记录，将来若恢复外链须重新审数据（并注意发布流程不再要求重跑 collections 生成器）。
 
 ### 6.1 两个数据源
 
@@ -313,11 +315,13 @@ var APPS = {
 };
 ```
 
-新增 App：① 往 `APPS` 加一项（`html()` 返回窗口内容）② `wire(id, el)` 里加分支绑事件 ③ 需要在程序坞出现就往 `os/dock.js` 的 `ITEMS` 登记（Dock 已改为动态渲染，不再是静态 HTML；默认 9 项见 `DEFAULT`）；小工具类的做法见 §7.8 与 [`CONVENTIONS.md`](CONVENTIONS.md) §2.6。
+新增 App：① 往 `APPS` 加一项（`html()` 返回窗口内容）② `wire(id, el)` 里加分支绑事件 ③ 需要在程序坞出现就往 `os/dock.js` 的 `ITEMS` 登记（Dock 已改为动态渲染，不再是静态 HTML；`DEFAULT` 现为 `['launchpad','term','doc','fx','team','doubao','yuanbao']`，清爽模式默认隐藏 `team`，新访客首帧即无 `team`，见 §7.5）；小工具类的做法见 §7.8 与 [`CONVENTIONS.md`](CONVENTIONS.md) §2.6。**2026-12-25 二期第 0 批已删除 `APPS.qrwx` / `APPS.qrsph`（公众号 / 视频号扫码窗口）与 Dock 对应两枚 `ITEMS`；旧存档里残留的这两个 id 在 Dock 渲染时被自然忽略。**
 
 ### 7.2 访达
 
-- `buildDocs()`：把 `sites` + `drives` + `content.videos` + `content.docs` 合成统一列表（内部字段 `tag` / `sub`）。
+> **2026-12-25 二期第 0 批：访达已重构为纯文件管理器。** 只剩三种模式：OS磁盘（路径 `['__disk__', ...id]`）、废纸篓（`['__disk__','trash']`）、本机（桌面 `['__local__', ...]` / 手机 `['local', ...]`）。已删除 `DOCS / DOC_TAGS / DOC_PLACES / TREE / buildDocs / rowDir / rowSite / headFor / searchDocs / headHit / dvHtml / openDv / treeCount / docCount / docTag` 与 `[data-doc-filter]`、`data-drv`、旧 `data-crumb` 分支；`paint()` 开头统一刷新 `[data-view-btn]` 选中态，路径既非本机也非磁盘时兜底 `enter([DISK])`；`node.path` / `hist.stack` 初值 `[DISK]`（`DISK` 常量上移到 `node` 定义前）。标题栏写「OS磁盘」，搜索框只搜磁盘文件（placeholder「搜索磁盘文件…」），侧栏只剩「位置：OS磁盘 / 废纸篓」+「本机」。窗口键名沿用 `doc`（`XZApps.open('doc')`），清爽模式目标不再包含访达。**下方涉及 `buildDocs/TREE/收藏视图/全库搜索/DOC_PLACES` 的段落均为历史记录，仅留参考；现行行为以本段与「本机目录」「OS磁盘」「预览与编辑」几节为准。**
+
+- `buildDocs()`（历史）：把 `sites` + `drives` + `content.videos` + `content.docs` 合成统一列表（内部字段 `tag` / `sub`）。
 - `TREE`：一级类目 → 子分类 → 站点；`DOC_PLACES = ['下载合辑','教程文档','教程视频']` 三个不进树，放「位置」。
 - 渲染：`headFor()` 表头、`rowDir()` 文件夹行、`rowSite()` 站点行、`dvHtml()` 下载详情页。
 - 计数：`treeCount(cat)`；状态栏 `doc-count` = 标签数 + 位置数。
@@ -361,13 +365,17 @@ var APPS = {
 
 ### 7.3 终端命令
 
-命令表分两块：静态 `TERM_CMDS`（`help/about/stats/roadmap/find` 等返回字符串数组，可含 `<span class="hl">`）＋ `termRun()` 里的动态分支（`clear/team/docs/cases/ls/cd/find/open/reveal/neofetch/whoami/date/uname/echo/matrix/sudo/konami/exit/theme`）。
+命令表分两块：静态 `TERM_CMDS`（`help/about/roadmap` 等返回字符串数组，可含 `<span class="hl">`）＋ `termRun()` 里的动态分支（`clear/team/docs/cases/stats/neofetch/ls/cd/find/open/whoami/date/uname/echo/matrix/sudo/konami/exit/theme`）。
 
-- **手感**：`↑↓` 历史、`Tab` 补全、打字机逐行输出。ctx 传 `{out, body, inp, el, state.lastFind, reduce}`。
+- **手感**：`↑↓` 历史、`Tab` 补全、打字机逐行输出。ctx 传 `{out, body, inp, el, state, reduce}`，`state = { lastFind: [], dir: 'disk' }`（`dir` 是当前磁盘目录 id，`'disk'` 为盘根）。
 - **彩蛋**：`neofetch`（ASCII 系统卡）、`matrix`（数字雨 canvas：24fps / 6 秒自停 / 任意键停 / 1 秒宽限期防误触 / 尊重 `prefers-reduced-motion`）、`sudo`、`konami`、`exit`（关机遮罩）、`theme light|dark`（终端换肤，仅加/去 `.term-light`）。
-- **打通 OS**：`find 关键词` 内存检索 collections（实测 942 条 0.19ms，零网络）、`open N` 开网址、`reveal N` 打开访达并高亮定位、`ls`/`cd` 列目录、`stats` 读真实数据。
-- **访达定位接口**：`wire('doc')` 内 `enter()` 是闭包，改造后把 `el.__reveal(path, hitTitle)` 挂到窗口元素供终端调用；高亮用 `.term-hit` class，3.6 秒后移除。
-- **手机端**：`cd`/`reveal` 简化为打开访达屏（手机访达是 tab 式、无深层目录树，不做深层定位）。
+- **OS磁盘只读命令（2026-12-25 二期第 0 批重写，全部走 `termFs()` = `window.XZFS`，无网络、不碰真机文件；旧 `termData/termSites/termFind/termCatCount` 已删）**：
+  - `ls [目录]`：列当前（或指定）目录，目录名带 `/`，末尾一行操作提示；`stats`：`FS.usage()` 的「已用 / 512.0 MB」+ 根目录目录数/文件数 + 废纸篓项数。
+  - `cd <目录|..|/|~>`：按名字（也接受 id）切换 `state.dir`，`..` 上一级、`/` 或 `~` 回盘根；找不到报红字提示。
+  - `find 关键词`：调 `FS.search`，命中写入 `state.lastFind`（显示序号 + 名称 + 所在路径）。
+  - `open N`（别名 `reveal N`）：取 `state.lastFind[N-1]`，用 `FS.trail(item.parent)` 拼出路径 → `XZApps.open('doc').__reveal(path, id)`，访达切到所在目录并高亮该行（`.term-hit`，3.6 秒后移除）；命中在废纸篓时路径为 `['__disk__','trash']`。
+- **访达定位接口**：`wire('doc')` 内 `enter()` 是闭包，`el.__reveal(path, hitId)` 挂在窗口元素供终端调用；因 `paint()` 走异步，`__reveal` 先 `enter(path)` 再 `setTimeout(…, 160)` 按 `[data-did="id"]`（或文本）找到 `.dk-row` 加 `.term-hit`。
+- **手机端**：`runCmd()` 同一套语义（`tState = { lastFind: [], dir: 'disk' }`，输出写 `#term-out`，`T_CMDS.help/roadmap` 为磁盘版）：`stats`/`ls`/`cd`/`find` 同桌面，`open N` 调 `mdGo(dirId)` 后 `openScr('scr-doc')` 打开文件 App 定位（废纸篓走 `go('trash')`）；旧 `tData/tSites/tFind` 已删。
 
 **「已上线」等文案是原站内容，非 AI 添加，勿擅自删。**
 
@@ -529,9 +537,9 @@ var APPS = {
 ## 8. 手机版（`ios/apps.js`）
 
 - **页内状态栏已去掉（2026-12-17，b60a7a3）**：真机截图里设备自己的状态栏（时间/5G/电量）已在顶部，页内仿 iOS 状态栏（`.status`、`#ios-clock`、`syncStatus()`）纯属重复还白占 46px。现 `mobile.html` 无 `.status`、内联时钟只写锁屏大时钟 `#lock-time`、`apps.js` 导航栈不再切状态栏配色。**新增手机屏/浮动控件时顶部间距写 `calc(<小留白> + env(safe-area-inset-top))`**，不要写死 `padding-top`（留给刘海屏/独立模式的安全区）；基准值见 CONVENTIONS §3.3。去掉后当时 16 枚四排：393×852 底 426 / Dock 顶 752，320×568 也全露出（此前要上滑约 108px）；2026-12-17 加上「设置」回到 17 枚五排、2026-12-18 加「消消乐」成 18 枚、再加「国际象棋」成 19 枚、再加「中国象棋」成 20 枚仍五排（4+4+4+4+4 排满，行高不变）、再加「连连看」成 21 枚起第 6 排（末排 1 枚「时钟」，矮屏另收紧凑档），实测数据见 §8.4 与 §8。
-- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标四种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-qr` 二维码 / `data-scheme` 外链唤起，后者当前无图标在用）见 CONVENTIONS §3.2；现主屏 29 枚、**多屏横向翻页**（2026-12-18 `1dc6729`）：`.home` 内 `.home-pages` 横向滚动 + scroll-snap，每屏一个 `section.home-page > .grid`，底部 `.home-dots` 页码点；每屏 4 列、行数按可用高度实算 4~7 行（`appsPageCap()`，浮标探测 100vh、底部留 130px 吸收工具栏），容量：小屏 5 行 20 枚、中屏 6 行 24 枚、大屏最多 7 行 28 枚；拖图标到屏幕左右边缘翻屏、拖到末页边缘新建屏、空尾屏自动收回（至少留一屏）、记住停留页 `pg`、换机型/横竖屏按新容量重排。29 枚构成：25 枚 `data-act`（通讯录 + 教程视频 + 21 个小游戏/工具 + 便签 + 时钟）+ 2 扫码（`data-qr`）+ 2 内嵌 AI（`data-fxapp`）；第一屏前排 = 通讯录 / 公众号 / 视频号 / 教程视频。翻页后不再依赖旧的矮屏三档紧凑规则（那套为固定六排时代设计，仍留在 CSS 里但翻页容量自行适配）。2026-12-22 召唤神龙上线后实测：430×932 一屏 28+1 两屏；393×852 / 390×844 两屏 24+5；375×667 / 320×568 两屏 20+9；主屏均不压 Dock、无横向溢出。推箱子第 1/16 关棋盘不裁切（推箱子在翻页模型下 CDP 复验 35/35 全绿、0 报错）。
-- **文件 App**：`fp` 数组表示当前路径；`SITE_TREE` 由 `sites` 现算；`DRIVE_BY_CAT` 给下载合辑分组；根目录固定四行（私藏好站 / 下载合辑 / 教程文档 / 教程视频）。
-- **文件 App 搜索**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。
+- **App 视图**：`#screens` 内按 `data-act`（`term/doc/fx/team/notes/gsudoku…`）切换 `.scr`。主屏图标三种写法（`data-act` 站内屏 / `data-fxapp` 内嵌浏览器 / `data-scheme` 外链唤起，最后一种当前无图标在用；`data-qr` 二维码写法 2026-12-25 二期第 0 批随公众号/视频号入口一并删除）见 CONVENTIONS §3.2；现主屏 29 枚、**多屏横向翻页**（2026-12-18 `1dc6729`）：`.home` 内 `.home-pages` 横向滚动 + scroll-snap，每屏一个 `section.home-page > .grid`，底部 `.home-dots` 页码点；每屏 4 列、行数按可用高度实算 4~7 行（`appsPageCap()`，浮标探测 100vh、底部留 130px 吸收工具栏），容量：小屏 5 行 20 枚、中屏 6 行 24 枚、大屏最多 7 行 28 枚；拖图标到屏幕左右边缘翻屏、拖到末页边缘新建屏、空尾屏自动收回（至少留一屏）、记住停留页 `pg`、换机型/横竖屏按新容量重排。**2026-12-25 二期第 0 批**：删「教程视频 / 公众号 / 视频号」三枚（`mobile.html` 三颗按钮、`APP_MANIFEST` 三项、`screens.innerHTML` 的 `scr-videos`、`videosScr()`、`showQr()`、`QRS` 全删）；清爽模式默认开且 `FR_TARGETS = ['team']`，新访客主屏可见 26 枚（21 个小游戏/工具 + 便签 + 时钟 + 豆包 + 元宝搜索，通讯录被隐藏，第一屏首排 2048 / 贪吃蛇 / 涂鸦板 / 计算器）；老存档经一次性迁移同样隐藏 `team`。翻页后不再依赖旧的矮屏三档紧凑规则（那套为固定六排时代设计，仍留在 CSS 里但翻页容量自行适配）。2026-12-22 召唤神龙上线后实测：430×932 一屏 28+1 两屏；393×852 / 390×844 两屏 24+5；375×667 / 320×568 两屏 20+9；主屏均不压 Dock、无横向溢出。推箱子第 1/16 关棋盘不裁切（推箱子在翻页模型下 CDP 复验 35/35 全绿、0 报错）。
+- **文件 App（2026-12-25 二期第 0 批起纯文件化）**：`fp` 数组表示当前路径，只剩磁盘 `['disk', ...]` 与本机 `['local', ...]` 两套（`SITES / DRIVES / DOCS / VIDEOS / SITE_TREE / SITE_CATS / DRIVE_BY_CAT / DRIVE_ORDER / DRIVE_CATS / rowRes / rowOpen / siteCount` 全删）；根列表固定两行：**OS磁盘** + 本机文件行，标题「文件」，hint「点文件夹逐层进入，点条目预览」；搜索框 placeholder 按磁盘/本机两态切换（默认「搜索磁盘文件名…」），原 `SITES+DRIVES+DOCS+VIDEOS` 全库搜索分支与 `hl()` 已删。
+- **文件 App 搜索（历史，2026-12-25 前）**：`fSearch` 关键词，`.fl-search-in` 实时 `input` 委托；命中 `SITES`+`DRIVES`+`DOCS`+`VIDEOS` 全库（大小写不敏感），结果就地替换列表、最多显示 80 条，`hl()` 高亮。现改为磁盘/本机内搜索。
   - **坑一**：`rowOpen`/`rowRes` 内部 `esc()` 会转义高亮标签，故搜索结果用专用行拼装（不复用 rowOpen），否则 `<em>` 变乱码文本。
   - **坑二（致命，勿回退）**：输入时**只能重绘 `.fl-results`**（调 `renderResults()`），绝不能 `renderFiles()` 整块重建。否则 input 每敲一个字就被销毁重建，**中文输入法（IME）拼音组合被打断，字母直接上屏成英文，中文永远打不出来**（电脑浏览器模拟手机时尤其明显）。清除键/麦克风改由 CSS `:placeholder-shown` 切换，不靠重建 DOM；输入框也不再需要重新 focus / 恢复光标。
   - 点导航项/进 doc 清 `fSearch`；全量重绘后 `renderFiles()` 会把 `fSearch` 回填到输入框。
@@ -548,7 +556,7 @@ var APPS = {
   - **起始页**：`FX_FAVS` 四宫格收藏（`[data-fxblank]` → `fxOpenFixed(key)`：已存在则激活，被关过则重新入列复用原 pane），短名取 `FX_SHORT`（安杰主页 / Fable / Design / IP检测；320 小屏四列要放得下，全称仍显示在胶囊与面板），下方提示「点下方地址栏，输入网址或搜索词」。
   - **分享 `fxShare()`**：空白页 toast「先输入网址，再分享」；其余取 `fxTabUrl()`（空白空串、固定页取真实路径 `fxAbs(src||url)`、预览页取 `tab.url`）→ 新标签打开并 toast「已在新标签页打开」。
   - **`fxOpenTool(url, title)`**：统一走 `fxFrameTab(fxAbs(url), title)`，按 URL 去重（同址预览标签直接激活复用）。**初始化 `fxBoot()`** 只在首次进 `scr-fx` 时调一次（`openScr` 里 `fxInited` 守卫）：绑地址栏 keydown 后，`stFxBlank()` 为真（设置里开了「关闭默认站点」）就只 `fxNewBlank(true)` 留一张空白新标签页，否则 `fxBuildFixed()`（把 `FX_FAVS` 四个固定页登记进 `fxTabs`）再激活 `site`。
-  - **关闭默认站点（2026-12-17 手机端随设置页补齐）**：设置开关写 `xz.settings.ios.v1.fxBlank` 并置 `fxResetPending = true`；下次 `openScr('scr-fx')` 且栈里没有 `scr-fx` 时先 `fxReset()`——固定页只摘 `.on` 保留 DOM/iframe，预览页与空白页连 pane 删除，清空 `fxTabs` 后按新设置重建（开 → 一张空白页；关 → 四个固定页 + site）。`pinned` 的 IP 标签在空白模式下不创建，起始页四宫格收藏仍可点开（点开会按普通固定页入列）。
+  - **关闭默认站点（2026-12-17 手机端随设置页补齐；2026-12-25 二期第 0 批起默认开启）**：`stRead()` 无存档时 `fxBlank: true`、`frOn()` 无存档返回 `true`，新访客打开 Safari 即一张空白新标签页；老存档由一次性迁移 `frMigrate()`（`FR_MIG = 'xz.fresh.ios.v2'`，`appsBindDnD()` 后、`appsApply()` 前调）把 `fxBlank` 置真并隐藏 `FR_TARGETS = ['team']`，写回 `xz.settings.ios.v1` 与迁移键，之后尊重用户手动开关。设置开关写 `xz.settings.ios.v1.fxBlank` 并置 `fxResetPending = true`；下次 `openScr('scr-fx')` 且栈里没有 `scr-fx` 时先 `fxReset()`——固定页只摘 `.on` 保留 DOM/iframe，预览页与空白页连 pane 删除，清空 `fxTabs` 后按新设置重建（开 → 一张空白页；关 → 四个固定页 + site）。`pinned` 的 IP 标签在空白模式下不创建，起始页四宫格收藏仍可点开（点开会按普通固定页入列）。
   - **主屏 AI 图标**：`FX_HOME_APPS`（`doubao` / `yuanbao`，`{url,title,icon}` 取同桌面启动台两项；原 `monkeycode` 2026-12-17 下架，未知 key 调 `fxOpenApp` 直接 return）→ `fxOpenApp(key, origin)` = `openScr('scr-fx', origin)` + `fxOpenTool()`；预览标签的胶囊与面板图标由 `fxFrameIcon(url)` 按 url 匹配 `FX_HOME_APPS.icon`，未知站用地球图标。主屏已去掉抖音/B站/小红书外链图标（`openWithScheme()` 函数保留作兜底，无图标调用）。
   - **主页工具卡 `postMessage`**：仍走 `fxOpenTool()` 开预览标签并同址复用；IP 检测走 `fxOpenFixed('ip')` 复用固定标签。
   - **验收备忘**：无头环境访问外网受限时，豆包/元宝的 iframe 可能白屏，但标签、图标、计数、历史逻辑仍可断言；tap-out 在跨域 iframe 上收不到是浏览器限制，在标题/原生页面上验证。
@@ -635,8 +643,8 @@ var APPS = {
 
 - **壁纸**（`ios.css` 的 `:root` 默认 `--ios-wall: var(--wall-ios-aunger)` + `--ios-scrim` 蒙层；`ios26.css` 顶部 6 款 `--wall-ios-*` 渐变 + `--wall-ios-aunger` 图片（`url("../os/media/wallpaper-mobile-aunger.webp?v=20261218-17")`）与 `html[data-ios-wall=…]` 覆盖）：内置 **澄蓝 aunger（2026-12-18 新增并设为默认，与电脑端同风格的清透渐变竖屏壁纸 `os/media/wallpaper-mobile-aunger.webp`（同套蓝青色、上浅下深：顶 `#bfe3ff` → 中 `#4aabf4` → 底 `#0f7f93`，1536×2688 WebP 约 21KB），`--ios-wall-edge: #138398`；因顶部浅而锁屏白字/状态栏多，`html[data-ios-wall="aunger"]` 单独给蓝调 `--ios-scrim`（上 `.50→.34→.14→.02→.05→.24` 底，与电脑端锁屏同思路，压深不发灰），其余内置款仍轻压上下边缘）** + 6 款竖屏渐变 `ST_WALLS`：星夜 night、晨曦 dawn、极光 aurora、深海 ocean、薄荷 mint、暮霞 dusk；点选即写入 `wall` 并同时用于锁屏与主屏。**默认改动**（2026-12-17）：`stRead()` 默认值、`stWallName()` 兜底名、custom 照片未读出/移除照片/恢复默认时的回落，2026-12-17 由 `night` 改为 `aurora`，**2026-12-18 起再统一改为 `aunger`（澄蓝）**；因 `night` 原本靠 CSS 默认值生效、没有独立规则，改默认后给 `ios26.css` 补了 `html[data-ios-wall="night"] { --ios-wall: var(--wall-ios-night) }`，否则选星夜会串成极光（踩过）。已存档用户不变，只影响无存档/首次进入/恢复默认。**自选相册照片**：`wall = 'custom'`，图片经 `stPrepare()` 压缩（同桌面：长边 ≤ 2560、WebP q=0.85；≤700KB 且已是 jpeg/webp/gif 原样存保留 GIF 动画；>40MB 拒收）→ `stPut()` 写 `IndexedDB['xz-wall-ios']` 表 `wall` 键 `custom` → `stSetBlob()` 生成 objectURL 写内联 `--ios-wall: url("blob:…") center / cover no-repeat`。`stBootImg()` 刷新时若 `wall=custom` 从 IndexedDB 读回，读不到则回落 `aurora` 并改写存档。`html[data-ios-wall="custom"]` 把 `--ios-scrim` 加重（上 0.34 / 中 0.12 / 下 0.42），白字在亮照片上也清楚；内置款除澄蓝是蓝调压顶/压底外，其余上下边缘仅轻微压暗。移除照片（`stRemove()`）删 IndexedDB 键；若当前正用 custom 则回落 `aurora`；「恢复默认设置」只把 `wall` 改回 `aurora`，**自选照片保留**（提示里说明，可随时切回）。
 - **锁屏 / 主屏两张预览** `.se-prev-lock` / `.se-prev-home`：直接 `background: var(--ios-wall)` 实时反映所选壁纸（含照片与蒙层）；锁屏预览显示当前日期与 `HH:MM`（`tickPrev()` 每 15s 刷新），主屏预览是 12 个占位图标 + 底部 Dock 胶囊。
-- **Safari 浏览器「关闭默认站点」** `.se-tg[data-setg]`：iOS 开关（51×31，`.on` 绿），读写 `xz.settings.ios.v1.fxBlank`，切换后 `fxResetPending = true`，**下次打开 Safari 生效**（见 §8 仿 Safari 的 `fxReset()`）；toast 明确写「已开启/已关闭，下次打开 Safari 生效」。
-- **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 21 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（`wall: night` + `fxBlank: false`，若 `fxBlank` 曾开则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
+- **Safari 浏览器「关闭默认站点」** `.se-tg[data-setg]`：iOS 开关（51×31，`.on` 绿），读写 `xz.settings.ios.v1.fxBlank`（2026-12-25 二期第 0 批起默认开启，文案写明「默认开启：…新开为空白标签」），切换后 `fxResetPending = true`，**下次打开 Safari 生效**（见 §8 仿 Safari 的 `fxReset()`）；toast 明确写「已开启/已关闭，下次打开 Safari 生效」。
+- **关于** `.se-about`：系统 `Aunger OS · 手机版`、主屏图标数（实时数 `.home .app`）、内置小游戏 21 个、资源版本 `ST_VER`（**改任一手机端资源戳都把它递增到最新**，如 ios.css 改动也升）、恢复默认按钮（2026-12-25 二期第 0 批起：`stWrite({wall:'aunger', fxBlank:true})` + `frSet(true)` + `appsResetState()` 后再 `FR_TARGETS.forEach(appsHide)`，即回到「极光壁纸 + 清爽默认」；若 `fxBlank` 曾关则同样置 `fxResetPending`）、GitHub 图标链接 + 版权行。
 - **Safari 顶栏配色**：`.scr.safari` 旧样式（`ios.css` 的「Safari（上线效果）」段）曾把顶栏写死暖米色 `rgba(248,244,235,.94)`、屏底 `#efeae0`，和通用 `.nav` 的冷调玻璃 `color-mix(in srgb, var(--i-bg) 88%, #fff)`（设置、便签等所有屏都用它）明显不一致，实拍偏黄。2026-12-17 删掉这两条覆盖：`.scr.safari` 只保留 `background: var(--i-bg)`，顶栏回归通用 `.nav`；底部 `.fx-bar` 本来就是冷调 `rgba(250,248,252,.9)`＋毛玻璃，不动。以后给 Safari 加样式别再单写顶栏底色。
 - **标题**：页顶不放正文大标题——顶部导航栏已有居中「设置」（16.5px），2026-12-17 圣上反馈正文再写一个 31px 的「设置」重复且显大，删去 `h1.se-title` 与对应样式；同日**便签**列表页照此删去 `h1.nt-title`（28px，窄屏 25px），只留右上角「共 N 条」，两屏规则一致；正文改为自 `.se-body` 上内边距 6px ＋ 首个 `.se-sec` 上外边距 16px 起，导航栏底线到「壁纸」标签 22px（三档实测一致）。
 - **主屏与 Dock 图标显隐**（2026-12-17，对标桌面程序坞显隐的简化版；2026-12-18 升 v3 三段模型）：33 枚图标（主屏 29 + Dock 4）可在设置页单独开关。`APP_MANIFEST`（`ios/apps.js`）是唯一清单，列全 33 枚（`{k, attr, v, n, i, g, lock?}`；2026-12-18 陆续新增 `match3` 消消乐、`chess` 国际象棋、`xiangqi` 中国象棋、`lianlian` 连连看、`sokoban` 推箱子、`othello` 黑白棋、`heli` 直升飞机、`plane` 飞机大战、`donkey` 驴子跳、`tyt` 跳一跳、`dxg` 合成大西瓜、`zhsl` 召唤神龙，均 `g:'grid'`，主屏顺序：数独 → 消消乐 → 国际象棋 → 中国象棋 → 连连看 → 推箱子 → 黑白棋 → 直升飞机 → 飞机大战 → 驴子跳 → 跳一跳 → 合成大西瓜 → 召唤神龙 → 豆包 → 元宝搜索 → 便签 → 时钟）。存档 `xz.settings.ios.v1.apps` 为 **v5**（2026-12-18 `1dc6729` 主屏分屏）：`{v:5, home:[[第1屏 key…],[第2屏 key…],…], dock:[4 槽，key 或 null], hidden:[隐藏 key], origin:{key:{zone,slot,page}}, pg:停留页(0 起), cap:每屏格数}`（`appsReadState()/appsWriteState()/appsResetState()`）；每屏 4 列、行数按可用高度实算 4~7 行（`appsPageCap()`：小屏 20、中屏 24、大屏 28 枚/屏）。`appsHide()` 从所在段移除并记 `origin`（Dock 项留空槽），`appsShow()` 优先回原槽、否则追加到末屏末尾；`appsSanitize()` 保证每 key 恰落一段、`settings` 恒在 `dock[0]`、Dock 恒 4 槽、空尾屏收回（至少 1 屏）；老 v4（固定 20 一屏）/ v3（`home` 一维数组）/ v2（`{v:2,order,hidden}`）/ 更早数组格式读取时自动打平、按当前 cap 重切并落盘（换机型/横竖屏/折叠屏导致 cap 变化时同样重排），老存档缺新 key 时补齐（v2 按 manifest 顺序插回、v3/v4/v5 补到末屏末尾；实测 24 key v2 老存档 `lianlian` 紧跟 `xiangqi`、25 key v3 老存档 `sokoban` 补到末屏末尾，隐藏项进 `hidden` 且保留 `origin`）。`appsApply(st?)` 按 `st.home` 分页重建 `.home-pages > .home-page > .grid`（每页一个 section，`.home-dots` 页码点）、按 `st.dock` 重建 `.dockbar`（null 渲染虚线空槽 `.apps-slot`；节点 `appsHomeNode()/appsDockNode()`，首次 apply 前 `appsCaptureSources()` 从静态 DOM 抓带 `?v=` 的资源路径），并同步设置页两组开关格（`data-appsgrp`）与关于页「主屏图标」计数（`st.home.length`）。「设置」`lock:true`：清单、设置页两组渲染（主屏组 / Dock 组，锁定项都显示 🔒 而非开关圈）与点击事件都特判，点了只 toast「「设置」固定显示，不能隐藏」。设置页卡片 `.se-apps`：顶部 `data-appsnum` 计数 `X / 33`、底部 `.se-btn[data-appsall]`「显示全部图标」一键还原；「恢复默认设置」也一并 `appsResetState()`（清存档=全显+默认序）并清掉清爽标记。IIFE 初始化区在 `initSettings()` 后调用 `appsBindDnD()` → `appsApply()`（同步脚本，早于解锁，首帧不闪）。**一键清爽模式**（`xz.fresh.ios.v1 = {on}`，独立 key 只记开关；`FR_TARGETS=['videos','team','wechat','shipinhao','doc']`）：开启时对五枚 `appsHide()` 并写 `fxBlank` 关 Safari 默认站点，关闭时 `appsShow()` 并恢复；不锁定，之后仍可单独拨任意图标。**推箱子验收（2026-12-18）**：CDP 真实触控 0 报错——1/2 关过关路径与存档 `{lv,cleared,best}`；撤销回退步数/推箱且箱位还原、重开清零、刷新续关；提示/阻挡/滑动手势；25 key v2 老存档迁移后 `sokoban` 紧随 `lianlian`；16 关 solver 路径 16/16 全通；六档 22 枚主屏不压 Dock、L1 与 L16 棋盘不裁切不横溢。截图 `_sb_*.png`（未入库）。
@@ -814,12 +822,12 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 **架构与硬纪律**
 - `sw.js`（根，scope `/`）：**没有开关、始终接管同源 GET**。缓存空时 `cache-first`/`network-first` 都 miss→走网络，与未装 SW 完全一致（圣上硬约束：正常访问零影响）；缓存命中才离线可用。导航 network-first（有网拿最新、断网回退缓存壳），静态资源 cache-first（都带 `?v=` 戳）。只接管**同源 GET**，第三方（豆包/元宝/外链）一律放行不缓存。
 - **顺手缓存（2026-12-22 加，圣上定：没点下载但打开过的功能也要自动存下，省得重复下；有更新后又变回没下，再打开又自动变已缓存）**：`remember(e, req, res)`——`cacheFirst` miss 后联网拿到的响应、以及 `networkFirst` 拿到的导航页，只要同源 **200 basic** 且非 **Range** 请求（`status===200`、`type==='basic'`、无 `range` 请求头；206 片段不存）就 `res.clone()` 后 `cache.put` 进 `curCache`（写盘交 `e.waitUntil`，不阻塞返回）；`curCache` 为空（尚未 sync）不写。用户平时打开页面/点开小游戏，首屏与懒加载脚本就被自动攒进当前版本缓存；清单升版→缓存名换新且旧缓存被清→自动回到未下载，再打开功能又自动攒回来。
-- 状态：**没有 `on`/`toggle`，也不再用 localStorage 手写「已下载」标记**（旧键 `xz.offline.v1` 启动时顺手清掉）。受控页面每次加载 `postMessage({type:'sync',version})` 注入当前缓存名。面板 `scan()` **以 Cache Storage 真实内容为准**：逐个核对清单 `shell` + 各 `packs[].files` 在本版本缓存里的命中数（`/ios/zhsl/` 前缀用 `ignoreSearch:true` 匹配），得 `{has, allDone, hit, total, packs:{id:{hit,total}}}`。状态行两态：`has`（命中 >0，含自动攒下的）→「离线缓存可用」，否则「离线缓存未启用」；副文案显示命中数 `已自动存下你打开过的内容（hit / total 项）`。按包：全命中→「已下载 ✓」+「重新下载」；部分命中→「已自动存下 x / y 项」+「下载」；`allDone`（全部 311 项命中，无论手动还是自动攒齐）→ 一键按钮锁为「已是最新版本，不用再下载」。升版横幅靠 `localStorage['xz.offline.seen']` 只记上次见过的清单版本（`IS_UPDATE` 仅作提示，不参与判定）。`activate`/`sync` 清理旧缓存时**版本为空则保守不清**，避免 SW 先激活、页面还没 sync 时误删内容。
+- 状态：**没有 `on`/`toggle`，也不再用 localStorage 手写「已下载」标记**（旧键 `xz.offline.v1` 启动时顺手清掉）。受控页面每次加载 `postMessage({type:'sync',version})` 注入当前缓存名。面板 `scan()` **以 Cache Storage 真实内容为准**：逐个核对清单 `shell` + 各 `packs[].files` 在本版本缓存里的命中数（`/ios/zhsl/` 前缀用 `ignoreSearch:true` 匹配），得 `{has, allDone, hit, total, packs:{id:{hit,total}}}`。状态行两态：`has`（命中 >0，含自动攒下的）→「离线缓存可用」，否则「离线缓存未启用」；副文案显示命中数 `已自动存下你打开过的内容（hit / total 项）`。按包：全命中→「已下载 ✓」+「重新下载」；部分命中→「已自动存下 x / y 项」+「下载」；`allDone`（全部 254 项命中，无论手动还是自动攒齐）→ 一键按钮锁为「已是最新版本，不用再下载」。升版横幅靠 `localStorage['xz.offline.seen']` 只记上次见过的清单版本（`IS_UPDATE` 仅作提示，不参与判定）。`activate`/`sync` 清理旧缓存时**版本为空则保守不清**，避免 SW 先激活、页面还没 sync 时误删内容。
 - **浏览器怪癖（非本项目 bug，已实测）**：同一标签页 reload 时，子资源若命中 Blink 内存缓存可能不经 SW fetch（Chrome 行为）——清缓存后同标签刷新可能只补回导航页；新开标签/新会话/打开具体功能（懒加载由 JS 发起）都正常经 SW 写入。首访后第一次刷新会全量写入（桌面实测 34 项），手机端一次刷新 69 项。
 - **申请持久化存储（2026-12-22 加，圣上定：只在用户手动点下载时才触发）**：`offline-ui.js` 的 `askPersist()` 只在「下载全部功能」/「按功能下载」按钮点击回调的**第一个 `await` 之前**同步调用 `navigator.storage.persist()`（保用户手势）；**自动顺手缓存路径绝不调用**（不弹窗、不打扰）。授予后浏览器不因磁盘压力自动逐出本站（Chrome/Edge 装成应用/书签/高参与度静默授予，Firefox 弹一次确认，Safari 15.2+ 静默判定）。`localStorage['xz.offline.persist'] = {ok, at}`：已授予不再问；被拒 7 天内不重复问；同页 `persistBusy` 防连点重复申请。实测（stub `persist` 计数）：自动缓存+开面板 0 次、点单包/全部下载各 1 次、重复点击不再增加。
 - 缓存命名 `xz-offline-<清单版本>`。`sync`/`activate` 删除所有非当前版本的 `xz-offline-*`，自动回收旧缓存，避免 `?v=` 戳变了残留越积越多。
 - **分级清理**：`clear` 消息只删 `xz-offline-*` 缓存；**绝不**碰壁纸（IndexedDB `xz-wall`）、便签/设置（localStorage）——面板文案也如实告知用户。
-- `offline-list.js` 由 `scripts/gen_offline_list.py` 生成（**勿手改**）：扫两端 HTML 的 `src/href`、`launchpad.js` 的 `V` 与懒加载脚本、五个素材/资源目录（含 `ios/zhsl` 原版引擎目录），产出 `{v, shell, shellBytes, packs, totalBytes}`；**每个包带 `bytes`，UI 显示 MB（用户只认体积不认项数）**；只收同源、保留 `?v=` 戳。`shell`（74 项约 2.22 MB）下载后即可离线启动桌面/手机界面并读访达数据；`packs`（games 53 项≈0.89 / media 7 项≈0.8 / covers 70 项≈1.58 / cases 70 项≈5.51 / zhsl 47 项≈5.24 / **music 7 项≈0.19 MB**，合计约 16.44 MB、328 项）按需逐项下载。手机端小游戏内嵌在 `ios/apps.js` 里、已随 shell 覆盖，无需单独下载；唯一例外是召唤神龙——两端共用的原版 Cocos 工程在 `ios/zhsl/`（47 文件约 5.4MB，由 iframe 运行时按相对路径加载、不在 HTML 引用里），由 `zhsl` 包收纳，`sw.js` 仅对该目录放宽查询串匹配以兼容入口页的 `?inv&diff&_t` 参数；桌面端外壳 `os/zhsl.js` 走启动台懒加载，已自动进 `games` 包（46 项）。**`music` 包（2026-12-22 加，2026-12-23 三期升 `?v=20261223-6`，7 项约 0.19 MB）**：`scripts/gen_offline_list.py` 新增 `music_files` 收集块——从 `os/music.js` 的 `SRC`（或 `ios/apps.js`）正则 `os/music/index\.html\?v=(\d{8}-\d+)` 取戳，把 `/os/music/index.html?v=<戳>` 置首，再扫 `os/music/index.html` 里 `src/href` 的同源引用（`style.css` + `js/store|providers|lx|radio|app.js`，相对路径前补 `/os/music/`）；`os/music.js` 外壳与 `os/icons/music.svg` 分别随 `games` 包与 `shell` 收录。子页首帧主题走 URL hash（`#theme=`），SW 按无 hash 的精确 URL 命中，无需放宽匹配。
+- `offline-list.js` 由 `scripts/gen_offline_list.py` 生成（**勿手改**）：扫两端 HTML 的 `src/href`、`launchpad.js` 的 `V` 与懒加载脚本、五个素材/资源目录（含 `ios/zhsl` 原版引擎目录），产出 `{v, shell, shellBytes, packs, totalBytes}`；**每个包带 `bytes`，UI 显示 MB（用户只认体积不认项数）**；只收同源、保留 `?v=` 戳。`shell`（69 项约 1.93 MB）下载后即可离线启动桌面/手机界面并读访达数据；`packs`（games 53 项≈0.89 / media 7 项≈0.8 / cases 70 项≈5.51 / zhsl 47 项≈5.24 / **music 8 项≈0.29 MB**，合计约 14.67 MB、254 项；**2026-12-25 二期第 0 批剔除 `covers` 包**，`scripts/gen_offline_list.py` 里对应打包块已删）按需逐项下载。手机端小游戏内嵌在 `ios/apps.js` 里、已随 shell 覆盖，无需单独下载；唯一例外是召唤神龙——两端共用的原版 Cocos 工程在 `ios/zhsl/`（47 文件约 5.4MB，由 iframe 运行时按相对路径加载、不在 HTML 引用里），由 `zhsl` 包收纳，`sw.js` 仅对该目录放宽查询串匹配以兼容入口页的 `?inv&diff&_t` 参数；桌面端外壳 `os/zhsl.js` 走启动台懒加载，已自动进 `games` 包（46 项）。**`music` 包（2026-12-22 加，2026-12-23 三期升 `?v=20261223-6`，7 项约 0.19 MB）**：`scripts/gen_offline_list.py` 新增 `music_files` 收集块——从 `os/music.js` 的 `SRC`（或 `ios/apps.js`）正则 `os/music/index\.html\?v=(\d{8}-\d+)` 取戳，把 `/os/music/index.html?v=<戳>` 置首，再扫 `os/music/index.html` 里 `src/href` 的同源引用（`style.css` + `js/store|providers|lx|radio|app.js`，相对路径前补 `/os/music/`）；`os/music.js` 外壳与 `os/icons/music.svg` 分别随 `games` 包与 `shell` 收录。子页首帧主题走 URL hash（`#theme=`），SW 按无 hash 的精确 URL 命中，无需放宽匹配。
 - 清单版本 `v` = 日期 + 内容 hash，内容不变则稳定；改了任何资源后**重跑生成器**，新资源自动进清单、体积自动重算，用户联网打开即见「🆕 本站更新了内容」横幅（`IS_UPDATE`，整套下完即隐藏）。一键全下按钮在"整套已下完本版本"（`scan().allDone`）后锁为「已是最新版本」，新版本/清缓存后自动恢复可点。
 - 本地预览注意：`/desktop`、`/mobile` 是 CF Pages 无后缀路由，`python -m http.server` 会 404（线上正常 200）；本地测"下载全部→锁定"要换成映射无后缀路由的静态服务（8766 测过：311/311、按钮锁「已是最新版本」、断网刷新可开）。
 
@@ -828,7 +836,7 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 **发布流程新增一步**：改了 JS/CSS/素材 → bump 对应 `?v=` → **重跑 `python scripts/gen_offline_list.py`**（体积随之更新）→ 提交 → 线上复验（见下）。
 
 **验收（每次动本模块必做）**
-- [ ] 没点下载、只正常访问/刷新/打开过游戏：缓存里应自动出现首屏资源与已加载脚本（面板状态「离线缓存可用」+ `已自动存下 x / 311 项`，games 包出现 `已自动存下 n / 47 项`）；点开懒加载游戏照常联网加载成功。
+- [ ] 没点下载、只正常访问/刷新/打开过游戏：缓存里应自动出现首屏资源与已加载脚本（面板状态「离线缓存可用」+ `已自动存下 x / 254 项`，games 包出现 `已自动存下 n / 47 项`）；点开懒加载游戏照常联网加载成功。
 - [ ] 清缓存后：状态回「未启用」；再访问/打开功能又自动攒回来（hit 从 0 增长）。
 - [ ] 持久化申请：仅手动点「下载全部功能 / 按功能下载」时调 `navigator.storage.persist()` 一次（自动缓存不触发）；重复点击/7 天内不重复调用。
 - [ ] 断网 + 没下载：导航落到简洁离线提示（非浏览器错误页）。
@@ -843,8 +851,8 @@ CF Pages 对不存在路径返回 **200 + 首页壳**（软 404），且**部署
 
 ## 13. 验收清单（每次发布照做）
 
-- [ ] 桌面 `/desktop.html`：窗口能开、访达能进二级、Safari 四标签正常、点案例/工具开新标签、`×` 能关；Dock 默认 9 枚、启动台 33 个应用（含推箱子、连连看、黑白棋、消消乐、国际象棋、中国象棋、召唤神龙、直升飞机、飞机大战、跳一跳、合成大西瓜、驴子跳、**音乐**；MonkeyCode 已下架）；点开「音乐」窗口出现且 iframe 随 OS 深浅色切换、搜索能播、点底栏曲目区展开沉浸式播放页（歌词滚动高亮、收起归位）、0 报错
-- [ ] 手机 `/mobile.html`：解锁进入（页内无仿状态栏，锁屏只剩日期+大时钟）、主屏 30 枚图标按翻页模型全加载、不压 Dock 不横向溢出、页码点与翻屏正常）、文件 App 四行；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；时钟三页（世界时钟增删城市与搜索、秒表计次、计时器到点与后台继续）正常；设置（壁纸 6 款渐变与相册选图/更换/移除、刷新后锁屏与主屏保持、「关闭默认站点」开→Safari 只留空白页、关→恢复 4 标签、恢复默认）正常；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器、便签、时钟或设置时用真实触控在 430/393/375/320 多档回归）
+- [ ] 桌面 `/desktop.html`：窗口能开、访达首屏即 OS磁盘根（无外链收藏）、Safari 新访客默认空白页（清爽默认）、点案例/工具开新标签、`×` 能关；Dock 新访客 6 枚（`launchpad, term, doc, fx, doubao, yuanbao`，通讯录被清爽隐藏、无扫码两枚）、启动台 33 个应用（含推箱子、连连看、黑白棋、消消乐、国际象棋、中国象棋、召唤神龙、直升飞机、飞机大战、跳一跳、合成大西瓜、驴子跳、**音乐**；MonkeyCode 已下架）；点开「音乐」窗口出现且 iframe 随 OS 深浅色切换、搜索能播、点底栏曲目区展开沉浸式播放页（歌词滚动高亮、收起归位）、0 报错
+- [ ] 手机 `/mobile.html`：解锁进入（页内无仿状态栏，锁屏只剩日期+大时钟）、主屏 26 枚可见图标（无教程视频/公众号/视频号，通讯录默认被清爽隐藏）按翻页模型全加载、不压 Dock 不横向溢出、页码点与翻屏正常）、文件 App 两行（OS磁盘 / 本机文件）；多标签浏览器地址栏输网址/搜索词、前进后退、分享、标签面板与计数一致、× 关闭与 ＋ 新建、全关自动补空白标签；便签新建/输入/换色/置顶/删除确认/刷新续存；时钟三页（世界时钟增删城市与搜索、秒表计次、计时器到点与后台继续）正常；设置（壁纸 6 款渐变与相册选图/更换/移除、刷新后锁屏与主屏保持、「关闭默认站点」开→Safari 只留空白页、关→恢复 4 标签、恢复默认）正常；小游戏能开能玩、返回后重进续玩、结算遮罩不挡按钮（改动涉及小游戏、浏览器、便签、时钟或设置时用真实触控在 430/393/375/320 多档回归）
 - [ ] 控制台 **0 JS 报错**（Playwright 监听 `console`/`pageerror`）
 - [ ] 无本站 4xx（监听 `response`，过滤 `<400` 与本站域名）
 - [ ] `?v=` 已 bump，线上 `curl` 能看到新版本号

@@ -1,6 +1,5 @@
 // Aunger OS · iOS 端 App 视图与导航
 (function () {
-  var CONTENT = window.XZContent || {};
   var CALL_DIALING = 'os/media/call-dialing.m4a?v=20260612';
   var CALL_CONNECTED = 'os/media/call-connected.m4a?v=20260612';
   var CALL_DIALING_MS = 7660;
@@ -28,11 +27,6 @@
     })()
   };
 
-  var VIDEOS = (CONTENT.videos && CONTENT.videos.length) ? CONTENT.videos : [];
-  var DOCS = (CONTENT.docs && CONTENT.docs.length) ? CONTENT.docs : [
-    { title: 'Claude Design 可交互 PPT 实操手册', url: '#', source: '飞书' },
-    { title: '三招去除图片 AI 味 操作清单', url: '#', source: '飞书' }
-  ];
   var CASES = window.XZCases || {};
   var TEAM = [
     { id: 'dashi', nm: '安杰', letter: 'A', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/aunger.jpg?v=20261210-2',
@@ -54,58 +48,12 @@
       cases: CASES.design || []
     }
   };
-  var QRS = {
-    wechat: { t: '公众号', img: 'os/qrs/gzh.webp', hint: '微信扫一扫，关注公众号' },
-    shipinhao: { t: '视频号', img: 'os/qrs/shipinhao.webp', hint: '微信扫一扫，关注视频号' }
-  };
-
   /* ---------- 模板 ---------- */
   function nav(backLabel, title) {
     return '<header class="nav"><button class="back" data-back><span class="chev">‹</span> ' + backLabel + '</button><b class="ttl">' + title + '</b></header>';
   }
   function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
-  function videosScr() {
-    var rows = VIDEOS.map(function (v) {
-      return '<a class="grow" href="' + attr(v.url) + '" target="_blank" rel="noopener">' +
-        '<span class="vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" loading="lazy" decoding="async" />' : '') + '<span class="play">▶</span></span>' +
-        '<span><span class="fn">' + esc(v.title) + '</span><span class="fmeta">' + esc(v.platform || '视频') + ' · 完整教程</span></span>' +
-        '<span class="chev">›</span></a>';
-    }).join('');
-    return '<div class="scr" id="scr-videos">' + nav('主屏', '教程视频') +
-      '<div class="scr-body"><h1 class="big-title">教程视频</h1>' +
-      '<p class="glabel">' + VIDEOS.length + ' 个视频 · 原始平台链接</p>' +
-      '<div class="glist">' + rows + '</div></div></div>';
-  }
-  /* ---------- 文件 App：收藏浏览（私藏好站 / 下载合辑 / 文档 / 视频） ---------- */
-  var COLS = window.XZCollections || {};
-  var SITES = COLS.sites || [];
-  var DRIVES = (COLS.drives || []).map(function (d, i) { d._i = i; return d; });
-  var SITE_TREE = (function () {
-    var t = {};
-    SITES.forEach(function (s) {
-      var c = s.cat || '其他';
-      var sub = s.sub || '';
-      t[c] = t[c] || { order: [], subs: {}, direct: [] };
-      if (sub) {
-        if (!t[c].subs[sub]) { t[c].subs[sub] = []; }
-        t[c].subs[sub].push(s);
-        if (t[c].order.indexOf(sub) < 0) t[c].order.push(sub);
-      } else {
-        t[c].direct.push(s);
-      }
-    });
-    return t;
-  })();
-  var SITE_CATS = (COLS.cats || Object.keys(SITE_TREE)).filter(function (c) { return SITE_TREE[c]; });
-  var DRIVE_BY_CAT = {}, DRIVE_ORDER = [];
-  DRIVES.forEach(function (d) {
-    var c = d.cat || '其他';
-    if (!DRIVE_BY_CAT[c]) { DRIVE_BY_CAT[c] = []; DRIVE_ORDER.push(c); }
-    DRIVE_BY_CAT[c].push(d);
-  });
-  var DRIVE_CATS = (COLS.driveCats || []).filter(function (c) { return DRIVE_BY_CAT[c]; });
-  DRIVE_ORDER.forEach(function (c) { if (DRIVE_CATS.indexOf(c) < 0) DRIVE_CATS.push(c); });
-
+  /* ---------- 文件 App：OS磁盘 + 本机文件（2026-12-25 二期：外链收藏连同教程全部下线） ---------- */
   var fp = [];   // 文件 App 当前路径
   var fSearch = '';   // 文件 App 搜索关键词（空＝不搜索）
 
@@ -389,21 +337,9 @@
       '<span class="col"><span class="fn">' + esc(name) + '</span>' +
       '<span class="fmeta">' + esc(meta) + '</span></span><span class="fchev">›</span></button>';
   }
-  function rowRes(key, name, meta) {
-    return '<button class="fl-row" type="button" data-fnav="' + attr(key) + '">' +
-      '<span class="fl-doc fl-txt"></span><span class="col"><span class="fn">' + esc(name) + '</span>' +
-      '<span class="fmeta">' + esc(meta) + '</span></span><span class="fchev">›</span></button>';
-  }
-  function rowOpen(url, name, meta, thumb) {
-    return '<a class="fl-row" href="' + attr(url) + '" target="_blank" rel="noopener">' +
-      (thumb || '<span class="fl-doc"></span>') +
-      '<span class="col"><span class="fn">' + esc(name) + '</span>' +
-      '<span class="fmeta">' + esc(meta) + '</span></span><span class="dl">' + SVG.cloud + '</span></a>';
-  }
-
   function filesBody() {
     var p = fp;
-    var title = '收藏', rows = '', hint = '';
+    var title = '文件', rows = '', hint = '';
 
     if (p[0] === 'disk') {
       // OS磁盘：IndexedDB 虚拟盘（与桌面访达同一份数据）
@@ -513,140 +449,21 @@
       rows = rowNav('disk', 'OS磁盘', '内置盘 · 桌面 / 文稿 / 下载 / 图片 / 音乐 · 可读写') +
         (mloc
         ? rowNav('local', '本机文件', mloc.name + ' · ' + mloc.n + ' 个文件 · 仅本机读取')
-        : localPickRow('本机文件', '选择手机里的文件夹或文件 · 仅本机读取、不上传')) +
-        rowNav('site', '私藏好站', SITES.length + ' 个站点 · ' + SITE_CATS.length + ' 个分类') +
-        rowNav('drive', '下载合辑', DRIVES.length + ' 条资源 · ' + DRIVE_CATS.length + ' 个分类') +
-        rowNav('doc', '教程文档', DOCS.length + ' 份文档') +
-        rowNav('video', '教程视频', VIDEOS.length + ' 个视频');
-      hint = '点文件夹逐层进入，点条目在新标签打开';
-
-    } else if (p[0] === 'site' && p.length === 1) {
-      title = '私藏好站';
-      rows = SITE_CATS.map(function (c) {
-        var n = siteCount(c);
-        return rowNav('site|' + c, c, n + ' 个站点');
-      }).join('');
-      hint = SITE_CATS.length + ' 个分类 · 共 ' + SITES.length + ' 个站点';
-
-    } else if (p[0] === 'site' && p.length === 2) {
-      var t = SITE_TREE[p[1]] || { order: [], subs: {}, direct: [] };
-      title = p[1];
-      rows = t.order.map(function (sub) {
-        return rowNav('site|' + p[1] + '|' + sub, sub, t.subs[sub].length + ' 个站点');
-      }).join('') + t.direct.map(function (s) {
-        return rowOpen(s.url, s.title, '直属站点');
-      }).join('');
-      hint = (t.order.length + t.direct.length) + ' 个文件夹/站点';
-
-    } else if (p[0] === 'site' && p.length === 3) {
-      var arr = (SITE_TREE[p[1]] && SITE_TREE[p[1]].subs[p[2]]) || [];
-      title = p[2];
-      rows = arr.map(function (s) { return rowOpen(s.url, s.title, s.source || ''); }).join('');
-      hint = arr.length + ' 个站点 · 点击新标签打开';
-
-    } else if (p[0] === 'drive' && p.length === 1) {
-      title = '下载合辑';
-      rows = DRIVE_CATS.map(function (c) {
-        return rowNav('drive|' + c, c, DRIVE_BY_CAT[c].length + ' 条资源');
-      }).join('');
-      hint = DRIVES.length + ' 条资源 · ' + DRIVE_CATS.length + ' 个分类';
-
-    } else if (p[0] === 'drive' && p.length === 2) {
-      var list = DRIVE_BY_CAT[p[1]] || [];
-      title = p[1];
-      rows = list.map(function (d) {
-        return rowRes('drive|' + p[1] + '|#' + d._i, d.title, (d.links || []).length + ' 条链接 · ' +
-          (d.links || []).map(function (l) { return l.ch; }).slice(0, 3).join('、'));
-      }).join('');
-      hint = list.length + ' 条资源';
-
-    } else if (p[0] === 'drive' && p.length === 3 && p[2].charAt(0) === '#') {
-      var d = DRIVES[+p[2].slice(1)] || { title: p[2], links: [] };
-      var links = d.links || [];
-      title = d.title;
-      rows = links.map(function (l, i) {
-        return '<a class="fl-row" href="' + attr(l.url) + '" target="_blank" rel="noopener">' +
-          '<span class="fl-num">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="col"><span class="fn">' + esc(l.ch || '下载') +
-          (l.code ? '<span class="fl-code">码 ' + esc(l.code) + '</span>' : '') + '</span>' +
-          '<span class="fmeta">' + esc(l.url) + '</span></span><span class="dl">' + SVG.cloud + '</span></a>';
-      }).join('');
-      if (d.note) rows += '<p class="fl-note">' + esc(d.note) + '</p>';
-      hint = links.length + ' 条链接 · 提取码见各行';
-
-    } else if (p[0] === 'doc') {
-      title = '教程文档';
-      rows = DOCS.map(function (x) { return rowOpen(x.url, x.title, '飞书文档 · ' + (x.source || '教程')); }).join('');
-      hint = DOCS.length + ' 份文档';
-
-    } else if (p[0] === 'video') {
-      title = '教程视频';
-      rows = VIDEOS.map(function (v) {
-        var th = '<span class="fl-vthumb">' + (v.cover ? '<img src="' + attr(v.cover) + '" alt="" loading="lazy" decoding="async" />' : '') +
-          '<span class="pl">▶</span></span>';
-        return rowOpen(v.url, v.title, (v.platform || '视频') + ' · 点开原页面', th);
-      }).join('');
-      hint = VIDEOS.length + ' 个视频';
-    }
-
-    // 搜索模式：全库检索站点/资源/文档/视频，替换当前列表（本机目录 / 磁盘已在上面按各自数据单独检索）
-    if (fSearch && p[0] !== 'local' && p[0] !== 'disk') {
-      var kw = fSearch.toLowerCase();
-      var hits = [];
-      SITES.forEach(function (s) {
-        if (((s.title || '') + ' ' + (s.source || '') + ' ' + (s.cat || '') + ' ' + (s.sub || '') + ' ' + (s.url || '')).toLowerCase().indexOf(kw) > -1) {
-          hits.push({ url: s.url, name: s.title, meta: s.source || (s.cat + (s.sub && s.sub !== s.cat ? ' · ' + s.sub : '')) });
-        }
-      });
-      DRIVES.forEach(function (d) {
-        if ((d.title || '').toLowerCase().indexOf(kw) > -1) hits.push({ nav: 'drive|' + d.cat + '|#' + d._i, name: d.title, meta: '下载合辑 · ' + d.cat });
-      });
-      DOCS.forEach(function (x) {
-        if (((x.title || '') + ' ' + (x.source || '')).toLowerCase().indexOf(kw) > -1) hits.push({ url: x.url, name: x.title, meta: '教程文档 · ' + (x.source || '') });
-      });
-      VIDEOS.forEach(function (v) {
-        if (((v.title || '') + ' ' + (v.platform || '')).toLowerCase().indexOf(kw) > -1) hits.push({ url: v.url, name: v.title, meta: '教程视频 · ' + (v.platform || '') });
-      });
-      title = '搜索结果';
-      rows = hits.length
-        ? hits.slice(0, 80).map(function (h) {
-            var inner = '<span class="fl-doc"></span><span class="col"><span class="fn">' + hl(h.name, fSearch) +
-              '</span><span class="fmeta">' + hl(h.meta, fSearch) + '</span></span>';
-            return h.url
-              ? '<a class="fl-row" href="' + attr(h.url) + '" target="_blank" rel="noopener">' + inner + '<span class="dl">' + SVG.cloud + '</span></a>'
-              : '<button class="fl-row" type="button" data-fnav="' + attr(h.nav) + '">' + inner + '<span class="fchev">›</span></button>';
-          }).join('')
-        : '<p class="fl-none">没有找到「' + esc(fSearch) + '」相关内容</p>';
-      hint = hits.length + ' 条命中' + (hits.length > 80 ? '（显示前 80）' : '');
+        : localPickRow('本机文件', '选择手机里的文件夹或文件 · 仅本机读取、不上传'));
+      hint = '点文件夹逐层进入，点条目预览';
     }
 
     // 搜索框 DOM 固定：清除键/麦克风由 CSS :placeholder-shown 切换。
     // 输入时只重绘 .fl-results，绝不重建 input——否则中文 IME 拼音组合会被打断。
     var searchBox = '<div class="fl-search">' + SVG.mag +
-      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : (p[0] === 'disk' ? '搜索磁盘文件名…' : '搜索站点、资源、文档…')) + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : (p[0] === 'disk' ? '搜索磁盘文件' : '搜索收藏')) + '" />' +
+      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : '搜索磁盘文件名…') + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : '搜索磁盘文件') + '" />' +
       '<button class="fl-search-clear" type="button" aria-label="清除搜索">✕</button>' +
       '<span class="mic">' + SVG.mic + '</span></div>';
 
-    return '<h1 class="fl-title">' + esc(title || '收藏') + '</h1>' +
+    return '<h1 class="fl-title">' + esc(title || '文件') + '</h1>' +
       searchBox + '<div class="fl-results">' +
       rows + '<p class="fl-count">' + esc(hint) + '</p>' +
       '</div>';
-  }
-
-  // 搜索命中高亮
-  function hl(text, kw) {
-    var s = String(text == null ? '' : text);
-    var i = s.toLowerCase().indexOf(kw.toLowerCase());
-    if (i < 0 || !kw) return esc(s);
-    return esc(s.slice(0, i)) + '<em class="fl-hl">' + esc(s.slice(i, i + kw.length)) + '</em>' + esc(s.slice(i + kw.length));
-  }
-
-  function siteCount(cat) {
-    var t = SITE_TREE[cat];
-    if (!t) return 0;
-    var n = t.direct.length;
-    t.order.forEach(function (s) { n += t.subs[s].length; });
-    return n;
   }
 
   function renderFiles() {
@@ -11980,15 +11797,30 @@
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
   // 一键清爽标记：独立 key，只记开关状态；具体隐藏项落在 xz.settings.ios.v1.apps，默认站点落在 fxBlank。
+  // 2026-12-25 二期：清爽模式默认打开；访达/文件 App 是 OS磁盘 入口，不再被清爽隐藏。
   var FR_KEY = 'xz.fresh.ios.v1';
-  // 清爽要隐藏的五枚：教程视频 / 通讯录 / 公众号 / 视频号 / 文档(访达)
-  var FR_TARGETS = ['videos', 'team', 'wechat', 'shipinhao', 'doc'];
+  var FR_MIG = 'xz.fresh.ios.v2';   // 一次性迁移：老存档默认转清爽，之后尊重用户手动开关
+  var FR_TARGETS = ['team'];
   function frOn() {
-    try { return !!JSON.parse(localStorage.getItem(FR_KEY) || '{}').on; } catch (e) { return false; }
+    try {
+      var o = JSON.parse(localStorage.getItem(FR_KEY) || 'null');
+      if (o && typeof o.on === 'boolean') return o.on;
+    } catch (e) {}
+    return true;
   }
   function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
+  // 二期一次性迁移：清爽默认打开，隐藏通讯录并令 Safari 默认空白；访达（文件 App）不参与隐藏
+  function frMigrate() {
+    try { if (localStorage.getItem(FR_MIG) === '1') return; } catch (e) { return; }
+    var ast = appsReadState();
+    FR_TARGETS.forEach(function (k) { appsHide(ast, k); });
+    appsWriteState(ast);
+    var cs = stRead(); cs.fxBlank = true; stWrite(cs);
+    frSet(true);
+    try { localStorage.setItem(FR_MIG, '1'); } catch (e) {}
+  }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261225-50';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-52';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -12000,7 +11832,10 @@
     for (var i = 0; i < ST_WALLS.length; i++) if (ST_WALLS[i][0] === o.wall) known = true;
     if (known) wall = o.wall; else if (o.wall === 'custom') wall = 'custom';
     var theme = o.theme === 'dark' || o.theme === 'light' ? o.theme : 'auto';
-    return { wall: wall, fxBlank: !!o.fxBlank, theme: theme };
+    // 二期：未迁移的老存档默认清爽（Safari 默认空白）；迁移后尊重用户选择
+    var mig = false;
+    try { mig = localStorage.getItem(FR_MIG) === '1'; } catch (e) {}
+    return { wall: wall, fxBlank: mig ? !!o.fxBlank : true, theme: theme };
   }
   function stWrite(s) { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) {} }
 
@@ -12035,9 +11870,6 @@
   var APPS_KEY = 'xz.settings.ios.v1.apps';
   var APP_MANIFEST = [
     { k: 'team', attr: 'act', v: 'team', n: '通讯录', i: 'os/icons/contacts.png', g: 'grid' },
-    { k: 'wechat', attr: 'qr', v: 'wechat', n: '公众号', i: 'os/icons/wechat.png', g: 'grid' },
-    { k: 'shipinhao', attr: 'qr', v: 'shipinhao', n: '视频号', i: 'os/icons/shipinhao.png', g: 'grid' },
-    { k: 'videos', attr: 'act', v: 'videos', n: '教程视频', i: 'os/icons/quicktime-player.png', g: 'grid' },
     { k: 'g2048', attr: 'act', v: 'g2048', n: '2048', i: 'os/icons/2048.svg', g: 'grid' },
     { k: 'gsnake', attr: 'act', v: 'gsnake', n: '贪吃蛇', i: 'os/icons/snake.svg', g: 'grid' },
     { k: 'doodle', attr: 'act', v: 'doodle', n: '涂鸦板', i: 'os/icons/doodle.svg', g: 'grid' },
@@ -12520,7 +12352,7 @@
 
   function appsKeyOf(el) {
     if (!el || !el.getAttribute) return '';
-    return el.getAttribute('data-act') || el.getAttribute('data-qr') || el.getAttribute('data-fxapp') || '';
+    return el.getAttribute('data-act') || el.getAttribute('data-fxapp') || '';
   }
   function appsIconEl(t) {
     return t && t.closest ? t.closest('.home .app, .dockbar > button') : null;
@@ -12530,7 +12362,7 @@
     if (!t || !t.closest) return false;
     var home = document.querySelector('.home');
     if (!home || !home.contains(t)) return false;
-    if (t.closest('.app, button, a, input, select, textarea, [data-act], [data-qr], [data-fxapp], [data-setg], [data-seapp], [data-fr], [data-sewall], [data-appsall], .dockbar')) return false;
+    if (t.closest('.app, button, a, input, select, textarea, [data-act], [data-fxapp], [data-setg], [data-seapp], [data-fr], [data-sewall], [data-appsall], .dockbar')) return false;
     return true;
   }
   // 手指命中判定：按图标矩形包含判断（排除正在拖的源图标），比 elementFromPoint 更稳。
@@ -13027,7 +12859,7 @@
         '<p class="se-sec">一键清爽</p>' +
         '<section class="se-card se-fresh">' +
           '<div class="se-row">' +
-            '<div class="se-row-txt"><b>一键清爽模式</b><small>开启后隐藏教程视频、通讯录、公众号、视频号、文档五枚图标，并关闭 Safari 默认站点；只拨这几项，不碰壁纸等其他设置，之后你仍可单独调整任意图标。关闭清爽则把这些项一并打开。</small></div>' +
+            '<div class="se-row-txt"><b>一键清爽模式</b><small>默认开启：隐藏通讯录，并关闭 Safari 默认站点（新开为空白标签）；文件 App 是 OS磁盘 入口，始终保留。只拨这两项，不碰壁纸等其他设置，之后你仍可单独调整任意图标。</small></div>' +
             '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="一键清爽模式" data-fr></button>' +
           '</div>' +
         '</section>' +
@@ -13329,14 +13161,15 @@
       }
       if (e.target.closest('.se-reset')) {
         var before = stRead();
-        stWrite({ wall: 'aunger', fxBlank: false });
-        frSet(false);   // 恢复默认：清爽标记同步清掉，避免开关显示与实际不符
+        stWrite({ wall: 'aunger', fxBlank: true });
+        frSet(true);   // 恢复默认 = 清爽模式默认开启
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
-        appsResetState();   // 主屏/Dock 图标恢复默认顺序并全部显示
+        appsResetState();   // 主屏/Dock 图标恢复默认顺序
+        var astR = appsReadState(); FR_TARGETS.forEach(function (k) { appsHide(astR, k); }); appsWriteState(astR);
         appsApply();
         window.dispatchEvent(new CustomEvent('xzwxchange'));
-        if (before.fxBlank) fxResetPending = true;
+        if (before.fxBlank !== true) fxResetPending = true;
         stPaintWall(); stUI();
         toast(before.wall === 'custom' && stBlob ? '已恢复默认设置（自选照片仍保留，可随时切回）' : '已恢复默认设置');
       }
@@ -13398,15 +13231,6 @@
 
   /* ---------- 终端命令 ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function tData() { return window.XZCollections || {}; }
-  function tSites() { return tData().sites || []; }
-  function tFind(kw) {
-    kw = String(kw || '').toLowerCase().trim();
-    if (!kw) return [];
-    return tSites().filter(function (s) {
-      return ((s.title || '') + ' ' + (s.source || '') + ' ' + (s.cat || '') + ' ' + (s.sub || '')).toLowerCase().indexOf(kw) > -1;
-    }).slice(0, 8);
-  }
   function tPrint(out, lines, speed) {
     speed = (speed == null) ? 22 : speed;
     var i = 0;
@@ -13474,64 +13298,117 @@
     '     ╚═╝  ╚═╝╚═════╝  ╚═════╝ '
   ];
   var T_CMDS = {
-    help: ['<span class="hl">可用命令</span>', '  <span class="ok">浏览</span>  ls · cd · find 关键词 · open 序号', '  <span class="ok">信息</span>  about · stats · whoami · date · uname · echo', '  <span class="ok">趣味</span>  neofetch · matrix · sudo · konami · exit', '  <span class="dim">↑↓ 历史 · Tab 补全 · clear 清屏</span>'],
+    help: ['<span class="hl">可用命令</span>', '  <span class="ok">磁盘</span>  ls · cd 目录名（.. 返回）· find 关键词 · open 序号', '  <span class="ok">信息</span>  about · stats · whoami · date · uname · echo', '  <span class="ok">趣味</span>  neofetch · matrix · sudo · konami · exit', '  <span class="dim">↑↓ 历史 · Tab 补全 · clear 清屏</span>'],
     about: ['定位  <span class="hl">Aunger 的个人主页</span>', '理念  分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
-    roadmap: ['[1] 完整的内容体系 — 覆盖 12+ 职场场景', '[2] 知识共创社区 — 经验交流与能力进阶']
+    roadmap: ['[1] 访达回归文件管理 — OS磁盘 读写、备份与还原', '[2] 小游戏与桌面体验持续打磨']
   };
   var T_ORDER = ['help','about','stats','roadmap','ls','cd','find','open','whoami','date','uname','echo','neofetch','matrix','sudo','konami','exit','clear'];
-  var tState = { lastFind: [] };
+  var tState = { lastFind: [], dir: 'disk' };
   function runCmd(v, out, ctx) {
     var raw = String(v).trim();
     var cmd = raw.toLowerCase().replace(/^aunger\s+--?/, '');
     var sp = cmd.indexOf(' ');
     var name = sp > -1 ? cmd.slice(0, sp) : cmd;
     var arg = sp > -1 ? cmd.slice(sp + 1).trim() : '';
-    var d = tData(), lines;
+    var lines;
+    var T = function (arr) { tPrint(out, arr, 22); };
+    var F = window.XZFS || null;
+    function needFs() {
+      if (!F) { T(['<span class="dim">OS磁盘不可用。</span>']); return false; }
+      return true;
+    }
 
     if (name === 'clear' || name === 'cls') { out.innerHTML = ''; return; }
     if (T_CMDS[name]) lines = T_CMDS[name];
-    else if (name === 'stats') {
-      lines = [
-        '<span class="ok">✓</span> 私藏好站   <span class="hl">' + (d.sites || []).length + '</span> 个',
-        '<span class="ok">✓</span> 下载合辑   <span class="hl">' + (d.drives || []).length + '</span> 条',
-        '<span class="ok">✓</span> 教程视频   <span class="hl">' + ((CONTENT.videos || []).length) + '</span> 部',
-        '<span class="ok">✓</span> 教程文档   <span class="hl">' + ((CONTENT.docs || []).length) + '</span> 篇'
-      ];
+    else if (name === 'stats' || name === 'neofetch') {
+      if (!needFs()) return;
+      F.ready().then(function () { return Promise.all([F.usage(), F.list('disk'), F.list('trash')]); })
+        .then(function (r) {
+          var u = r[0], dirN = r[1].filter(function (m) { return m.kind === 'dir'; }).length, fileN = r[1].filter(function (m) { return m.kind === 'file'; }).length;
+          T(name === 'neofetch'
+            ? T_NEOf.map(function (l) { return '<span class="accent">' + l + '</span>'; }).concat([
+                '', '<span class="hl">aunger@os</span>', 'OS      <span class="hl">Aunger OS v2026.06</span>',
+                'Disk    <span class="ok">' + mSize(u.bytes) + '</span> / ' + mSize(u.quota)
+              ])
+            : [
+                '<span class="ok">✓</span> OS磁盘已用   <span class="hl">' + mSize(u.bytes) + '</span> / ' + mSize(u.quota),
+                '<span class="ok">✓</span> 根目录       <span class="hl">' + (dirN + fileN) + '</span> 项（' + dirN + ' 目录 · ' + fileN + ' 文件）',
+                '<span class="ok">✓</span> 废纸篓       <span class="hl">' + r[2].length + '</span> 项'
+              ]);
+        }).catch(function () { T(['<span class="dim">读取 OS磁盘失败。</span>']); });
+      return;
     }
     else if (name === 'whoami') lines = ['<span class="hl">aunger</span> — 本站主人，爱折腾、爱分享的一个人。'];
     else if (name === 'date') lines = [new Date().toLocaleString('zh-CN', { hour12: false })];
     else if (name === 'uname') lines = ['Darwin AungerOS 26.0.0 · 一台跑在浏览器里的"电脑"'];
     else if (name === 'echo') lines = [esc(arg)];
     else if (name === 'ls') {
-      var cats = d.cats || [];
-      lines = ['<span class="dim">访达标签 · ' + cats.length + ' 类：</span>'];
-      cats.forEach(function (c) { lines.push('  <span class="hl">' + esc(c) + '</span>'); });
-      lines.push('<span class="dim">→ find 关键词 搜索</span>');
+      if (!needFs()) return;
+      var cur = tState.dir || 'disk';
+      F.ready().then(function () { return Promise.all([F.get(cur), F.list(cur)]); })
+        .then(function (r) {
+          var here = r[0], items = r[1];
+          if (!here || here.kind !== 'dir') { tState.dir = 'disk'; return F.list('disk').then(function (root) { T(['<span class="dim">OS磁盘 · ' + root.length + ' 项：</span>'].concat(root.map(function (m) { return '  <span class="hl">' + esc(m.name) + (m.kind === 'dir' ? '/' : '') + '</span>'; }))); }); }
+          var lsLines = ['<span class="dim">' + esc(here.name || 'OS磁盘') + ' · ' + items.length + ' 项：</span>'];
+          items.forEach(function (m) {
+            lsLines.push('  <span class="hl' + (m.kind === 'dir' ? '' : ' dim') + '">' + esc(m.name) + (m.kind === 'dir' ? '/' : '') + '</span>' +
+              (m.kind === 'file' ? '  <span class="dim">' + mSize(m.size) + '</span>' : ''));
+          });
+          lsLines.push('<span class="dim">→ cd 目录名 · find 关键词 搜索 · open 序号 在文件 App 定位</span>');
+          T(lsLines);
+        }).catch(function () { T(['<span class="dim">读取目录失败。</span>']); });
+      return;
     }
-    else if (name === 'cd') { lines = ['正在打开访达…']; setTimeout(function () { window.XZIOS.openScr('scr-doc'); }, 220); }
+    else if (name === 'cd') {
+      if (!needFs()) return;
+      if (!arg || arg === '/' || arg === '~') { tState.dir = 'disk'; T(['已回到 <span class="hl">OS磁盘</span> 根目录']); return; }
+      if (arg === '..') {
+        F.trail(tState.dir || 'disk').then(function (tr) {
+          var up = tr.length > 1 ? tr[tr.length - 2] : { id: 'disk', name: 'OS磁盘' };
+          tState.dir = up.id;
+          T(['当前目录 → <span class="hl">' + esc(up.name) + '</span>']);
+        }).catch(function () { T(['<span class="dim">返回上级失败。</span>']); });
+        return;
+      }
+      F.ready().then(function () { return F.list(tState.dir || 'disk'); }).then(function (items) {
+        var hit = null, low = arg.toLowerCase();
+        items.forEach(function (m) { if (!hit && m.kind === 'dir' && m.name.toLowerCase().indexOf(low) > -1) hit = m; });
+        if (!hit) return ['<span class="dim">当前目录没有「' + esc(arg) + '」这个文件夹。</span>'];
+        tState.dir = hit.id;
+        return ['已进入 <span class="hl">' + esc(hit.name) + '</span> …'];
+      }).then(T).catch(function () { T(['<span class="dim">进入目录失败。</span>']); });
+      return;
+    }
     else if (name === 'find') {
-      if (!arg) lines = ['用法：<span class="hl">find 关键词</span> · 例：find AI'];
-      else {
-        var hits = tFind(arg);
-        tState.lastFind = hits;
-        if (!hits.length) lines = ['<span class="dim">没找到「' + esc(arg) + '」。换个词试试。</span>'];
-        else {
-          lines = ['<span class="dim">命中 ' + hits.length + ' 条：</span>'];
-          hits.forEach(function (s, i) { lines.push('[' + (i + 1) + '] <span class="hl">' + esc(s.title) + '</span> <span class="dim">' + esc(s.cat) + '</span>'); });
-          lines.push('<span class="dim">→ open 序号 打开网址</span>');
-        }
+      if (!arg) lines = ['用法：<span class="hl">find 关键词</span> · 例：find 笔记'];
+      else if (needFs()) {
+        F.search(arg).then(function (hits) {
+          hits = (hits || []).slice(0, 8);
+          tState.lastFind = hits;
+          if (!hits.length) return ['<span class="dim">没找到「' + esc(arg) + '」。换个词试试。</span>'];
+          var fLines = ['<span class="dim">命中 ' + hits.length + ' 项：</span>'];
+          hits.forEach(function (m, i) { fLines.push('[' + (i + 1) + '] <span class="hl">' + esc(m.name) + '</span> <span class="dim">' + esc(m.loc) + '</span>'); });
+          fLines.push('<span class="dim">→ open 序号 在文件 App 定位</span>');
+          return fLines;
+        }).then(T).catch(function () { T(['<span class="dim">搜索失败。</span>']); });
+        return;
       }
     }
     else if (name === 'open') {
       var s1 = tState.lastFind[parseInt(arg, 10) - 1];
-      if (s1 && s1.url) { lines = ['正在打开 <span class="hl">' + esc(s1.title) + '</span> …']; window.open(s1.url, '_blank', 'noopener'); }
-      else lines = ['<span class="dim">先 find 出结果，再 open 序号。</span>'];
-    }
-    else if (name === 'neofetch') {
-      lines = T_NEOf.map(function (l) { return '<span class="accent">' + l + '</span>'; }).concat([
-        '', '<span class="hl">aunger@os</span>', 'OS      <span class="hl">Aunger OS v2026.06</span>',
-        'Sites   <span class="ok">' + (d.sites || []).length + '</span> · Downloads <span class="ok">' + (d.drives || []).length + '</span>'
-      ]);
+      if (!s1) lines = ['<span class="dim">先 find 出结果，再 open 序号。</span>'];
+      else if (needFs()) {
+        lines = ['正在文件 App 定位 <span class="hl">' + esc(s1.name) + '</span> …'];
+        T(lines);
+        var go = function (dirId) { mdGo(dirId); window.XZIOS.openScr('scr-doc'); };
+        if (s1.inTrash) setTimeout(function () { go('trash'); }, 200);
+        else {
+          F.trail(s1.parent === 'disk' ? 'disk' : s1.parent).then(function (tr) {
+            setTimeout(function () { go(tr.length ? tr[tr.length - 1].id : 'disk'); }, 200);
+          }).catch(function () { setTimeout(function () { go('disk'); }, 200); });
+        }
+        return;
+      }
     }
     else if (name === 'matrix') { lines = ['<span class="dim"># 数字雨启动 · 任意键或 6 秒后停止…</span>']; tMatrix(out, ctx.inp, ctx.reduce); }
     else if (name === 'konami') lines = ['<span class="hl">↑ ↑ ↓ ↓ ← → ← → B A</span>', '<span class="ok">✓ 秘籍已识破。你是个有故事的人。</span>'];
@@ -13548,27 +13425,9 @@
     tPrint(out, lines, 22);
   }
 
-  /* ---------- 二维码弹层（微信 / 视频号） ---------- */
-  function showQr(key) {
-    var q = QRS[key];
-    if (!q) return;
-    var mask = document.createElement('div');
-    mask.className = 'qr-mask';
-    mask.innerHTML = '<div class="qr-card">' +
-      '<h3>' + q.t + '</h3>' +
-      '<img class="qr-img" src="' + q.img + '" alt="' + q.t + ' 二维码" />' +
-      '<p class="hint">' + q.hint + '</p>' +
-      '<button class="close" type="button">关闭</button></div>';
-    mask.addEventListener('click', function (e) {
-      if (e.target === mask || e.target.closest('.close')) mask.remove();
-    });
-    document.body.appendChild(mask);
-  }
-
   /* ---------- 装载 & 导航栈 ---------- */
   var screens = document.getElementById('screens');
-  // Aunger 定制：视频屏留空壳，首次点开时才渲染（35 张封面不在首屏预取）
-  screens.innerHTML = '<div class="scr" id="scr-videos"></div>' + filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + zhslScr() + musicScr() + notesScr() + clockScr() + settingsScr();
+  screens.innerHTML = filesScr() + teamScr() + teamDetailScr() + fxScr() + termScr() + game2048Scr() + snakeScr() + doodleScr() + calcScr() + minesScr() + tetrisScr() + gomokuScr() + catchcatScr() + sudokuScr() + match3Scr() + chessScr() + xiangqiScr() + lianlianScr() + sokobanScr() + othelloScr() + heliScr() + planeScr() + donkeyScr() + tytScr() + dxgScr() + zhslScr() + musicScr() + notesScr() + clockScr() + settingsScr();
   initGame2048();
   initSnake();
   initDoodle();
@@ -13594,12 +13453,13 @@
   initClock();
   initSettings();
   appsBindDnD();
+  frMigrate();   // 二期：清爽模式默认打开（仅首次迁移；之后尊重用户手动开关）
   appsApply();   // 主屏图标显隐 + 顺序：按存档重建主屏/Dock 图标（同步脚本，早于解锁，首帧不闪）
   wxBoot();   // 锁屏天气：首屏即拉取，不依赖进入设置
 
   function startDanmaku() {
     if (window.XZ_DANMAKU !== true) return;   // Aunger 定制：默认关弹幕
-    var texts = CONTENT.danmaku || [];
+    var texts = (window.XZContent || {}).danmaku || [];
     var home = document.querySelector('.home');
     if (!texts.length || !home) return;
     var wrap = document.createElement('div');
@@ -13710,14 +13570,6 @@
       if (!fxInited) { fxInited = true; fxBoot(); }
       else if (fxResetPending && stack.indexOf(document.getElementById('scr-fx')) < 0) { fxResetPending = false; fxReset(); }
     }
-    if (id === 'scr-videos') {
-      var vs = document.getElementById(id);
-      if (vs && !vs.querySelector('.glist')) {
-        var tmp = document.createElement('div');
-        tmp.innerHTML = videosScr();
-        vs.parentNode.replaceChild(tmp.firstChild, vs);
-      }
-    }
     // 音乐屏：iframe 首次点开才载入播放器（不在首屏预取），与电脑端共用 os/music/index.html
     if (id === 'scr-music') {
       var ms = document.getElementById(id);
@@ -13818,7 +13670,6 @@
       return;
     }
     if ((b = e.target.closest('[data-scheme]'))) { if (openWithScheme(b, e)) return; }
-    if ((b = e.target.closest('[data-qr]'))) { showQr(b.getAttribute('data-qr')); return; }
     if ((b = e.target.closest('[data-ios-call]'))) { startIOSCall(b.getAttribute('data-ios-call')); return; }
     if ((b = e.target.closest('[data-ios-hang]'))) { hangUpIOS(); return; }
     if ((b = e.target.closest('[data-fxapp]'))) { fxOpenApp(b.getAttribute('data-fxapp'), b); return; }
@@ -14002,5 +13853,5 @@
   });
 
   stApplyTheme();
-  window.XZIOS = { openScr: openScr, back: back, goHome: goHome, showQr: showQr };
+  window.XZIOS = { openScr: openScr, back: back, goHome: goHome };
 })();
