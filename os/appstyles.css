@@ -929,3 +929,103 @@
   margin: 5px 6px;
   background: rgba(255, 255, 255, 0.12);
 }
+
+/* ============================================================
+   P1 · 桌面端深色外观（2026-12-25）
+   §2 访达 + Safari：自定义顶栏窗口（os.css P0 特意排除在外），
+   此处连同窗内列表/标签栏/地址栏/空白新标签页一并压深；
+   内嵌 iframe 里的第三方网页与案例集内容不动。
+   两个窗口作用域内重定义 --os-ink* / --os-line，文字类规则自动跟随。
+   ============================================================ */
+html[data-theme="dark"] .window.app-finder,
+html[data-theme="dark"] .window.app-web {
+  --os-ink: #ecebf2;
+  --os-ink-2: #a9aebe;
+  --os-ink-3: #7b8296;
+  --os-line: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- 访达 ---------- */
+html[data-theme="dark"] .window.app-finder { background: #17161f; }
+html[data-theme="dark"] .window.app-finder .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .finder-bar .navs img,
+html[data-theme="dark"] .finder-bar .seg img { filter: invert(1) brightness(1.15); }
+html[data-theme="dark"] .finder-bar .seg { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .finder-bar .seg .on { background: rgba(255, 255, 255, 0.16); }
+html[data-theme="dark"] .finder-bar .fl-search-wrap::before { border-color: rgba(255, 255, 255, 0.45); }
+html[data-theme="dark"] .finder-bar .fl-search-wrap::after { background: rgba(255, 255, 255, 0.45); }
+html[data-theme="dark"] .finder-bar .fl-search { background: rgba(255, 255, 255, 0.09); color: var(--os-ink); }
+html[data-theme="dark"] .finder-bar .fl-search::placeholder { color: var(--os-ink-3); }
+html[data-theme="dark"] .finder-bar .fl-search:focus {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(80, 150, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(80, 150, 255, 0.22);
+}
+html[data-theme="dark"] .finder-bar .fl-clear { background: rgba(255, 255, 255, 0.22); color: #1b1a24; }
+html[data-theme="dark"] .finder-bar .fl-clear:hover { background: rgba(255, 255, 255, 0.36); }
+html[data-theme="dark"] .finder-side { background: rgba(255, 255, 255, 0.04); }
+html[data-theme="dark"] .finder-side .it.on { background: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .fl-head { background: #17161f; }
+html[data-theme="dark"] .fl-row:nth-child(odd) { background: rgba(255, 255, 255, 0.035); }
+html[data-theme="dark"] .fl-row:hover { background: rgba(90, 150, 255, 0.16); }
+html[data-theme="dark"] .fl-row.term-hit { background: rgba(124, 58, 237, 0.26); }
+html[data-theme="dark"] .finder-list.view-icon .fl-row:hover { background: rgba(90, 150, 255, 0.16); }
+html[data-theme="dark"] .finder-crumbs { background: #17161f; }
+html[data-theme="dark"] .finder-status { background: #1a1924; }
+html[data-theme="dark"] .fl-hit { background: rgba(255, 204, 0, 0.34); color: #fff3d0; }
+html[data-theme="dark"] .f-doc { border-color: rgba(255, 255, 255, 0.28); }
+html[data-theme="dark"] .fl-row .f-vid { background: #2a2836; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .fl-row .f-vid.ph { color: #8d94a8; }
+
+/* 访达 ▸ 文档阅读视图（.docview 浮层仿纸张） */
+html[data-theme="dark"] .docview { background: rgba(24, 23, 34, 0.9); }
+html[data-theme="dark"] .dv-close { background: rgba(255, 255, 255, 0.09); color: var(--os-ink-2); }
+html[data-theme="dark"] .dv-close:hover { background: rgba(255, 255, 255, 0.16); }
+html[data-theme="dark"] .dv-paper {
+  background: #1d1c27; color: #e8e6f0;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] .dv-tip { color: #8d94a8; border-bottom-color: #2e2d3b; }
+html[data-theme="dark"] .dv-no { color: #6f768a; }
+html[data-theme="dark"] .dv-code { background: rgba(160, 140, 220, 0.16); color: #c9bcf0; }
+html[data-theme="dark"] .dv-open { color: #c0b1f0; background: rgba(160, 140, 220, 0.14); }
+html[data-theme="dark"] .dv-open:hover { background: rgba(160, 140, 220, 0.24); }
+html[data-theme="dark"] .dv-url { color: #8d94a8; }
+html[data-theme="dark"] .dv-note { background: rgba(255, 220, 150, 0.12); color: #e2c98e; }
+html[data-theme="dark"] .dv-foot { color: #7b8296; }
+
+/* ---------- Safari ---------- */
+html[data-theme="dark"] .window.app-web { background: #17161f; }
+html[data-theme="dark"] .window.app-web .win-bar {
+  background: var(--os-win-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .web-bar .navs img,
+html[data-theme="dark"] .web-bar .acts img { filter: invert(1) brightness(1.15); }
+html[data-theme="dark"] .web-url { background: rgba(255, 255, 255, 0.09); color: var(--os-ink-2); }
+html[data-theme="dark"] .web-url::placeholder { color: var(--os-ink-3); opacity: 0.75; }
+html[data-theme="dark"] .web-url:focus {
+  background: rgba(255, 255, 255, 0.14); color: var(--os-ink);
+  box-shadow: 0 0 0 3px rgba(80, 150, 255, 0.25);
+}
+html[data-theme="dark"] .web-tabbar { background: #12111a; }
+html[data-theme="dark"] .web-tab { color: var(--os-ink-2); }
+html[data-theme="dark"] .web-tab + .web-tab::before { background: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .web-tab.on {
+  background: rgba(255, 255, 255, 0.16); color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+html[data-theme="dark"] .tab-copy,
+html[data-theme="dark"] .tab-close { color: rgba(255, 255, 255, 0.6); }
+html[data-theme="dark"] .tab-copy:hover,
+html[data-theme="dark"] .tab-close:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+html[data-theme="dark"] .tab-copy.copied { background: rgba(40, 200, 64, 0.24); color: #7ee29a; }
+html[data-theme="dark"] .site-frame,
+html[data-theme="dark"] .preview-pane,
+html[data-theme="dark"] .case-preview { background: #12131b; }
+html[data-theme="dark"] .web-page { background: #14131c; }
+html[data-theme="dark"] .web-blank { background: #16151f; color: var(--os-ink-3); }
+html[data-theme="dark"] .web-blank b { color: var(--os-ink); }
