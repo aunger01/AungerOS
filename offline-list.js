@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261225-e17b92",
+  "v": "20261225-20f9bd",
   "shell": [
     "/",
     "/index.html",
@@ -39,7 +39,7 @@ self.XZ_OFFLINE = {
     "/offline-list.js?v=20261225-54",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261224-31",
-    "/ios/ios26.css?v=20261225-52",
+    "/ios/ios26.css?v=20261225-54",
     "/os/icons/contacts.png",
     "/os/icons/2048.svg?v=20261215-20",
     "/os/icons/snake.svg?v=20261216-1",
@@ -72,10 +72,10 @@ self.XZ_OFFLINE = {
     "/os/icons/finder.png",
     "/os/icons/safari.png",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261225-52",
-    "/offline-list.js?v=20261225-53"
+    "/ios/apps.js?v=20261225-54",
+    "/offline-list.js?v=20261225-55"
   ],
-  "shellBytes": 2053582,
+  "shellBytes": 2060394,
   "packs": [
     {
       "id": "games",
@@ -303,5 +303,5 @@ self.XZ_OFFLINE = {
       "bytes": 308261
     }
   ],
-  "totalBytes": 15413550
+  "totalBytes": 15420362
 };

@@ -445,8 +445,29 @@
         }
       }
 
+    } else if (p[0] === 'sys') {
+      // 系统卷：只读系统组件目录（与桌面访达「系统卷」同一份 XZSysVol；卸载与还原在 设置 ▸ 系统卷）
+      var SVm = window.XZSysVol;
+      var svs = SVm ? SVm.list('mobile') : [];
+      title = '系统卷';
+      if (fSearch) {
+        var kw1 = fSearch.toLowerCase();
+        svs = svs.filter(function (it) { return (it.name + ' ' + it.catName + ' ' + it.key).toLowerCase().indexOf(kw1) > -1; });
+        title = '搜索结果';
+      }
+      if (!SVm) rows = '<p class="fl-none">系统卷模块尚未就绪，请刷新页面重试</p>';
+      else if (!svs.length) rows = '<p class="fl-none">没有找到「' + esc(fSearch || '') + '」相关的组件</p>';
+      else rows = svs.map(function (it) {
+        var stt = it.prot ? '系统保护' : (it.off ? '已卸载' : '可卸载');
+        return '<div class="fl-row md-row"><span class="md-main static"><span class="fl-doc fl-txt"></span>' +
+          '<span class="col"><span class="fn">' + esc(it.name) + '</span><span class="fmeta">' + esc(it.catName + ' · ' + stt) + '</span></span></span></div>';
+      }).join('');
+      var st1 = SVm ? SVm.stats('mobile') : null;
+      hint = svs.length + ' 个系统组件' + (st1 ? ' · 系统保护 ' + st1.prot + ' · 可卸载 ' + st1.removable + ' · 已卸载 ' + st1.off : '') + ' · 只读，卸载与还原请到 设置 ▸ 系统卷';
+
     } else if (!p.length) {
-      rows = rowNav('disk', 'OS磁盘', '内置盘 · 桌面 / 文稿 / 下载 / 图片 / 音乐 · 可读写') +
+      rows = (window.XZSysVol ? rowNav('sys', '系统卷', '只读 · ' + window.XZSysVol.stats('mobile').total + ' 个系统组件') : '') +
+        rowNav('disk', 'OS磁盘', '内置盘 · 桌面 / 文稿 / 下载 / 图片 / 音乐 · 可读写') +
         (mloc
         ? rowNav('local', '本机文件', mloc.name + ' · ' + mloc.n + ' 个文件 · 仅本机读取')
         : localPickRow('本机文件', '选择手机里的文件夹或文件 · 仅本机读取、不上传'));
@@ -456,7 +477,7 @@
     // 搜索框 DOM 固定：清除键/麦克风由 CSS :placeholder-shown 切换。
     // 输入时只重绘 .fl-results，绝不重建 input——否则中文 IME 拼音组合会被打断。
     var searchBox = '<div class="fl-search">' + SVG.mag +
-      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : '搜索磁盘文件名…') + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : '搜索磁盘文件') + '" />' +
+      '<input class="fl-search-in" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + (p[0] === 'local' ? '搜索本机文件名…' : p[0] === 'sys' ? '搜索系统组件…' : '搜索磁盘文件名…') + '" aria-label="' + (p[0] === 'local' ? '搜索本机文件' : p[0] === 'sys' ? '搜索系统组件' : '搜索磁盘文件') + '" />' +
       '<button class="fl-search-clear" type="button" aria-label="清除搜索">✕</button>' +
       '<span class="mic">' + SVG.mic + '</span></div>';
 
@@ -497,15 +518,10 @@
   function filesScr() {
     return '<div class="scr files" id="scr-doc">' +
       '<button class="fl-float lft" data-fback>‹</button>' +
-      '<button class="fl-float rgt" type="button" data-fhome>收藏</button>' +
+      '<button class="fl-float rgt" type="button" data-fhome>根目录</button>' +
       '<input type="file" id="mloc-in" class="mloc-in" webkitdirectory multiple tabindex="-1" aria-hidden="true" />' +
       '<input type="file" id="mdisk-in" class="mloc-in" multiple tabindex="-1" aria-hidden="true" />' +
       '<div class="scr-body" id="fl-body"></div>' +
-      '<div class="fl-tabwrap"><div class="fl-tabbar">' +
-      '<button class="fl-tab on" type="button" data-ftab="root">' + SVG.folderP + '收藏</button>' +
-      '<button class="fl-tab" type="button" data-ftab="video">' + SVG.clock + '视频</button>' +
-      '<button class="fl-tab" type="button" data-ftab="doc">' + SVG.folder + '文档</button>' +
-      '</div></div>' +
       '<div class="mlv" id="mlv" role="dialog" aria-modal="true" aria-label="本机文件预览">' +
       '<header class="nav"><button class="back" type="button" data-mlvclose><span class="chev">‹</span> 文件</button><b class="ttl" id="mlv-ttl"></b></header>' +
       '<div class="mlv-body" id="mlv-body"></div>' +
@@ -11820,7 +11836,7 @@
     try { localStorage.setItem(FR_MIG, '1'); } catch (e) {}
   }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
-  var ST_VER = '20261225-52';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
+  var ST_VER = '20261225-54';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
   var ST_GH_SVG = '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
   var ST_PHOTO_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4 17.2 5-4.6 3.6 3.2 2.6-2.3 4.8 4.3"/></svg>';
   var stBlob = null, stUrl = '', stBooted = false;
@@ -12256,8 +12272,13 @@
       if ((s.pg | 0) !== page) { s.pg = page; appsWriteState(s); }
     }, 160);
   }
+  // 系统卷（2026-12-25 二期第 2 批）：已卸载的组件不在主屏 / Dock 渲染；只隐藏不改存档，重新安装后回原位
+  function svOffKey(k) { var V = window.XZSysVol; return !!(V && V.isOff('mobile', k)); }
   function appsAboutText(st) {
-    return appsCountHome(st) + ' 枚' + (st.home.length > 1 ? ' · ' + st.home.length + ' 页' : '');
+    var n = 0;
+    (st.home || []).forEach(function (pg) { pg.forEach(function (k) { if (!svOffKey(k)) n++; }); });
+    (st.dock || []).forEach(function (k) { if (k != null && !svOffKey(k)) n++; });
+    return n + ' 枚' + (st.home.length > 1 ? ' · ' + st.home.length + ' 页' : '');
   }
 
   // 按 home 分屏 / dock 两段重建（v4）：隐藏项彻底不渲染 —— 主屏自然挤位、Dock 留空槽 apps-slot。
@@ -12297,7 +12318,7 @@
       var grid = document.createElement('div');
       grid.className = 'grid';
       list.forEach(function (k) {
-        var a = APP_BY[k]; if (!a) return;
+        var a = APP_BY[k]; if (!a || svOffKey(k)) return;
         var node = appsHomeNode(a);
         if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
         grid.appendChild(node);
@@ -12314,7 +12335,7 @@
         dock.appendChild(slot);
         return;
       }
-      var a = APP_BY[k]; if (!a) return;
+      var a = APP_BY[k]; if (!a || svOffKey(k)) return;
       var node = appsDockNode(a);
       if (appsDrag && appsDrag.k === k) node.classList.add('apps-src');
       dock.appendChild(node);
@@ -12945,6 +12966,16 @@
           '<div class="se-apps-acts"><button type="button" class="se-btn" data-appsall>显示全部图标</button></div>' +
         '</section>' +
 
+        '<p class="se-sec">系统卷</p>' +
+        '<section class="se-card se-sv">' +
+          '<div class="se-row">' +
+            '<div class="se-row-txt"><b>系统组件</b><small>只读的系统卷：系统保护白名单里的核心组件不可卸载；其余组件可卸载——只从主屏与 Dock 隐藏，不删数据，可随时重新安装。</small></div>' +
+          '</div>' +
+          '<p class="se-wx-hint" data-svsum>正在读取系统卷…</p>' +
+          '<div class="se-sv-list" data-svlist></div>' +
+          '<div class="se-apps-acts"><button type="button" class="se-btn" data-svrestore>一键还原</button></div>' +
+        '</section>' +
+
         '<p class="se-sec">关于</p>' +
         '<section class="se-card se-about">' +
           '<div class="se-arow"><span>系统</span><b>Aunger OS · 手机版</b></div>' +
@@ -13013,9 +13044,29 @@
       var on = k === 'settings' || appSt.hidden.indexOf(k) < 0;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('svoff', svOffKey(k));
     });
     var an = el.querySelector('[data-appsnum]');
     if (an) an.textContent = (APP_KEYS.length - appSt.hidden.length) + ' / ' + APP_KEYS.length;
+    // 系统卷清单（每次 stUI 重绘；按钮点击走 el 上的委托）
+    var svBox = el.querySelector('[data-svlist]');
+    if (svBox) {
+      var VS = window.XZSysVol;
+      svBox.innerHTML = VS ? VS.list('mobile').map(function (it) {
+        var act = it.prot
+          ? '<span class="se-sv-lock">系统保护</span>'
+          : (it.off
+            ? '<button type="button" class="se-btn se-sv-btn" data-svinstall="' + attr(it.key) + '">重新安装</button>'
+            : '<button type="button" class="se-btn se-sv-btn se-sv-del" data-svuninstall="' + attr(it.key) + '">卸载</button>');
+        return '<div class="se-sv-row' + (it.prot ? ' prot' : '') + (it.off ? ' off' : '') + '" data-svrow="' + attr(it.key) + '">' +
+          '<span class="se-sv-t"><b>' + esc(it.name) + '</b><small>' + esc(it.catName) + (it.off ? ' · 已卸载' : '') + '</small></span>' + act + '</div>';
+      }).join('') : '<p class="se-sv-empty">系统卷模块尚未就绪，请刷新页面重试</p>';
+      var ss = VS ? VS.stats('mobile') : null;
+      var sum = el.querySelector('[data-svsum]');
+      if (sum) sum.textContent = ss
+        ? ('共 ' + ss.total + ' 个 · 系统保护 ' + ss.prot + ' · 可卸载 ' + ss.removable + ' · 已卸载 ' + ss.off)
+        : '系统卷模块尚未就绪';
+    }
   }
 
   function initSettings() {
@@ -13139,9 +13190,31 @@
         }
         return;
       }
+      if ((b = e.target.closest('[data-svuninstall],[data-svinstall]'))) {
+        var Vsv = window.XZSysVol;
+        if (!Vsv) { toast('系统卷模块尚未就绪，请刷新页面重试'); return; }
+        var svk = b.getAttribute('data-svuninstall') || b.getAttribute('data-svinstall');
+        var svi = null;
+        Vsv.list('mobile').forEach(function (x) { if (x.key === svk) svi = x; });
+        var svn = svi ? svi.name : svk;
+        if (b.hasAttribute('data-svuninstall')) {
+          if (Vsv.uninstall('mobile', svk)) { appsApply(); stUI(); toast('已卸载「' + svn + '」，可随时重新安装'); }
+        } else if (Vsv.install('mobile', svk)) {
+          appsApply(); stUI(); toast('已重新安装「' + svn + '」');
+        }
+        return;
+      }
+      if (e.target.closest('[data-svrestore]')) {
+        if (!window.XZSysVol) { toast('系统卷模块尚未就绪，请刷新页面重试'); return; }
+        var svc = window.XZSysVol.restoreAll('mobile');
+        appsApply(); stUI();
+        toast(svc ? ('已一键还原 ' + svc + ' 个组件') : '所有组件都在，无需还原');
+        return;
+      }
       if ((b = e.target.closest('[data-seapp]'))) {
         var ak = b.getAttribute('data-seapp');
         if (ak === 'settings') { toast('「设置」固定显示，不能隐藏'); return; }
+        if (svOffKey(ak)) { toast('「' + (APP_BY[ak] ? APP_BY[ak].n : ak) + '」已在系统卷卸载，请到「系统卷」重新安装'); return; }
         var ast = appsReadState(), turningOn = ast.hidden.indexOf(ak) > -1;
         if (turningOn) appsShow(ast, ak); else appsHide(ast, ak);
         appsWriteState(ast); appsApply(); stUI();
@@ -13455,6 +13528,12 @@
   appsBindDnD();
   frMigrate();   // 二期：清爽模式默认打开（仅首次迁移；之后尊重用户手动开关）
   appsApply();   // 主屏图标显隐 + 顺序：按存档重建主屏/Dock 图标（同步脚本，早于解锁，首帧不闪）
+  // 系统卷状态变化（设置里卸载 / 重新安装 / 一键还原）：主屏与设置页即时重绘
+  document.addEventListener('xz-sysvol', function (e) {
+    if (e.detail && e.detail.plat && e.detail.plat !== 'mobile') return;
+    appsApply();
+    stUI();
+  });
   wxBoot();   // 锁屏天气：首屏即拉取，不依赖进入设置
 
   function startDanmaku() {
@@ -13768,13 +13847,6 @@
     if (e.target.closest('[data-back]')) { back(); return; }
     if ((b = e.target.closest('[data-fhome]'))) {
       if (fp.length) { fp = []; fSearch = ''; renderFiles(); }
-      return;
-    }
-    if ((b = e.target.closest('[data-ftab]'))) {
-      var tk = b.getAttribute('data-ftab');
-      document.querySelectorAll('#scr-doc [data-ftab]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      fp = tk === 'root' ? [] : [tk];
-      renderFiles();
       return;
     }
     if ((b = e.target.closest('[data-member]'))) {

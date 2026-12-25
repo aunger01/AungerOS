@@ -1,5 +1,5 @@
 /* ============================================================
-   iOS 26 风格：文件 App（文档）/ 联系人列表 / 液态玻璃名片
+   iOS 26 风格：文件 App / 联系人列表 / 液态玻璃名片
    追加于 ios.css 之后
    ============================================================ */
 
@@ -90,7 +90,7 @@
 
 /* ---------- 文件 App（文档） ---------- */
 .scr.files { background: #fbfbfd; }
-.scr.files .scr-body { padding: calc(76px + env(safe-area-inset-top)) 0 150px; }
+.scr.files .scr-body { padding: calc(76px + env(safe-area-inset-top)) 0 calc(44px + env(safe-area-inset-bottom)); }
 /* 访达页标题（收藏 / 教程视频 / 教程文档）：原 33px + 800 在玻璃浮层里过于厚重，
    收到 28px + 700，仍是 iOS 大标题的层级，但不再压过列表本身。 */
 .fl-title { font-size: 28px; font-weight: 700; padding: 0 22px 13px; letter-spacing: 0.005em; }
@@ -4282,3 +4282,26 @@ html[data-ios-theme="dark"] .scr:not(.se):not(.music):not(.calc):not(.term):not(
 .md-menu button { border: 0; padding: 7px 14px; border-radius: 999px; font-size: 13px; background: rgba(128, 128, 128, 0.14); color: var(--i-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .md-menu button.danger { color: #e5484d; }
 .md-toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 300; max-width: 82%; padding: 9px 16px; border-radius: 12px; background: rgba(28, 26, 36, 0.92); color: #fff; font-size: 13px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none; }
+
+/* ---------- 系统卷（2026-12-25 二期第 2 批）：设置页清单 + 已卸载图标标灰 ---------- */
+.scr.se .se-sv-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.scr.se .se-sv-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(118, 118, 128, 0.14);
+}
+.scr.se .se-sv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14px; color: var(--se-ink); }
+.scr.se .se-sv-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr.se .se-sv-t small { font-size: 11.5px; color: var(--se-ink-2); }
+.scr.se .se-sv-row.off .se-sv-t b { color: var(--se-ink-3); text-decoration: line-through; }
+.scr.se .se-sv-lock {
+  flex: none; font-size: 12px; color: var(--se-ink-2); padding: 4px 8px; border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+}
+.scr.se .se-sv-btn { flex: none; min-height: 30px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; }
+.scr.se .se-sv-btn.se-sv-del { background: rgba(255, 59, 48, 0.1); color: #ff3b30; }
+.scr.se .se-sv-empty { font-size: 12.5px; color: var(--se-ink-2); padding: 6px 2px; }
+.scr.se .se-app.svoff { opacity: 0.38; }
+.scr.se .se-app.svoff .se-app-tg { display: none; }
+html[data-ios-theme="dark"] .scr.se .se-sv-row { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+html[data-ios-theme="dark"] .scr.se .se-sv-lock { background: rgba(255, 255, 255, 0.1); }
+html[data-ios-theme="dark"] .scr.se .se-sv-btn.se-sv-del { background: rgba(255, 69, 58, 0.15); color: #ff756b; }
