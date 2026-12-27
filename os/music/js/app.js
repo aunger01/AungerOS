@@ -35,6 +35,8 @@
     clock: svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/>'),
     link: svg('<path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>'),
     info: svg('<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'),
+    github: svg('<path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.36 9.36 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.35 4.8-4.58 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>', 'fill="currentColor" stroke="none"'),
+    external: svg('<path d="M7.5 16.5 16.5 7.5M9.5 7.5h7v7"/>'),
     radio: svg('<circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/>'),
     bookmark: svg('<path d="M7.2 4.5h9.6a1.7 1.7 0 0 1 1.7 1.7v13.1L12 15.7l-6.5 3.6V6.2a1.7 1.7 0 0 1 1.7-1.7Z"/>', 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"'),
     more: svg('<circle cx="5" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.55" fill="currentColor" stroke="none"/>'),
@@ -281,12 +283,12 @@
     document.body.classList.toggle('is-search', S.view === 'search');
     document.body.classList.toggle('is-mine-top', S.view === 'mine');
     const gear = $('#btn-settings');
-    if (gear) gear.classList.toggle('on', ['settings', 'sources', 'radio-import'].indexOf(S.view) >= 0);
+    if (gear) gear.classList.toggle('on', ['settings', 'sources', 'radio-import', 'about'].indexOf(S.view) >= 0);
   }
 
   const BACK_TITLE = {
     favorites: '我的收藏', playlists: '我的歌单', 'import-playlist': '导入歌单', sources: '自定义音源',
-    'radio-fav': '我的电台', 'radio-import': '导入电台', settings: '设置',
+    'radio-fav': '我的电台', 'radio-import': '导入电台', settings: '设置', about: '关于',
   };
   function detailHeadHTML(title, opts) {
     opts = opts || {};
@@ -324,6 +326,7 @@
     if (v === 'radio-import') {
       return detailHeadHTML(BACK_TITLE[v], { back: 'data-view="radio" data-tab="custom"', backLabel: '自定义电台' });
     }
+    if (v === 'about') return detailHeadHTML(BACK_TITLE[v], { back: 'data-view="settings"', backLabel: '设置' });
     return BACK_TITLE[v] ? detailHeadHTML(BACK_TITLE[v], {}) : '';
   }
 
@@ -599,6 +602,9 @@
             `<button type="button" class="accent-opt ${S.accent === id ? 'on' : ''}" data-act="set-accent" data-accent-opt="${id}"><i style="background:${color}"></i><span>${label}</span></button>`).join('')}</div>
         </div>
       </div>
+      <div class="mod">
+        ${dirRowHTML({ icon: I.info, title: '关于 Ausic', sub: '版本、开源与反馈', view: 'about' })}
+      </div>
     </div></section>`;
   }
 
@@ -627,6 +633,41 @@
           <div class="accent-opts">${ACCENTS.map(([id, label, color]) =>
             `<button type="button" class="accent-opt ${S.accent === id ? 'on' : ''}" data-act="set-accent" data-accent-opt="${id}"><i style="background:${color}"></i><span>${label}</span></button>`).join('')}</div>
         </div>
+        <button type="button" class="about-entry" data-view="about"><span class="about-entry-ic">${I.info}</span><span class="about-entry-main"><b>关于 Ausic</b><span>版本、开源与反馈</span></span><span class="dir-arrow">›</span></button>
+      </div>
+    </section>`;
+  }
+
+  /* ---------------- 关于页：简介 / 免费与学习 / 仓库与反馈 / GitHub 版权条 ---------------- */
+  const ABOUT_URL = 'https://github.com/aunger01/Ausic';
+  function aboutLinkHTML(icon, title, sub, url) {
+    return `<a class="about-link" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer" data-url="${escAttr(url)}">
+      <span class="about-link-ic">${icon}</span>
+      <span class="about-link-main"><b>${esc(title)}</b><span>${esc(sub)}</span></span>
+      <span class="about-link-out">${I.external}</span>
+    </a>`;
+  }
+  function viewAbout() {
+    // OS 内嵌页与纯网页一样没有版本号，也不加「网页版」徽标
+    const links =
+      aboutLinkHTML(I.github, '代码仓库', 'GitHub · aunger01/Ausic', ABOUT_URL) +
+      aboutLinkHTML(I.download, '最新版本', 'GitHub Releases · 各端安装包', ABOUT_URL + '/releases') +
+      aboutLinkHTML(I.info, '问题反馈', 'GitHub Issues · 使用中的问题与建议', ABOUT_URL + '/issues');
+    return `<section class="view about-view">
+      <div class="about-hero">
+        <img class="about-logo" src="../icons/music-v2.png?v=20261223-3" alt="Ausic">
+        <div class="about-title"><b>Ausic</b></div>
+        <p class="about-tag">一款干净的在线音乐播放器：搜索、歌单、歌词、电台、本地音乐与离线缓存，网页与各端同源。</p>
+      </div>
+      <div class="about-card">
+        <h3>免费与学习</h3>
+        <p>本项目完全免费、代码开源。开发初衷只是学习与研究新技术，无付费、无广告、无引流。</p>
+      </div>
+      <div class="about-links">${links}</div>
+      <p class="about-note">原始发布渠道仅 GitHub，其余渠道的转载或第三方修改版与作者无关。</p>
+      <div class="about-foot">
+        <a class="about-gh" href="${escAttr(ABOUT_URL)}" target="_blank" rel="noopener noreferrer" data-url="${escAttr(ABOUT_URL)}" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">${I.github}</a>
+        <span>© 2026 Ausic. All Rights Reserved.</span>
       </div>
     </section>`;
   }
@@ -1111,7 +1152,7 @@
     const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>';
     if (v === 'import-playlist') return `<div class="desk-back"><button type="button" data-view="playlists">${arrow}<span>返回歌单</span></button></div>`;
     if (v === 'radio-import') return `<div class="desk-back"><button type="button" data-view="radio" data-tab="custom">${arrow}<span>返回自定义电台</span></button></div>`;
-    if (v !== 'sources') return '';
+    if (v !== 'sources' && v !== 'about') return '';
     return `<div class="desk-back"><button type="button" data-view="settings">${arrow}<span>返回设置</span></button></div>`;
   }
 
@@ -1130,8 +1171,9 @@
     else if (v === 'import-playlist') html = viewImportPlaylist();
     else if (v.indexOf('playlist:') === 0) html = viewPlaylist(v.slice(9));
     else if (v === 'sources') html = viewSources();
+    else if (v === 'about') html = viewAbout();
     else html = viewSearch();
-    main.classList.toggle('desk-sub', isWide() && (v === 'sources' || v === 'radio-import' || v === 'import-playlist'));
+    main.classList.toggle('desk-sub', isWide() && (v === 'sources' || v === 'radio-import' || v === 'import-playlist' || v === 'about'));
     main.innerHTML = deskBackHTML(v) + mineHeaderHTML() + html;
     syncRows();
   }
