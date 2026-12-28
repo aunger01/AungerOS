@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261227-8971fd",
+  "v": "20261228-ea8ec9",
   "shell": [
     "/",
     "/index.html",
@@ -28,7 +28,7 @@ self.XZ_OFFLINE = {
     "/os/apps.js?v=20261225-53",
     "/os/desk.js?v=20261225-52",
     "/os/statusbar.js?v=20261214-18",
-    "/os/launchpad.js?v=20261225-59",
+    "/os/launchpad.js?v=20261228-2",
     "/os/dock.js?v=20261225-53",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
@@ -36,7 +36,7 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261225-37",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261225-60",
+    "/offline-list.js?v=20261228-2",
     "/offline-ui.js?v=20261222-7",
     "/ios/ios.css?v=20261224-31",
     "/ios/ios26.css?v=20261225-55",
@@ -72,42 +72,42 @@ self.XZ_OFFLINE = {
     "/os/icons/finder.png",
     "/os/icons/safari.png",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261225-59"
+    "/ios/apps.js?v=20261228-2"
   ],
-  "shellBytes": 2079958,
+  "shellBytes": 2079376,
   "packs": [
     {
       "id": "games",
       "name": "小游戏与小工具（电脑端）",
       "desc": "启动台里点开才加载的游戏与工具脚本，下载后离线也能玩。手机端游戏已内嵌在主程序里，无需单独下载。",
       "files": [
-        "/os/calc.js?v=20261225-59",
-        "/os/music.js?v=20261225-59",
-        "/os/notes.js?v=20261225-59",
-        "/os/clock.js?v=20261225-59",
-        "/os/2048.js?v=20261225-59",
-        "/os/snake.js?v=20261225-59",
-        "/os/minesweeper.js?v=20261225-59",
-        "/os/tetris.js?v=20261225-59",
-        "/os/gomoku.js?v=20261225-59",
-        "/os/catchcat.js?v=20261225-59",
-        "/os/sudoku.js?v=20261225-59",
-        "/os/sokoban.js?v=20261225-59",
-        "/os/lianlian.js?v=20261225-59",
-        "/os/othello.js?v=20261225-59",
-        "/os/match3.js?v=20261225-59",
-        "/os/chess.js?v=20261225-59",
-        "/os/xiangqi.js?v=20261225-59",
-        "/os/zhsl.js?v=20261225-59",
-        "/os/heli.js?v=20261225-59",
-        "/os/plane.js?v=20261225-59",
-        "/os/tyt.js?v=20261225-59",
-        "/os/dxg.js?v=20261225-59",
-        "/os/donkey.js?v=20261225-59",
-        "/os/solitaire.js?v=20261225-59",
-        "/os/doodle.js?v=20261225-59",
-        "/os/photopea.js?v=20261225-59",
-        "/os/settings.js?v=20261225-59",
+        "/os/calc.js?v=20261228-2",
+        "/os/music.js?v=20261228-2",
+        "/os/notes.js?v=20261228-2",
+        "/os/clock.js?v=20261228-2",
+        "/os/2048.js?v=20261228-2",
+        "/os/snake.js?v=20261228-2",
+        "/os/minesweeper.js?v=20261228-2",
+        "/os/tetris.js?v=20261228-2",
+        "/os/gomoku.js?v=20261228-2",
+        "/os/catchcat.js?v=20261228-2",
+        "/os/sudoku.js?v=20261228-2",
+        "/os/sokoban.js?v=20261228-2",
+        "/os/lianlian.js?v=20261228-2",
+        "/os/othello.js?v=20261228-2",
+        "/os/match3.js?v=20261228-2",
+        "/os/chess.js?v=20261228-2",
+        "/os/xiangqi.js?v=20261228-2",
+        "/os/zhsl.js?v=20261228-2",
+        "/os/heli.js?v=20261228-2",
+        "/os/plane.js?v=20261228-2",
+        "/os/tyt.js?v=20261228-2",
+        "/os/dxg.js?v=20261228-2",
+        "/os/donkey.js?v=20261228-2",
+        "/os/solitaire.js?v=20261228-2",
+        "/os/doodle.js?v=20261228-2",
+        "/os/photopea.js?v=20261228-2",
+        "/os/settings.js?v=20261228-2",
         "/os/icons/2048.svg",
         "/os/icons/catchcat.svg",
         "/os/icons/chess.svg",
@@ -135,7 +135,7 @@ self.XZ_OFFLINE = {
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
       ],
-      "bytes": 943332
+      "bytes": 938552
     },
     {
       "id": "media",
@@ -283,24 +283,24 @@ self.XZ_OFFLINE = {
         "/ios/zhsl/assets/resources/import/41/417a8a59-c0fc-4767-8be2-bf5124bb4b8d.3881a.json",
         "/ios/zhsl/src/settings.js"
       ],
-      "bytes": 5499670
+      "bytes": 5497239
     },
     {
       "id": "music",
       "name": "Ausic",
       "desc": "Ausic 音乐播放器（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用；上游为独立项目 aunger01/Ausic。",
       "files": [
-        "/os/music/index.html?v=20261225-59",
-        "/os/music/style.css?v=20261225-59",
+        "/os/music/index.html?v=20261228-2",
+        "/os/music/style.css?v=20261228-2",
         "/os/icons/music-v2.png?v=20261223-3",
-        "/os/music/js/store.js?v=20261225-59",
-        "/os/music/js/providers.js?v=20261225-59",
-        "/os/music/js/lx.js?v=20261225-59",
-        "/os/music/js/radio.js?v=20261225-59",
-        "/os/music/js/app.js?v=20261225-59"
+        "/os/music/js/store.js?v=20261228-2",
+        "/os/music/js/providers.js?v=20261228-2",
+        "/os/music/js/lx.js?v=20261228-2",
+        "/os/music/js/radio.js?v=20261228-2",
+        "/os/music/js/app.js?v=20261228-2"
       ],
-      "bytes": 316044
+      "bytes": 351625
     }
   ],
-  "totalBytes": 15453415
+  "totalBytes": 15481203
 };
