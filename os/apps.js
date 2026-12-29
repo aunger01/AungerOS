@@ -262,65 +262,47 @@
       '<div class="web-page"></div>';
   }
 
-  /* ---------- 通讯录 · 团队 ---------- */
-  var TEAM = [
-    { id: 'dashi', nm: '安杰', role: '创始人 · AI 实战应用探索家', av: 'os/avatars/aunger.jpg?v=20261210-2',
-      bio: '擅长将复杂技术转化为实用工作流，把「看不懂」变成「马上用」。' },
-    { id: 'hongdou', nm: '红豆', role: '创始人 · 运营操盘手', av: 'os/avatars/hongdou.png',
-      bio: '曾带领多个爆款产品从 0 到 1，最懂内容如何触达真实需求。' },
-    { id: 'jadon7', nm: 'Jadon7', role: '合伙人 · 多面体技术极客', av: 'os/avatars/jadon7.png',
-      bio: '热衷于全球 AI 工具的体验、测评与教程，新工具第一手开箱。' }
-  ];
+  /* ---------- 通讯录（2026-12-29：我的名片可编辑 + 通讯录可增删改） ----------
+     数据与头像由 os/contacts.js（window.XZContacts）统一保管，桌面 / 手机同源同一份；
+     桌面：本人卡永远排第一位、带「本人」徽标；其余联系人按存储顺序。
+     顶栏「编辑」「＋」为真按钮：编辑当前名片 / 新增联系人（窗内弹层表单，头像随保存一起提交）。 */
+  var CT_AV_EMPTY = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#9aa3b8"/>' +
+    '<circle cx="48" cy="38" r="17" fill="#fff" opacity=".92"/><path d="M17 84c4-17 16-25 31-25s27 8 31 25z" fill="#fff" opacity=".92"/></svg>');
   var ctBar = '<div class="ct-bar"><span class="sp"></span>' +
-    '<span class="pill">编辑</span><span class="pill">＋</span><span class="pill">搜索</span></div>';
-  function contactsHtml() {
-    var list = TEAM.map(function (m, i) {
-      return '<button class="ct-item' + (i === 0 ? ' on' : '') + '" data-ct="' + m.id + '">' +
-        '<span class="mini"><img src="' + m.av + '" alt="" /></span>' +
-        '<span class="nm-wrap">' + m.nm + '</span></button>';
-    }).join('');
-    var cards = TEAM.map(function (m, i) {
-      var callAttr = m.id === 'dashi' ? ' data-call="' + m.id + '"' : '';
-      return '<div class="ct-card" data-card="' + m.id + '"' + (i === 0 ? '' : ' style="display:none"') + '>' +
-        '<img class="big-avatar" src="' + m.av + '" alt="' + m.nm + ' 头像" />' +
-        '<h3>' + m.nm + '</h3><p class="role">' + m.role + '</p>' +
-        '<div class="ct-actions">' +
-        '<button class="ct-action" type="button" aria-label="信息"><img src="os/icons/ctl/ct-msg.svg" alt="" /></button>' +
-        '<button class="ct-action ct-call-action" type="button" aria-label="拨打' + escAttr(m.nm) + '"' + callAttr + '><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
-        '<button class="ct-action" type="button" aria-label="视频"><img src="os/icons/ctl/ct-video.svg" alt="" /></button>' +
-        '<button class="ct-action" type="button" aria-label="邮件"><img src="os/icons/ctl/ct-mail.svg" alt="" /></button>' +
-        '</div>' +
-        '<div class="ct-group">' +
-        '<div class="fld"><span class="k">简介</span><span class="v">' + m.bio + '</span></div>' +
-        '<div class="fld"><span class="k">坐标</span><span class="v">北京 · 来自头部互联网大厂</span></div>' +
-        '</div></div>';
-    }).join('');
-    return '<div class="contacts">' +
-      '<nav class="ct-list">' + list + '<p class="ct-count">3 张名片</p></nav>' +
-      '<div class="ct-detail">' + cards +
-      '<div class="ct-call-screen" hidden>' +
-      '<div class="ct-call-orb"><span></span><span></span><img class="ct-call-avatar" src="os/avatars/aunger.jpg?v=20261210-2" alt="" /></div>' +
-      '<p class="ct-call-chip">音频通话</p>' +
-      '<h3 class="ct-call-name">安杰</h3>' +
-      '<p class="ct-call-status">正在呼叫...</p>' +
-      '<button class="ct-hang" type="button" aria-label="挂断"><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
-      '</div></div></div>';
-  }
+    '<button type="button" class="pill" data-ct-edit>编辑</button>' +
+    '<button type="button" class="pill" data-ct-add>＋</button></div>';
 
   /* ---------- 终端 · 可交互命令行 ---------- */
+  // 品牌名 / 终端用户名：全部跟「我的名片」英文名走（空回退 Aunger / aunger），2026-12-29
+  function tBrand() { return (window.XZContacts && window.XZContacts.brand) ? window.XZContacts.brand() : 'Aunger'; }
+  function tUser() { return (window.XZContacts && window.XZContacts.brandLower) ? window.XZContacts.brandLower() : 'aunger'; }
+  function tUserRe() { return new RegExp('^(?:aunger|' + tUser().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\s+--?'); }
+  function termTitle() { return tUser() + ' —— -zsh —— 80×24'; }
   function termHtml() {
+    var U = termEsc(tUser()), B = termEsc(tBrand());
     return '<div class="term-body">' +
       '<div class="term-out">' +
-      '<p class="ln"><span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">aunger --about</span></p>' +
-      '<p class="term-logo">██ Aunger OS ██  v2026.06</p>' +
-      '<p class="ln">定位      <span class="hl">Aunger 的个人主页</span></p>' +
+      '<p class="ln"><span class="prompt">' + U + '@os</span> <span class="dim">~</span> $ <span class="cmd" data-tb-cmd>' + U + ' --about</span></p>' +
+      '<p class="term-logo" data-tb-logo>██ ' + B + ' OS ██  v2026.06</p>' +
+      '<p class="ln">定位      <span class="hl" data-tb-pos>' + B + ' 的个人主页</span></p>' +
       '<p class="ln">理念      更多内容，欢迎探索。</p>' +
       '<p class="ln">          分享与记录，<span class="hl">都在其中</span>。</p>' +
       '<p class="ln">&nbsp;</p>' +
       '<p class="ln"><span class="dim"># help 看命令 · ↑↓ 翻历史 · Tab 补全 · 彩蛋自己找</span></p>' +
       '</div>' +
-      '<p class="ln term-inline"><span class="prompt">aunger@os</span>&nbsp;<span class="dim">~</span>&nbsp;$&nbsp;<input class="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></p>' +
+      '<p class="ln term-inline"><span class="prompt">' + U + '@os</span>&nbsp;<span class="dim">~</span>&nbsp;$&nbsp;<input class="term-in" type="text" autocomplete="off" spellcheck="false" aria-label="终端输入" /></p>' +
       '</div>';
+  }
+  // 英文名改了（或窗口重开）：把已开终端里的提示符 / 标题 / 开机横幅换成新名字；历史输出不追溯
+  function refreshTermChrome(el) {
+    var U = tUser(), B = tBrand();
+    var ps = el.querySelectorAll('.term-body .prompt'), i;
+    for (i = 0; i < ps.length; i++) ps[i].textContent = U + '@os';
+    var lg = el.querySelector('[data-tb-logo]'); if (lg) lg.textContent = '██ ' + B + ' OS ██  v2026.06';
+    var pos = el.querySelector('[data-tb-pos]'); if (pos) pos.textContent = B + ' 的个人主页';
+    var cmd = el.querySelector('[data-tb-cmd]'); if (cmd) cmd.textContent = U + ' --about';
+    var ttl = el.querySelector('.win-title'); if (ttl) ttl.textContent = termTitle();
   }
 
   function termEsc(s) {
@@ -346,26 +328,32 @@
     step();
   }
 
-  // 数字雨：限帧 ~24fps / 6 秒自动收 / 任意键停 / 尊重减少动态效果
+  // 终端彩蛋的全屏特效层：挂在 body 上、fixed 铺满，盖过窗口 / Dock / 菜单栏
+  function fxOverlay(cls, html) {
+    var d = document.createElement('div');
+    d.className = 'os-fx ' + cls;
+    if (html) d.innerHTML = html;
+    document.body.appendChild(d);
+    return d;
+  }
+
+  // 数字雨：整屏铺满 / 限帧 ~24fps / 6 秒自动收 / 任意键或点击停 / 尊重减少动态效果
   function termMatrix(ctx) {
     if (ctx.reduce) {
       termPrint(ctx.out, ['<span class="dim">（系统已开启「减少动态效果」，数字雨改为静态呈现）</span>', '<span class="ok">01 10 11 00 10 01 11 00 01 10</span>'], 26, ctx.body);
       return;
     }
-    var body = ctx.body;
+    var box = fxOverlay('os-fx-matrix', '<div class="os-fx-hint">matrix · 按任意键或点击退出 · 6 秒后自动结束</div>');
     var cv = document.createElement('canvas');
-    cv.className = 'term-matrix';
-    body.appendChild(cv);
+    box.insertBefore(cv, box.firstChild);
     var g = cv.getContext('2d');
-    var rect = body.getBoundingClientRect();
+    var W = window.innerWidth, H = window.innerHeight;
     var dpr = window.devicePixelRatio || 1;
-    cv.width = Math.max(1, Math.floor(rect.width * dpr));
-    cv.height = Math.max(1, Math.floor(rect.height * dpr));
-    cv.style.width = rect.width + 'px';
-    cv.style.height = rect.height + 'px';
+    cv.width = Math.max(1, Math.floor(W * dpr));
+    cv.height = Math.max(1, Math.floor(H * dpr));
     g.scale(dpr, dpr);
-    var font = 15, cols = Math.max(1, Math.floor(rect.width / font));
-    var rows = Math.max(1, Math.ceil(rect.height / font));
+    var font = 16, cols = Math.max(1, Math.floor(W / font));
+    var rows = Math.max(1, Math.ceil(H / font));
     var drops = [], chars = 'アイウエオカキクケコサシスセソタチツテト01<>/$#*';
     // 满屏初始分布：一启动就看得见（旧版从窗口上方 40 行起步，前 1 秒几乎空白）
     for (var i = 0; i < cols; i++) drops[i] = Math.random() * rows;
@@ -376,43 +364,61 @@
       raf = requestAnimationFrame(frame);
       if (t - last < 42) return;
       last = t;
-      g.fillStyle = 'rgba(8,6,14,0.16)';
-      g.fillRect(0, 0, rect.width, rect.height);
+      g.fillStyle = 'rgba(5,4,10,0.16)';
+      g.fillRect(0, 0, W, H);
       g.font = 'bold ' + font + 'px monospace';
       for (var i = 0; i < cols; i++) {
         var ch = chars.charAt(Math.floor(Math.random() * chars.length));
         var y = drops[i] * font;
         g.fillStyle = Math.random() > 0.94 ? '#eafff2' : '#5dff9a';
         g.fillText(ch, i * font, y);
-        if (y > rect.height && Math.random() > 0.975) drops[i] = 0;
+        if (y > H && Math.random() > 0.975) drops[i] = 0;
         drops[i] += 0.6;
       }
       if (Date.now() - start > 6000) stop();
+    }
+    function onKey(e) {
+      if (!armed) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stop();
     }
     function stop() {
       if (stopped || !armed) return;
       stopped = true;
       clearTimeout(armTimer);
       cancelAnimationFrame(raf);
-      if (cv.parentNode) cv.parentNode.removeChild(cv);
-      ctx.inp.removeEventListener('keydown', stop);
+      document.removeEventListener('keydown', onKey, true);
+      box.removeEventListener('click', stop);
+      box.classList.add('out');
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 240);
     }
-    ctx.inp.addEventListener('keydown', stop);
+    document.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', stop);
     raf = requestAnimationFrame(frame);
   }
 
-  // 关机彩蛋
+  // 关机彩蛋：整屏黑幕 + 转圈，盖住桌面 / 窗口 / Dock；任意键、点击或 5 秒自动唤醒
   function termShutdown(ctx) {
-    var ov = document.createElement('div');
-    ov.className = 'term-shutdown';
-    ov.innerHTML = '<div class="ts-inner"><div class="ts-spinner"></div><p>正在关机…</p><small>别慌，这是个彩蛋 · 按任意键唤醒</small></div>';
-    ctx.body.appendChild(ov);
+    var ov = fxOverlay('os-fx-veil', '<div class="ts-inner"><div class="ts-spinner"></div><p>正在关机…</p></div><div class="os-fx-hint ts-hint">别慌，这是个彩蛋 · 按任意键或点击唤醒</div>');
+    var done = false, timer = setTimeout(wake, 5000);
     function wake() {
-      if (ov.parentNode) ov.parentNode.removeChild(ov);
-      ctx.inp.removeEventListener('keydown', wake);
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      document.removeEventListener('keydown', onKey, true);
+      ov.removeEventListener('click', wake);
+      ov.classList.add('out');
+      setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 320);
     }
-    ctx.inp.addEventListener('keydown', wake);
-    setTimeout(wake, 5000);
+    function onKey(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      wake();
+    }
+    // 延后一拍再挂键盘：免得触发 exit 的那次回车把黑幕直接打醒
+    setTimeout(function () { if (!done) document.addEventListener('keydown', onKey, true); }, 0);
+    ov.addEventListener('click', wake);
   }
 
   var NEO = [
@@ -432,16 +438,19 @@
       '  <span class="ok">趣味</span>  neofetch · matrix · theme [light|dark] · sudo · konami · exit',
       '  <span class="ok">打开</span>  team 通讯录 · docs 访达 · cases Safari'
     ],
-    about: ['定位      <span class="hl">Aunger 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'],
     roadmap: ['[1] 访达回归文件管理 — OS磁盘 读写、备份与还原', '[2] 小游戏与桌面体验持续打磨']
   };
+  // about 走实时拼接（英文名改了也跟着变）
+  function termAbout() {
+    return ['定位      <span class="hl">' + termEsc(tBrand()) + ' 的个人主页</span>', '理念      更多内容，欢迎探索。分享与记录，<span class="hl">都在其中</span>。', '<span class="dim"># 只要敢突破，就是了不起。</span>'];
+  }
 
   // Tab 补全候选
   var TERM_ORDER = ['help','about','stats','roadmap','ls','cd','find','open','reveal','whoami','date','uname','echo','neofetch','matrix','theme','sudo','konami','exit','team','docs','cases','clear'];
 
   function termRun(v, out, ctx) {
     var raw = String(v).trim();
-    var cmd = raw.toLowerCase().replace(/^aunger\s+--?/, '');
+    var cmd = raw.toLowerCase().replace(tUserRe(), '');
     var sp = cmd.indexOf(' ');
     var name = sp > -1 ? cmd.slice(0, sp) : cmd;
     var arg = sp > -1 ? cmd.slice(sp + 1).trim() : '';
@@ -454,7 +463,8 @@
     }
 
     if (name === 'clear' || name === 'cls') { out.innerHTML = ''; return; }
-    if (TERM_CMDS[name]) { lines = TERM_CMDS[name]; }
+    if (name === 'about') { lines = termAbout(); }
+    else if (TERM_CMDS[name]) { lines = TERM_CMDS[name]; }
     else if (name === 'stats' || name === 'neofetch') {
       if (!needFs()) return;
       F.ready().then(function () { return Promise.all([F.usage(), F.list('disk'), F.list('trash')]); })
@@ -462,8 +472,8 @@
           var u = r[0], dirN = r[1].filter(function (m) { return m.kind === 'dir'; }).length, fileN = r[1].filter(function (m) { return m.kind === 'file'; }).length;
           T(name === 'neofetch'
             ? NEO.map(function (l) { return '<span class="accent">' + l + '</span>'; }).concat([
-                '', '<span class="hl">aunger@os</span><span class="dim"> -----------------</span>',
-                'OS      <span class="hl">Aunger OS v2026.06</span>',
+                '', '<span class="hl">' + termEsc(tUser()) + '@os</span><span class="dim"> -----------------</span>',
+                'OS      <span class="hl">' + termEsc(tBrand()) + ' OS v2026.06</span>',
                 'Disk    <span class="ok">' + termEsc(fmtSize(u.bytes)) + '</span> / ' + termEsc(fmtSize(u.quota)),
                 'Theme   <span class="ok">' + (ctx.el.classList.contains('term-light') ? 'light' : 'dark') + '</span>'
               ])
@@ -475,9 +485,9 @@
         }).catch(function () { T(['<span class="dim">读取 OS磁盘失败。</span>']); });
       return;
     }
-    else if (name === 'whoami') { lines = ['<span class="hl">aunger</span> — 本站主人，爱折腾、爱分享的一个人。']; }
+    else if (name === 'whoami') { lines = ['<span class="hl">' + termEsc(tUser()) + '</span> — 本站主人，爱折腾、爱分享的一个人。']; }
     else if (name === 'date') { lines = [new Date().toLocaleString('zh-CN', { hour12: false })]; }
-    else if (name === 'uname') { lines = ['Darwin AungerOS 26.0.0 root:xnu-0~1/RELEASE_ARM64 · 一台跑在浏览器里的"电脑"']; }
+    else if (name === 'uname') { lines = ['Darwin ' + termEsc(tBrand()) + 'OS 26.0.0 root:xnu-0~1/RELEASE_ARM64 · 一台跑在浏览器里的"电脑"']; }
     else if (name === 'echo') { lines = [termEsc(arg)]; }
     else if (name === 'ls') {
       if (!needFs()) return;
@@ -564,7 +574,7 @@
     }
     else if (name === 'sudo') {
       if (/rm\s+-rf\s+\//.test(arg)) lines = ['<span class="dim">sudo: 拒绝执行。这里是个人主页，不是你的生产服务器。</span>'];
-      else lines = ['<span class="dim">[sudo] aunger 的密码：</span>', '<span class="dim">sorry, try again.</span>', '权限不足：需要管理员权限。<span class="dim">（彩蛋：试试 konami）</span>'];
+      else lines = ['<span class="dim">[sudo] ' + termEsc(tUser()) + ' 的密码：</span>', '<span class="dim">sorry, try again.</span>', '权限不足：需要管理员权限。<span class="dim">（彩蛋：试试 konami）</span>'];
     }
     else { lines = ['zsh: command not found: ' + termEsc(raw) + '<span class="dim">（试试 help）</span>']; }
 
@@ -575,7 +585,7 @@
     term: { title: 'aunger —— -zsh —— 80×24', klass: 'app-term', width: 600, height: 420, html: termHtml() },
     doc:  { title: '文档', klass: 'app-finder', width: 900, height: 660, html: finderHtml(), barHtml: finderBar },
     fx:   { title: 'Safari · 浏览器', klass: 'app-web', width: 980, height: 680, html: browserHtml(), barHtml: webBar },
-    team: { title: '通讯录', klass: 'app-ct', width: 680, height: 640, html: contactsHtml(), barHtml: ctBar },
+    team: { title: '通讯录', klass: 'app-ct', width: 680, height: 640, html: '<div class="contacts" data-ct-root></div>', barHtml: ctBar },
   };
 
   function wire(id, el) {
@@ -589,6 +599,9 @@
         state: { lastFind: [], dir: 'disk' },
         reduce: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       };
+      // 英文名（品牌名）改了：提示符 / 标题 / 开机横幅跟着换
+      refreshTermChrome(el);
+      document.addEventListener('xz-contacts', function () { if (el.isConnected) refreshTermChrome(el); });
       body.addEventListener('click', function (e) {
         if (!window.getSelection().toString()) inp.focus();
       });
@@ -610,7 +623,7 @@
         }
         // Tab 补全命令名
         if (e.key === 'Tab') {
-          var cur = inp.value.trim().toLowerCase().replace(/^aunger\s+--?/, '');
+          var cur = inp.value.trim().toLowerCase().replace(tUserRe(), '');
           if (!cur) return;
           e.preventDefault();
           var m = TERM_ORDER.filter(function (c) { return c.indexOf(cur) === 0; });
@@ -622,7 +635,7 @@
         var v = inp.value.trim();
         var echo = document.createElement('p');
         echo.className = 'ln';
-        echo.innerHTML = '<span class="prompt">aunger@os</span> <span class="dim">~</span> $ <span class="cmd">' + termEsc(inp.value) + '</span>';
+        echo.innerHTML = '<span class="prompt">' + termEsc(tUser()) + '@os</span> <span class="dim">~</span> $ <span class="cmd">' + termEsc(inp.value) + '</span>';
         out.appendChild(echo);
         if (v) { hist.push(v); hi = hist.length; termRun(v, out, ctx); }
         inp.value = '';
@@ -1199,7 +1212,7 @@
           var d = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
           var u = URL.createObjectURL(blob), a = document.createElement('a');
           a.href = u;
-          a.download = 'aunger-disk-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+          a.download = tUser() + '-disk-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
           document.body.appendChild(a); a.click();
           setTimeout(function () { try { a.remove(); URL.revokeObjectURL(u); } catch (e) {} }, 1500);
           fsToast('备份已导出到本机下载目录（' + fmtSize(blob.size) + '）');
@@ -2161,11 +2174,109 @@
       }
     }
     if (id === 'team') {
-      var callAudio = null;
-      var callTimer = null;
-      var callRun = 0;
-      var callScreen = el.querySelector('.ct-call-screen');
-      var callStatus = el.querySelector('.ct-call-status');
+      var bodyEl = el.querySelector('.win-body');
+      var sel = 'me';
+      var ed = null;      // 编辑态：{ id: 'me'|联系人id|'new', file, clearAv, avPrev }
+      var callAudio = null, callTimer = null, callRun = 0;
+
+      function XC() { return window.XZContacts || null; }
+      function avOf(id, raw) { return XC() ? XC().avatar(id, !!raw) : ''; }
+      function errMsg(msg) {
+        var n = el.querySelector('.ct-edit-err');
+        if (n) { n.textContent = msg || ''; n.hidden = !msg; }
+      }
+      function editorHtml() {
+        var X = XC();
+        var isNew = ed.id === 'new';
+        var p = isNew ? { nm: '', en: '', role: '', bio: '', loc: '' } : (X.find(ed.id) || { nm: '', en: '', role: '', bio: '', loc: '' });
+        var avSrc = ed.avPrev || (isNew ? CT_AV_EMPTY : (ed.clearAv ? avOf(ed.id, true) : avOf(ed.id)));
+        var title = isNew ? '新增联系人' : (ed.id === 'me' ? '编辑我的名片' : '编辑名片');
+        return '<div class="ct-edit" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+          '<div class="ct-edit-box">' +
+            '<h4>' + title + '</h4>' +
+            '<div class="ct-edit-av">' +
+              '<img data-ct-avimg src="' + avSrc + '" alt="头像预览" />' +
+              '<div class="ct-edit-avacts">' +
+                '<button type="button" class="ct-btn" data-ct-avpick>更换头像</button>' +
+                '<button type="button" class="ct-btn" data-ct-avrm>恢复默认头像</button>' +
+                '<input type="file" accept="image/*" data-ct-avfile hidden />' +
+              '</div>' +
+            '</div>' +
+            '<label class="ct-f"><span>姓名</span><input type="text" maxlength="24" data-ct-f="nm" value="' + escAttr(p.nm) + '" placeholder="如 张三" /></label>' +
+            (ed.id === 'me'
+              ? '<label class="ct-f"><span>英文名 <i>锁屏显示为「英文名 OS」，留空回退 Aunger OS</i></span><input type="text" maxlength="24" data-ct-f="en" value="' + escAttr(p.en) + '" placeholder="如 Jesen" /></label>'
+              : '<label class="ct-f"><span>英文名</span><input type="text" maxlength="24" data-ct-f="en" value="' + escAttr(p.en) + '" placeholder="如 Jesen" /></label>') +
+            '<label class="ct-f"><span>头衔</span><input type="text" maxlength="40" data-ct-f="role" value="' + escAttr(p.role) + '" /></label>' +
+            '<label class="ct-f"><span>简介</span><textarea rows="2" maxlength="120" data-ct-f="bio">' + escHtml(p.bio) + '</textarea></label>' +
+            '<label class="ct-f"><span>坐标</span><input type="text" maxlength="40" data-ct-f="loc" value="' + escAttr(p.loc) + '" /></label>' +
+            '<p class="ct-edit-err" hidden></p>' +
+            '<div class="ct-edit-acts">' +
+              (!isNew && ed.id !== 'me' ? '<button type="button" class="ct-btn ct-btn-danger" data-ct-del>删除联系人</button>' : '') +
+              '<span class="sp"></span>' +
+              '<button type="button" class="ct-btn" data-ct-cancel>取消</button>' +
+              '<button type="button" class="ct-btn ct-btn-pri" data-ct-save>保存</button>' +
+            '</div>' +
+            '<p class="ct-edit-tip">头像与资料只存在本机浏览器，不上传、不占站点流量</p>' +
+          '</div>' +
+        '</div>';
+      }
+      function paint() {
+        var X = XC();
+        if (!X) { bodyEl.innerHTML = '<div class="contacts"><p style="padding:20px">通讯录模块尚未就绪，请刷新页面</p></div>'; return; }
+        var ppl = X.people();
+        var has = false;
+        for (var i = 0; i < ppl.length; i++) if (ppl[i].id === sel) has = true;
+        if (!has) sel = 'me';
+        var list = ppl.map(function (m) {
+          return '<button class="ct-item' + (m.id === sel ? ' on' : '') + '" data-ct="' + escAttr(m.id) + '">' +
+            '<span class="mini"><img src="' + avOf(m.id) + '" alt="" /></span>' +
+            '<span class="nm-wrap">' + escHtml(m.nm) + '</span></button>';
+        }).join('');
+        var cards = ppl.map(function (m) {
+          var callAttr = m.id === 'me' ? ' data-call="me"' : '';
+          return '<div class="ct-card" data-card="' + escAttr(m.id) + '"' + (m.id === sel ? '' : ' style="display:none"') + '>' +
+            '<img class="big-avatar" src="' + avOf(m.id) + '" alt="' + escAttr(m.nm) + ' 头像" />' +
+            '<h3>' + escHtml(m.nm) + (m.isMe ? '<span class="ct-badge-me">本人</span>' : '') + '</h3>' +
+            (m.en ? '<p class="ct-en">' + escHtml(m.en) + '</p>' : '') +
+            '<p class="role">' + escHtml(m.role) + '</p>' +
+            '<div class="ct-actions">' +
+            '<button class="ct-action" type="button" aria-label="信息"><img src="os/icons/ctl/ct-msg.svg" alt="" /></button>' +
+            '<button class="ct-action ct-call-action" type="button" aria-label="拨打' + escAttr(m.nm) + '"' + callAttr + '><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
+            '<button class="ct-action" type="button" aria-label="视频"><img src="os/icons/ctl/ct-video.svg" alt="" /></button>' +
+            '<button class="ct-action" type="button" aria-label="邮件"><img src="os/icons/ctl/ct-mail.svg" alt="" /></button>' +
+            '</div>' +
+            '<div class="ct-group">' +
+            '<div class="fld"><span class="k">简介</span><span class="v">' + escHtml(m.bio) + '</span></div>' +
+            '<div class="fld"><span class="k">坐标</span><span class="v">' + escHtml(m.loc) + '</span></div>' +
+            '</div></div>';
+        }).join('');
+        var me = X.me();
+        bodyEl.innerHTML = '<div class="contacts">' +
+          '<nav class="ct-list">' + list + '<p class="ct-count">' + ppl.length + ' 张名片</p></nav>' +
+          '<div class="ct-detail">' + cards +
+          '<div class="ct-call-screen" hidden>' +
+          '<div class="ct-call-orb"><span></span><span></span><img class="ct-call-avatar" src="' + avOf('me') + '" alt="" /></div>' +
+          '<p class="ct-call-chip">音频通话</p>' +
+          '<h3 class="ct-call-name">' + escHtml(me.nm) + '</h3>' +
+          '<p class="ct-call-status">正在呼叫...</p>' +
+          '<button class="ct-hang" type="button" aria-label="挂断"><img src="os/icons/ctl/ct-call.svg" alt="" /></button>' +
+          '</div></div>' +
+          (ed ? editorHtml() : '') +
+          '</div>';
+      }
+      function openEditor(id) {
+        ed = { id: id, file: null, clearAv: false, avPrev: '' };
+        paint();
+        var inp = el.querySelector('.ct-edit input[data-ct-f="nm"]');
+        if (inp) { try { inp.focus(); } catch (e) {} }
+      }
+      function closeEditor() {
+        if (ed && ed.avPrev) { try { URL.revokeObjectURL(ed.avPrev); } catch (e) {} }
+        ed = null;
+      }
+      function callEls() {
+        return { screen: el.querySelector('.ct-call-screen'), status: el.querySelector('.ct-call-status') };
+      }
       function stopCallAudio() {
         if (callAudio) {
           try {
@@ -2183,23 +2294,25 @@
         }
       }
       function showContactCard(key) {
-        if (callScreen) callScreen.hidden = true;
+        var cs = callEls();
+        if (cs.screen) cs.screen.hidden = true;
         el.querySelectorAll('.ct-card').forEach(function (c) {
           c.style.display = c.getAttribute('data-card') === key ? '' : 'none';
         });
       }
       function setCallState(text, cls) {
-        if (!callScreen || !callStatus) return;
-        callScreen.classList.remove('dialing', 'connected', 'ended');
-        callScreen.classList.add(cls);
-        callStatus.textContent = text;
+        var cs = callEls();
+        if (!cs.screen || !cs.status) return;
+        cs.screen.classList.remove('dialing', 'connected', 'ended');
+        cs.screen.classList.add(cls);
+        cs.status.textContent = text;
       }
       function hangUp(run) {
         if (run && run !== callRun) return;
         callRun += 1;
         stopCallAudio();
         setCallState('已挂断', 'ended');
-        callTimer = setTimeout(function () { showContactCard('dashi'); }, 900);
+        callTimer = setTimeout(function () { showContactCard(sel); }, 900);
       }
       function scheduleClipEnd(run, done, ms) {
         if (callTimer) clearTimeout(callTimer);
@@ -2223,14 +2336,15 @@
           if (run === callRun) scheduleClipEnd(run, done, ms);
         });
       }
-      function startDashiCall() {
+      function startMeCall() {
         callRun += 1;
         var run = callRun;
         stopCallAudio();
         showContactCard('');
-        if (callScreen) {
-          callScreen.hidden = false;
-          callScreen.scrollIntoView({ block: 'start' });
+        var cs = callEls();
+        if (cs.screen) {
+          cs.screen.hidden = false;
+          cs.screen.scrollIntoView({ block: 'start' });
         }
         setCallState('正在呼叫...', 'dialing');
         playClip(new Audio(CALL_DIALING), run, CALL_DIALING_MS, function () {
@@ -2238,26 +2352,90 @@
           playClip(new Audio(CALL_CONNECTED), run, CALL_CONNECTED_MS, function () { hangUp(run); });
         });
       }
-      el.querySelectorAll('.ct-item').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var key = b.getAttribute('data-ct');
-          callRun += 1;
-          stopCallAudio();
-          if (callScreen) callScreen.hidden = true;
-          el.querySelectorAll('.ct-item').forEach(function (x) { x.classList.toggle('on', x === b); });
-          el.querySelectorAll('.ct-card').forEach(function (c) {
-            c.style.display = c.getAttribute('data-card') === key ? '' : 'none';
+      function saveEditor() {
+        var X = XC();
+        if (!ed || !X) return;
+        var box = el.querySelector('.ct-edit');
+        if (!box) return;
+        var val = function (k) { var n = box.querySelector('[data-ct-f="' + k + '"]'); return n ? n.value : ''; };
+        var vals = { nm: val('nm'), en: val('en'), role: val('role'), bio: val('bio'), loc: val('loc') };
+        if (!String(vals.nm).replace(/\s+/g, '')) {
+          errMsg('姓名不能为空');
+          var inp = box.querySelector('[data-ct-f="nm"]');
+          if (inp) inp.focus();
+          return;
+        }
+        errMsg('');
+        var isNew = ed.id === 'new';
+        var target = isNew ? X.add(vals) : (X.update(ed.id, vals), ed.id);
+        var after = function () { closeEditor(); sel = target; paint(); };
+        if (ed.file) {
+          X.setAvatar(target, ed.file).then(after, function (err) {
+            var m = err && err.message;
+            if (isNew) { closeEditor(); sel = target; paint(); }
+            else errMsg(m === 'toobig' ? '头像图片超过 20MB，请换一张小一点的' : '头像保存失败（可能图片格式不支持或存储空间不足）');
           });
-        });
+        } else if (ed.clearAv) {
+          X.clearAvatar(target).then(after, after);
+        } else {
+          after();
+        }
+      }
+      el.addEventListener('click', function (e) {
+        var t = e.target;
+        var it = t.closest('.ct-item[data-ct]');
+        if (it) { if (!ed) { sel = it.getAttribute('data-ct'); paint(); } return; }
+        if (t.closest('[data-ct-edit]')) { if (!ed && XC()) openEditor(sel); return; }
+        if (t.closest('[data-ct-add]')) { if (!ed && XC()) openEditor('new'); return; }
+        if (t.closest('[data-ct-cancel]')) { closeEditor(); paint(); return; }
+        if (t.closest('[data-ct-del]')) {
+          if (!ed || ed.id === 'me' || ed.id === 'new') return;
+          var who = XC() && XC().find(ed.id);
+          if (!who) { closeEditor(); paint(); return; }
+          if (!window.confirm('删除「' + who.nm + '」这张名片？')) return;
+          var did = ed.id;
+          closeEditor();
+          XC().remove(did);
+          if (sel === did) sel = 'me';
+          paint();
+          return;
+        }
+        if (t.closest('[data-ct-avpick]')) {
+          var fi = el.querySelector('.ct-edit input[data-ct-avfile]');
+          if (fi) { fi.value = ''; fi.click(); }
+          return;
+        }
+        if (t.closest('[data-ct-avrm]')) {
+          if (!ed) return;
+          if (ed.avPrev) { try { URL.revokeObjectURL(ed.avPrev); } catch (err) {} }
+          ed.file = null; ed.avPrev = ''; ed.clearAv = true;
+          var im = el.querySelector('[data-ct-avimg]');
+          if (im) im.src = ed.id === 'new' ? CT_AV_EMPTY : avOf(ed.id, true);
+          return;
+        }
+        if (t.closest('[data-ct-save]')) { saveEditor(); return; }
+        if (t.closest('.ct-call-action[data-call]')) { startMeCall(); return; }
+        if (t.closest('.ct-hang')) { hangUp(); return; }
       });
-      el.querySelectorAll('[data-call="dashi"]').forEach(function (b) {
-        b.addEventListener('click', function (e) {
-          e.preventDefault();
-          startDashiCall();
-        });
+      el.addEventListener('change', function (e) {
+        var inp = e.target;
+        if (!inp || !inp.matches || !inp.matches('input[data-ct-avfile]')) return;
+        var f = inp.files && inp.files[0];
+        if (!f || !ed) return;
+        if (!/^image\//.test(f.type || '')) { errMsg('请选择图片文件'); return; }
+        if (ed.avPrev) { try { URL.revokeObjectURL(ed.avPrev); } catch (err) {} }
+        ed.file = f; ed.clearAv = false;
+        ed.avPrev = URL.createObjectURL(f);
+        var im = el.querySelector('[data-ct-avimg]');
+        if (im) im.src = ed.avPrev;
+        errMsg('');
       });
-      var hang = el.querySelector('.ct-hang');
-      if (hang) hang.addEventListener('click', function () { hangUp(); });
+      // 换头像（异步读库完毕）/ 另一标签页改名片：未在编辑中就重绘
+      document.addEventListener('xz-contacts', function () {
+        if (!el.isConnected || ed) return;
+        paint();
+      });
+      paint();
     }
   }
 

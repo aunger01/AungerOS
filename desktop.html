@@ -74,9 +74,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="stylesheet" href="os/os.css?v=20261229-17" />
-<link rel="stylesheet" href="os/appstyles.css?v=20261229-17" />
-<link rel="stylesheet" href="os/miniapps.css?v=20261229-17" />
+<link rel="stylesheet" href="os/os.css?v=20261229-71" />
+<link rel="stylesheet" href="os/appstyles.css?v=20261229-71" />
+<link rel="stylesheet" href="os/miniapps.css?v=20261229-71" />
 <link rel="stylesheet" href="offline.css?v=20261229-17" />
 <script>
   // 设备路由：手机访问时进入 iOS 版（加 ?mac=1 可强制留在桌面版）
@@ -95,10 +95,24 @@
   <div class="lock-date" id="lock-date">--</div>
   <div class="lock-time" id="lock-time">--:--</div>
   <div class="lock-user">
-    <img src="os/avatars/start.jpg?v=20261210-1" alt="Aunger" />
-    <p>Aunger OS</p>
-    <button class="lock-enter" id="lock-enter" type="button">进入 Aunger OS</button>
+    <img id="lock-av" src="os/avatars/start.jpg?v=20261210-1" alt="Aunger" />
+    <p id="lock-name">Aunger</p>
+    <button class="lock-enter" id="lock-enter" type="button" data-brand-enter>进入 Aunger OS</button>
   </div>
+  <script>
+    // 我的名片 · 锁屏文案：首帧读英文名显示「{英文名} OS」（空回退 Aunger OS）；头像与数据由 os/contacts.js 接管
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('xz.contacts.v1') || '{}') || {};
+        var en = (c.me && typeof c.me.en === 'string') ? c.me.en.replace(/^\s+|\s+$/g, '') : '';
+        if (en) {
+          document.getElementById('lock-name').textContent = en;
+          document.getElementById('lock-enter').textContent = '进入 ' + en + ' OS';
+          document.title = en + ' OS';
+        }
+      } catch (e) {}
+    })();
+  </script>
 </div>
 
 <!-- ===================== 菜单栏 ===================== -->
@@ -106,7 +120,7 @@
   <button class="menu-brand" type="button" data-menu="brand" aria-haspopup="menu">
     <img class="logo-ic logo-ic-light" src="os/icons/aunger-32-v3.png?v=20261218-2" alt="Aunger" />
     <img class="logo-ic logo-ic-dark" src="os/icons/aunger-32-dark-v4.png?v=20261223-1" alt="" aria-hidden="true" />
-    <span class="app-name">Aunger OS</span>
+    <span class="app-name" data-brand-os>Aunger OS</span>
   </button>
   <span class="menu">文件</span>
   <span class="menu">编辑</span>
@@ -145,21 +159,22 @@
 
 <!-- ===================== 脚本 ===================== -->
 <script src="image-slot.js"></script>
-<script src="os/wm.js?v=20261225-50"></script>
+<script src="os/wm.js?v=20261229-69"></script>
 <script src="os/fs.js?v=20261225-50"></script>
+<script src="os/contacts.js?v=20261229-71"></script>
 <script src="os/sysvol.js?v=20261225-53"></script>
-<script src="os/apps.js?v=20261225-53"></script>
+<script src="os/apps.js?v=20261229-71"></script>
 <script src="os/desk.js?v=20261225-52"></script>
 <script src="os/statusbar.js?v=20261214-18"></script>
-<script src="os/launchpad.js?v=20261228-13"></script>
+<script src="os/launchpad.js?v=20261229-71"></script>
 <script src="os/dock.js?v=20261225-53"></script>
 <script src="os/wallpaper.js?v=20261218-14"></script>
 <script src="os/notes.js?v=20261215-29"></script>
 <script src="os/widgets.js?v=20261215-29"></script>
-<script src="os/menu.js?v=20261225-37"></script>
+<script src="os/menu.js?v=20261229-71"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
-<script src="offline-list.js?v=20261229-17"></script>
+<script src="offline-list.js?v=20261229-71"></script>
 <script src="offline-ui.js?v=20261222-7"></script>
 <script>
   // 锁屏：时钟 + 解锁

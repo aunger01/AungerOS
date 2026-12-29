@@ -167,6 +167,26 @@
               '</div>' +
               '<input type="file" class="s-file" accept="image/*" tabindex="-1" aria-hidden="true" />' +
             '</div>' +
+            '<div class="s-sub">我的名片</div>' +
+            '<div class="s-me">' +
+              '<img class="s-me-av" data-meav src="os/avatars/aunger.jpg?v=20261210-2" alt="头像预览" />' +
+              '<div class="s-me-txt">' +
+                '<b>我的头像<small>换了它，锁屏、通讯录本人卡与我的名片一起换</small></b>' +
+                '<div class="s-me-acts">' +
+                  '<button type="button" class="s-cus-btn" data-meavchg>更换头像</button>' +
+                  '<button type="button" class="s-cus-btn s-cus-rm" data-meavrm>恢复默认</button>' +
+                '</div>' +
+              '</div>' +
+              '<input type="file" class="s-mefile" accept="image/*" tabindex="-1" aria-hidden="true" />' +
+            '</div>' +
+            '<div class="s-me-en">' +
+              '<label class="s-me-lab" for="s-meen-inp">锁屏显示名（英文名）</label>' +
+              '<div class="s-me-inrow">' +
+                '<input type="text" id="s-meen-inp" class="s-me-inp" data-meen maxlength="24" placeholder="Aunger" autocomplete="off" />' +
+                '<button type="button" class="s-cus-btn s-me-save" data-mesave disabled>保存</button>' +
+              '</div>' +
+              '<small class="s-me-tip">锁屏显示为「英文名 OS」，如 Jesen → Jesen OS；留空回退 Aunger OS。改名后全站品牌文案（菜单栏、关于、终端提示符等）一起跟着变。姓名、头衔、简介等到通讯录里改。</small>' +
+            '</div>' +
           '</section>' +
           '<section class="s-pane" data-pane="desk">' +
             '<h2 class="s-h">桌面与程序坞</h2>' +
@@ -243,7 +263,7 @@
           '<section class="s-pane" data-pane="about">' +
             '<h2 class="s-h">关于</h2>' +
             '<div class="s-about">' +
-              '<div class="s-about-row"><span>系统</span><b>Aunger OS · 桌面版</b></div>' +
+              '<div class="s-about-row"><span>系统</span><b><span data-brand-os>Aunger OS</span> · 桌面版</b></div>' +
               '<div class="s-about-row"><span>启动台应用</span><b>13 个</b></div>' +
               '<div class="s-about-row"><span>程序坞图标</span><b class="s-about-dock">' + dk.default.length + ' / ' + dk.max + '</b></div>' +
               '<div class="s-about-row"><span>桌面小组件</span><b class="s-about-wk">4 / 4</b></div>' +
@@ -253,7 +273,7 @@
             '<button type="button" class="s-reset">恢复默认设置</button>' +
             '<div class="s-gh">' +
               '<a class="s-gh-ico" href="https://github.com/aunger01/AungerOS" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">' + ICON_GITHUB + '</a>' +
-              '<span class="s-gh-txt">© 2026 Aunger OS. All Rights Reserved.</span>' +
+              '<span class="s-gh-txt" data-brand-copy>© 2026 Aunger OS. All Rights Reserved.</span>' +
             '</div>' +
           '</section>' +
         '</div>' +
@@ -356,7 +376,23 @@
           : '支持 JPG / PNG / WebP / GIF，自动压缩到长边 2560px 内，仅存本机、不上传';
       }
     }
+    // 我的名片（头像 + 英文名）：与 os/contacts.js 的 XZContacts 同步
+    if (window.XZContacts) {
+      var XC = window.XZContacts, mm = XC.me();
+      var av = el.querySelector('[data-meav]');
+      if (av) { var wantAv = XC.avatar('me'); if (av.getAttribute('src') !== wantAv) av.src = wantAv; }
+      var rm = el.querySelector('[data-meavrm]');
+      if (rm) rm.disabled = !XC.hasCustom('me');
+      var enInp = el.querySelector('[data-meen]');
+      if (enInp && document.activeElement !== enInp) enInp.value = mm.en;
+      var enSv = el.querySelector('[data-mesave]');
+      if (enSv && enInp) enSv.disabled = meEnNorm(enInp.value) === (mm.en || '');
+      if (XC.applyBrand) XC.applyBrand();   // 关于页 / 版权行等 data-brand* 文案同步
+    }
   }
+
+  // 英文名规范化：压缩空白、去首尾
+  function meEnNorm(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, ''); }
 
   function toast(el, msg) {
     var t = el.querySelector('.s-toast');
@@ -450,6 +486,19 @@
         else toast(el, '离线模块尚未就绪，请刷新页面重试');
         return;
       }
+      // 我的名片：保存锁屏英文名（显式点「保存」或回车；点完同步到通讯录本人卡 / 锁屏 / 全站品牌文案）
+      if (e.target.closest('[data-mesave]')) { saveMeEn(); return; }
+      // 我的名片：换头像 / 恢复默认头像
+      if (e.target.closest('[data-meavchg]')) {
+        var mf = el.querySelector('.s-mefile');
+        if (mf) { mf.value = ''; mf.click(); }
+        return;
+      }
+      if (e.target.closest('[data-meavrm]')) {
+        if (!window.XZContacts) { toast(el, '名片模块尚未就绪，请刷新页面重试'); return; }
+        window.XZContacts.clearAvatar('me').then(function () { sync(el); toast(el, '已恢复默认头像'); });
+        return;
+      }
       var svb = e.target.closest('[data-sv-uninstall],[data-sv-install]');
       if (svb) {
         var Vsv = window.XZSysVol;
@@ -502,6 +551,45 @@
         toast(el, m === 'toobig' ? '图片超过 40MB，请换一张小一点的' : '无法保存这张图片（可能存储空间不足或浏览器受限）');
       });
     });
+    // 我的名片：选头像（压缩 → 存 IndexedDB → 广播 xz-contacts，锁屏 / 通讯录跟着换）
+    var meFile = el.querySelector('.s-mefile');
+    if (meFile) meFile.addEventListener('change', function () {
+      var f = meFile.files && meFile.files[0];
+      if (!f || !window.XZContacts) return;
+      toast(el, '正在处理头像…');
+      window.XZContacts.setAvatar('me', f).then(function (r) {
+        sync(el);
+        var kb = function (n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; };
+        toast(el, r.compressed ? ('已压缩 ' + kb(r.origSize) + ' → ' + kb(r.size) + ' 并换好头像') : ('已换好头像（' + kb(r.size) + '）'));
+      }).catch(function (err) {
+        var m = err && err.message;
+        toast(el, m === 'toobig' ? '图片超过 20MB，请换一张小一点的' : m === 'notimage' ? '请选择图片文件' : '无法保存这张图片（可能存储空间不足或浏览器受限）');
+      });
+    });
+    // 我的名片：锁屏英文名（点「保存」或回车才存；输入时只更新按钮可用态）
+    var meEn = el.querySelector('[data-meen]');
+    var meEnSave = el.querySelector('[data-mesave]');
+    function refreshMeSave() {
+      if (meEnSave && meEn && window.XZContacts) meEnSave.disabled = meEnNorm(meEn.value) === (window.XZContacts.me().en || '');
+    }
+    function saveMeEn() {
+      if (!window.XZContacts || !meEn) return;
+      var v = meEnNorm(meEn.value);
+      var cur = window.XZContacts.me().en || '';
+      if (v === cur) { refreshMeSave(); return; }
+      window.XZContacts.saveMe({ en: v });
+      meEn.value = v;
+      meEn.blur();
+      sync(el);
+      toast(el, v ? ('已保存，锁屏显示「' + v + ' OS」，通讯录同步更新') : '已清空英文名，锁屏回退 Aunger OS');
+    }
+    if (meEn) {
+      meEn.addEventListener('input', refreshMeSave);
+      meEn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); saveMeEn(); }
+      });
+    }
+    document.addEventListener('xz-contacts', function () { if (el.isConnected) sync(el); });
     // 首帧后 XZWall 从 IndexedDB 读完图会派发 xz-wall，刷新缩略图
     document.addEventListener('xz-wall', function () { if (el.isConnected) sync(el); });
     document.addEventListener('xz-widgets', function () { if (el.isConnected) sync(el); });

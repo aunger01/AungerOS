@@ -1407,6 +1407,37 @@
 .s-cus-btn.s-cus-rm:hover { background: #fff4f4; border-color: rgba(170, 90, 90, 0.3); }
 .s-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
+/* 系统设置 ▸ 外观 · 我的名片（2026-12-29，数据在 os/contacts.js） */
+.s-me { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.s-me-av { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; flex: none; background: #e7ebf5; box-shadow: 0 2px 8px rgba(30, 45, 75, 0.18); }
+.s-me-txt { flex: 1; min-width: 0; }
+.s-me-txt b { display: block; font-size: 12.5px; color: #232a3a; }
+.s-me-txt b small { display: block; font-weight: 500; font-size: 11px; color: #7a8294; margin-top: 2px; line-height: 1.45; }
+.s-me-acts { display: flex; gap: 7px; margin-top: 6px; }
+.s-cus-btn[disabled] { opacity: 0.45; cursor: default; }
+.s-cus-btn[disabled]:hover { background: rgba(255, 255, 255, 0.8); border-color: rgba(40, 55, 90, 0.12); }
+.s-me-en { margin-top: 12px; }
+.s-me-lab { display: block; font-size: 11.5px; font-weight: 700; color: #6a7186; margin-bottom: 4px; }
+.s-me-inp {
+  width: 100%; box-sizing: border-box; padding: 6px 10px;
+  border: 1px solid rgba(40, 55, 90, 0.16); border-radius: 8px;
+  background: #fff; color: #232a3a; font: inherit; font-size: 12.5px;
+}
+.s-me-inp:focus { outline: none; border-color: #2f7cf6; }
+/* 2026-12-29：英文名显式保存 —— 输入框 + 「保存」按钮一行（未改动时按钮置灰） */
+.s-me-inrow { display: flex; align-items: center; gap: 7px; }
+.s-me-inrow .s-me-inp { flex: 1; min-width: 0; width: auto; }
+.s-me-save { flex: none; padding: 6px 14px; font-size: 12px; }
+.s-me-save:not([disabled]) { color: #fff; background: #2f7cf6; border-color: #2f7cf6; }
+.s-me-save:not([disabled]):hover { background: #1f6fe8; border-color: #1f6fe8; }
+html[data-theme="dark"] .s-me-save:not([disabled]) { color: #fff; background: #2f7cf6; border-color: #2f7cf6; }
+.s-me-tip { display: block; margin-top: 5px; font-size: 11px; line-height: 1.5; color: #7a8294; }
+.s-mefile { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+html[data-theme="dark"] .s-me-txt b { color: #e6e4ee; }
+html[data-theme="dark"] .s-me-txt b small, html[data-theme="dark"] .s-me-tip { color: #8a90a6; }
+html[data-theme="dark"] .s-me-lab { color: #a8adc0; }
+html[data-theme="dark"] .s-me-inp { background: #17161f; border-color: rgba(255, 255, 255, 0.14); color: #eceaf4; }
+
 /* 系统设置 ▸ 桌面小组件 */
 .s-wrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; }
 .s-wrow .s-note { margin: 0; flex: 1; min-width: 0; }

@@ -51,13 +51,43 @@
 }
 /* 终端强调色（neofetch 的 ASCII logo） */
 .term-body .accent { color: #b388ff; }
-/* 数字雨画布：铺满正文、不拦交互 */
-.window.app-term .win-body { position: relative; }
-.term-matrix {
-  position: absolute; top:0;right:0;bottom:0;left:0;inset:0;
-  width: 100%; height: 100%;
+/* ============ 终端彩蛋 · 全屏特效层（2026-12-29） ============
+   matrix 数字雨、exit 关机：由「窗内特效」升为整屏覆盖，挂在 body 上 fixed 铺满，
+   盖过窗口 / Dock / 菜单栏 / 启动台，层级 9000（低于 9999 的右键菜单）。 */
+.os-fx {
+  position: fixed; top:0;right:0;bottom:0;left:0;inset:0; z-index: 9000;
+  animation: os-fx-in 0.28s ease;
+}
+.os-fx.out { opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
+@keyframes os-fx-in { from { opacity: 0; } to { opacity: 1; } }
+/* 数字雨：全屏画布 + 底部一行小提示 */
+.os-fx-matrix { background: #05040a; overflow: hidden; cursor: pointer; touch-action: none; }
+.os-fx-matrix canvas { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; width: 100%; height: 100%; display: block; }
+.os-fx-hint {
+  position: absolute; left: 50%; bottom: clamp(34px, 6vh, 64px); transform: translateX(-50%);
+  color: rgba(93, 255, 154, 0.55);
+  font: 500 12px/1 var(--mono); letter-spacing: 0.6px; white-space: nowrap;
   pointer-events: none;
-  z-index: 2;
+}
+/* 关机遮罩：整屏黑幕 + 转圈 */
+.os-fx-veil {
+  background: #05040a; color: #d8d2e4;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); text-align: center; cursor: pointer; touch-action: none;
+}
+.os-fx-veil .ts-inner p { font-size: 22px; margin: 20px 0 0; letter-spacing: 4px; }
+/* 提示词独立一行、落屏底（与边框留出呼吸感），不再紧贴正文 */
+.os-fx-veil .os-fx-hint { color: #6f6781; font-size: 12px; letter-spacing: 1px; }
+.os-fx-veil .ts-spinner {
+  width: 34px; height: 34px; margin: 0 auto;
+  border: 2px solid rgba(255,255,255,0.15);
+  border-top-color: #43e97b; border-radius: 50%;
+  animation: os-fx-spin 0.9s linear infinite;
+}
+@keyframes os-fx-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .os-fx { animation: none; }
+  .os-fx-veil .ts-spinner { animation: none; }
 }
 /* 浅色主题：整窗换皮 */
 .window.app-term.term-light { background: rgba(248, 246, 252, 0.98); border-color: rgba(28, 24, 34, 0.18); }
@@ -69,23 +99,7 @@
 .window.app-term.term-light .term-body .dim { color: #8a8496; }
 .window.app-term.term-light .term-body .accent { color: #7c3aed; }
 .window.app-term.term-light .term-in { color: #111; caret-color: #0a8f45; }
-/* 关机遮罩 */
-.term-shutdown {
-  position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: 9;
-  background: #05040a; color: #d8d2e4;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--mono); text-align: center;
-}
-.term-shutdown .ts-inner p { font-size: 15px; margin: 14px 0 6px; letter-spacing: 2px; }
-.term-shutdown .ts-inner small { color: #6f6781; font-size: 11px; }
-.term-shutdown .ts-spinner {
-  width: 26px; height: 26px; margin: 0 auto;
-  border: 2px solid rgba(255,255,255,0.15);
-  border-top-color: #43e97b; border-radius: 50%;
-  animation: term-spin 0.9s linear infinite;
-}
-@keyframes term-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .term-shutdown .ts-spinner { animation: none; } }
+/* 关机遮罩样式见上方「终端彩蛋 · 全屏特效层」 */
 
 /* ============ 访达 · 文档（列表视图） ============ */
 /* 终端 reveal 命中的行：短暂高亮 */
@@ -768,6 +782,69 @@
 .ct-group .v { color: #fff; line-height: 1.7; }
 .ct-group a.fld { display: block; color: #fff; font-weight: 600; }
 .ct-group a.fld:hover { color: #ffb347; }
+
+/* ---------- 通讯录 · 我的名片 / 编辑表单（2026-12-29，数据在 os/contacts.js） ---------- */
+.contacts { position: relative; }
+.ct-bar button.pill { border: 0; cursor: pointer; font-family: inherit; line-height: 1.35; }
+.ct-bar button.pill:hover { background: rgba(28, 24, 34, 0.12); }
+.ct-badge-me {
+  display: inline-block; margin-left: 8px; vertical-align: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18); color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+}
+.ct-en { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.62); margin-top: 3px; letter-spacing: 0.02em; }
+.ct-edit {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(12, 14, 24, 0.52);
+}
+.ct-edit-box {
+  width: min(420px, 100%); max-height: 100%; overflow: auto;
+  background: #fff; color: #1c2240; border-radius: 14px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 20px 60px rgba(6, 10, 26, 0.35);
+}
+.ct-edit-box h4 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+.ct-edit-av { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ct-edit-av img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; background: #e7ebf5; flex: none; }
+.ct-edit-avacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-f { display: block; margin-top: 9px; }
+.ct-f > span { display: block; font-size: 11.5px; font-weight: 700; color: #6a7186; margin-bottom: 4px; }
+.ct-f > span i { font-style: normal; font-weight: 500; color: #959bb0; margin-left: 4px; }
+.ct-f input, .ct-f textarea {
+  width: 100%; box-sizing: border-box;
+  padding: 7px 10px; border: 1px solid rgba(40, 55, 90, 0.16); border-radius: 8px;
+  background: #f7f8fc; color: #1c2240;
+  font: inherit; font-size: 13px; line-height: 1.45; resize: vertical;
+}
+.ct-f input:focus, .ct-f textarea:focus { outline: none; border-color: #2f7cf6; background: #fff; }
+.ct-edit-err { margin: 8px 0 0; font-size: 12px; color: #c0392b; }
+.ct-edit-err[hidden] { display: none; }
+.ct-edit-acts { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
+.ct-edit-acts .sp { flex: 1; }
+.ct-btn {
+  padding: 6px 12px; border: 1px solid rgba(40, 55, 90, 0.14); border-radius: 8px;
+  background: #f4f6fb; color: #333c52;
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.ct-btn:hover { background: #fff; border-color: rgba(40, 55, 90, 0.28); }
+.ct-btn-pri { background: #2f7cf6; border-color: #2f7cf6; color: #fff; }
+.ct-btn-pri:hover { background: #2468de; border-color: #2468de; }
+.ct-btn-danger { background: #fff4f4; border-color: rgba(170, 90, 90, 0.3); color: #a94442; }
+.ct-btn-danger:hover { background: #ffe9e9; }
+.ct-edit-tip { margin: 8px 0 0; font-size: 11px; color: #959bb0; }
+html[data-theme="dark"] .ct-edit-box { background: #23222e; color: #eceaf4; }
+html[data-theme="dark"] .ct-f > span { color: #a8adc0; }
+html[data-theme="dark"] .ct-f > span i { color: #7e849a; }
+html[data-theme="dark"] .ct-f input, html[data-theme="dark"] .ct-f textarea { background: #17161f; border-color: rgba(255, 255, 255, 0.14); color: #eceaf4; }
+html[data-theme="dark"] .ct-f input:focus, html[data-theme="dark"] .ct-f textarea:focus { border-color: #5b9bff; background: #12111a; }
+html[data-theme="dark"] .ct-btn { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); color: #d6d9e6; }
+html[data-theme="dark"] .ct-btn:hover { background: rgba(255, 255, 255, 0.13); }
+html[data-theme="dark"] .ct-btn-pri { background: #2f7cf6; border-color: #2f7cf6; color: #fff; }
+html[data-theme="dark"] .ct-btn-danger { background: rgba(170, 90, 90, 0.2); border-color: rgba(200, 110, 110, 0.35); color: #f0b6b6; }
+html[data-theme="dark"] .ct-edit-tip { color: #7e849a; }
+html[data-theme="dark"] .ct-bar button.pill:hover { background: rgba(255, 255, 255, 0.18); }
 
 /* ---------- 二维码小窗 ---------- */
 .qr-win {

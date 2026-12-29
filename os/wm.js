@@ -57,6 +57,8 @@
       // 工具栏内需要真实 click / 聚焦的控件必须排除：pointer capture 会吃掉它们的 click，
       // 也会让输入框拿不到焦点（拦内其余空白区域仍可拖窗口）
       if (e.target.closest('.web-bar [data-web-add], .web-bar [data-web-share], .web-bar [data-web-new-win], .finder-bar .fl-search-wrap')) return;
+      // 通讯录顶栏「编辑」「＋」（2026-12-29）：同为需要真实 click 的控件，不能让拖拽的 pointer capture 吃掉
+      if (e.target.closest('.ct-bar [data-ct-edit], .ct-bar [data-ct-add]')) return;
       if (el.classList.contains('max')) return;
       dragging = true;
       sx = e.clientX; sy = e.clientY;

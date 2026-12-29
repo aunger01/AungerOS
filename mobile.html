@@ -22,8 +22,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Aunger OS" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="stylesheet" href="ios/ios.css?v=20261229-17" />
-<link rel="stylesheet" href="ios/ios26.css?v=20261229-17" />
+<link rel="stylesheet" href="ios/ios.css?v=20261229-71" />
+<link rel="stylesheet" href="ios/ios26.css?v=20261229-71" />
 <link rel="stylesheet" href="offline.css?v=20261229-17" />
 <script>
   // 壁纸 / 主题色：首帧前先把上次选的壁纸挂到 <html>，并同步 theme-color（内置款只切属性，渐变换色；自选照片随后由 ios/apps.js 从 IndexedDB 读图补上）
@@ -75,10 +75,24 @@
   <div class="lock-time" id="lock-time">--:--</div>
   <div class="lock-wx" id="lock-wx" hidden role="status" aria-live="polite"><span class="lock-wx-ico">◌</span><span class="lock-wx-main">正在获取天气…</span><span class="lock-wx-tag" hidden></span><span class="lock-wx-city"></span></div>
   <div class="lock-user">
-    <img src="os/avatars/start.jpg?v=20261210-1" alt="Aunger" />
-    <p>Aunger OS</p>
-    <button class="lock-enter" id="lock-enter" type="button">进入 Aunger OS</button>
+    <img id="lock-av" src="os/avatars/start.jpg?v=20261210-1" alt="Aunger" />
+    <p id="lock-name">Aunger</p>
+    <button class="lock-enter" id="lock-enter" type="button" data-brand-enter>进入 Aunger OS</button>
   </div>
+  <script>
+    // 我的名片 · 锁屏文案：首帧读英文名显示「{英文名} OS」（空回退 Aunger OS）；头像与数据由 os/contacts.js 接管
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('xz.contacts.v1') || '{}') || {};
+        var en = (c.me && typeof c.me.en === 'string') ? c.me.en.replace(/^\s+|\s+$/g, '') : '';
+        if (en) {
+          document.getElementById('lock-name').textContent = en;
+          document.getElementById('lock-enter').textContent = '进入 ' + en + ' OS';
+          document.title = en + ' OS · iOS';
+        }
+      } catch (e) {}
+    })();
+  </script>
 </div>
 
 <!-- ===================== 主屏 ===================== -->
@@ -209,12 +223,13 @@
 <!-- ===================== 脚本 ===================== -->
 <script src="image-slot.js"></script>
 <script src="os/fs.js?v=20261225-50"></script>
+<script src="os/contacts.js?v=20261229-71"></script>
 <script src="os/sysvol.js?v=20261225-53"></script>
 <script src="os/cases.js?v=20261210-3"></script>
-<script src="ios/apps.js?v=20261228-13"></script>
+<script src="ios/apps.js?v=20261229-71"></script>
 <script src="os/analytics.js?v=20261210-1"></script>
 <script src="os/presence.js?v=20261210-1"></script>
-<script src="offline-list.js?v=20261229-17"></script>
+<script src="offline-list.js?v=20261229-71"></script>
 <script src="offline-ui.js?v=20261222-7"></script>
 <script>
   // 时钟（锁屏；页内状态栏已去掉）

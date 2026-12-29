@@ -144,7 +144,7 @@
     ],
     '帮助': [
       { label: '命令速查（help）', action: showHelp },
-      { label: '关于 Aunger OS', action: showAbout },
+      { label: function () { return '关于 ' + ((window.XZContacts && window.XZContacts.brand && window.XZContacts.brand()) || 'Aunger') + ' OS'; }, action: showAbout },
       { sep: true },
       { label: '全屏：按 F11 或 显示▸进入全屏', act: 'tip' }
     ]
@@ -171,9 +171,10 @@
     var items = MENUS[key] || [];
     panel.innerHTML = items.map(function (it, idx) {
       if (it.sep) return '<div class="menu-sep" role="separator"></div>';
+      var lab = typeof it.label === 'function' ? it.label() : it.label;
       var hint = it.hint ? '<span class="menu-hint">' + esc(it.hint) + '</span>' : '';
       return '<button class="menu-item" role="menuitem" data-idx="' + idx + '" data-id="' + (it.id || '') + '" data-act="' + (it.act || '') + '">' +
-        '<span class="menu-label">' + esc(it.label) + '</span>' + hint + '</button>';
+        '<span class="menu-label">' + esc(lab) + '</span>' + hint + '</button>';
     }).join('');
     // 全屏项文案随状态变化
     syncFullscreenLabel();
