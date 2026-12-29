@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261228-5aa0e6",
+  "v": "20261229-7f24f1",
   "shell": [
     "/",
     "/index.html",
@@ -14,10 +14,10 @@ self.XZ_OFFLINE = {
     "/os/icons/aunger-64-v3.png?v=20261218-2",
     "/os/icons/music-v2.png",
     "/os/icons/aunger-64-dark-v4.png?v=20261223-1",
-    "/os/os.css?v=20261224-29",
-    "/os/appstyles.css?v=20261225-52",
-    "/os/miniapps.css?v=20261225-53",
-    "/offline.css?v=20261222-4",
+    "/os/os.css?v=20261229-17",
+    "/os/appstyles.css?v=20261229-17",
+    "/os/miniapps.css?v=20261229-17",
+    "/offline.css?v=20261229-17",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
     "/os/icons/aunger-32-dark-v4.png?v=20261223-1",
@@ -36,10 +36,10 @@ self.XZ_OFFLINE = {
     "/os/menu.js?v=20261225-37",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261228-13",
+    "/offline-list.js?v=20261229-17",
     "/offline-ui.js?v=20261222-7",
-    "/ios/ios.css?v=20261224-31",
-    "/ios/ios26.css?v=20261225-55",
+    "/ios/ios.css?v=20261229-17",
+    "/ios/ios26.css?v=20261229-17",
     "/os/icons/contacts.png",
     "/os/icons/2048.svg?v=20261215-20",
     "/os/icons/snake.svg?v=20261216-1",
@@ -74,7 +74,7 @@ self.XZ_OFFLINE = {
     "/os/cases.js?v=20261210-3",
     "/ios/apps.js?v=20261228-13"
   ],
-  "shellBytes": 2063950,
+  "shellBytes": 2070097,
   "packs": [
     {
       "id": "games",
@@ -291,16 +291,16 @@ self.XZ_OFFLINE = {
       "desc": "Ausic 音乐播放器（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用；上游为独立项目 aunger01/Ausic。",
       "files": [
         "/os/music/index.html?v=20261228-13",
-        "/os/music/style.css?v=20261228-13",
+        "/os/music/style.css?v=20261229-17",
         "/os/icons/music-v2.png?v=20261223-3",
-        "/os/music/js/store.js?v=20261228-13",
-        "/os/music/js/providers.js?v=20261228-13",
-        "/os/music/js/lx.js?v=20261228-13",
-        "/os/music/js/radio.js?v=20261228-13",
-        "/os/music/js/app.js?v=20261228-13"
+        "/os/music/js/store.js?v=20261229-17",
+        "/os/music/js/providers.js?v=20261229-17",
+        "/os/music/js/lx.js?v=20261229-17",
+        "/os/music/js/radio.js?v=20261229-17",
+        "/os/music/js/app.js?v=20261229-17"
       ],
-      "bytes": 379549
+      "bytes": 385090
     }
   ],
-  "totalBytes": 15493656
+  "totalBytes": 15505344
 };

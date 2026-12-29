@@ -54,7 +54,7 @@ input, textarea, [contenteditable="true"] {
 /* ---------- 锁屏 ---------- */
 .lockscreen {
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -67,7 +67,7 @@ input, textarea, [contenteditable="true"] {
 .lockscreen::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   z-index: -1;
   background: var(--ios-scrim);
   pointer-events: none;
@@ -117,7 +117,7 @@ input, textarea, [contenteditable="true"] {
 /* ---------- 主屏 ---------- */
 .home {
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   padding: calc(20px + env(safe-area-inset-top)) 24px 130px;
   overflow: auto;
   z-index: 10;
@@ -126,7 +126,7 @@ input, textarea, [contenteditable="true"] {
 .home::before {
   content: "";
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   z-index: -1;
   background: var(--ios-scrim);
   pointer-events: none;
@@ -224,7 +224,7 @@ body.is-locked .ios-sticker {
 /* ---------- App 全屏视图 ---------- */
 .scr {
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   z-index: 100;
   background: var(--i-bg);
   display: flex;
@@ -376,7 +376,7 @@ body.is-locked .ios-sticker {
 }
 .vthumb img {
   position: absolute;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;inset:0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -525,10 +525,10 @@ body.is-locked .ios-sticker {
 .accent { color: #b388ff; }
 /* 数字雨画布：铺满终端正文、不拦交互 */
 .term-out-m { position: relative; }
-.term-matrix { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.term-matrix { position: absolute; top:0;right:0;bottom:0;left:0;inset:0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 /* 关机彩蛋：整屏淡黑 */
 .scr.term.term-off::after {
-  content: '正在关机…'; position: absolute; inset: 0; z-index: 9;
+  content: '正在关机…'; position: absolute; top:0;right:0;bottom:0;left:0;inset:0; z-index: 9;
   background: #05040a; color: #d8d2e4;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--mono); letter-spacing: 2px;
@@ -579,3 +579,9 @@ html[data-ios-theme="dark"] .scr.music,
 html[data-ios-theme="dark"] .scr.music .ms-frame { background: #19151f; }
 html[data-ios-theme="dark"] .scr.music .nav { border-bottom-color: #19151f; }
 html[data-ios-theme="dark"] .scr.music .ms-frame { border-top: 1px solid #19151f; }
+
+/* Android 8/9 老 WebView 兼容：clamp() / min() 回退 */
+@supports not (width: min(1px, 2px)) {
+  .lock-time{font-size:80px}
+  .ios-sticker{width:128px}
+}
