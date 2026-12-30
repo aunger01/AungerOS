@@ -162,7 +162,7 @@ def build(root):
         # 样式表由首屏脚本按皮肤动态注入（<link id="skin-css"> 不在 HTML 源码里），需从内联脚本补收
         cssv = re.search(r"cssLink\.href\s*=.*?\?v=(\d{8}-\d+)", mhtml, re.S)
         if cssv:
-            for cf in ('style.css', 'style-classic.css'):
+            for cf in ('style.css', 'style-classic.css', 'layout-carpad.css'):
                 u = '/os/music/%s?v=%s' % (cf, cssv.group(1))
                 if u not in music_files:
                     music_files.append(u)
