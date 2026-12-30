@@ -123,6 +123,16 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | 双端共用子页应用（如音乐 `os/music/`） | 子页纯静态放 `os/<name>/`（自带 `index.html` + `style.css` + `js/`，可独立打开）；桌面做 `os/<name>.js` 外壳（`XZWM.open` + 懒挂 iframe）、手机在 `ios/apps.js` 写 `xxxScr()` 全屏 iframe；主题首帧走 hash `#theme=`、之后 `postMessage({type:'xz-theme', theme}, location.origin)`；两处 `?v=` 同号 + `scripts/gen_offline_list.py` 重跑；子页内的沉浸式 `#npv` 歌词只搬不复制；播放器切歌用预取直链 + `loop` 回绕检测 + MediaSession 每次 `play` 重注册锁屏切歌键（MAINTENANCE §7.8 音乐三期、§8.5） |
 | Dock 候选图标 | `os/dock.js` 的 `ITEMS`（分组 `sys`/`mini`/`link`），默认项在 `DEFAULT`，上限 `MAX=16` |
 
+### 2.7 Ausic（`os/music/`）同步规程（2026-12-30 起）
+
+`os/music/` 是独立仓库 [`aunger01/Ausic`](https://github.com/aunger01/Ausic) 的同源镜像，**Ausic 是唯一上游**；OS 这边不改播放器功能，只做「搬运 + 入口接驳」：
+
+1. **直拷同源，不再剥壳**：`js/app.js`、`js/providers.js`、`js/store.js`、`js/lx.js`、`js/radio.js`、`style.css`、`style-classic.css`、`layout-carpad.css`、`pad/index.html` 等静态资源一律从 Ausic 工作树**整文件直拷**（与 Ausic 逐字节一致）。早先同步时用来「剥掉 Tauri 壳调用」的 `_sync_ausic_web.py` **已过期作废，勿再运行**——Ausic 里 `AusicDesktop` / `DK.` / `UPD.` 等桌面、手机壳逻辑在普通浏览器里是惰性分支，留在文件里无害；剥壳只会让镜像越漂越远。
+2. **只有 `index.html` 要手工合**：OS 版保留三处 OS 侧差异——① 不引 `manifest.json` / `sw.js`（SW 不进 OS，避免与 Cloudflare 缓存叠加）；② 宿主主题桥（`#theme=` 首帧、`data-os-theme=1`、`postMessage xz-theme`）；③ 首帧车机横屏判定块（`?pad=1` / `#pad` / `/pad/` 直链，或 `padMode` 自动命中时写 `html[data-layout="carpad"]`）＋动态 `<link>` 加载 `layout-carpad.css`。其余头部、正文结构与脚本引用跟 Ausic 同源。
+3. **新增静态文件要同步收**：如 `layout-carpad.css`、`pad/index.html`，并确认 `scripts/gen_offline_list.py` 的 music 包收集块已包含（CSS 走 `('style.css', 'style-classic.css', 'layout-carpad.css')`），改完**重跑生成器**。
+4. **资源戳**：子页统一戳取 Ausic 当次的值（如 `20261230-88`），三处同号：`os/music.js` 的 `SRC`、`ios/apps.js` 音乐 iframe、`os/music/index.html` 内全部 `?v=`；外壳戳 `os/launchpad.js` 的 `V` 及 `desktop.html` / `mobile.html` 引用另递增一级（如 `-75`）。详见 MAINTENANCE §5.1。
+5. **验收**：在 `new-os` 根起 `python -m http.server`，跑工作区 `_verify_os_music.mjs`（1920×720 车机命中 carpad、1440×900 不误触发、`?pad=1`、`pad/` 跳转、锁屏歌词默认开、播放条与卡片 228/1892 对齐），并回归 Ausic 侧 `_verify_carpad.mjs` / `_verify_locklyric.mjs`。
+
 ---
 
 ## 3. 手机端（iOS）是怎么搭的
@@ -208,7 +218,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条） | 桌面 Safari、手机仿 Safari、`os/case-sites/*` 页 |
 | `os/icons/`、`os/avatars/`、`os/qrs/`、`os/media/` | 图片/音效素材（`os/covers/` 已随二期收尾删除） | 两端都引 `os/icons/`（手机 `mobile.html` 也直接从 `os/icons/` 取图标）；其余多为桌面端 |
 | `site/`、`safeip/`、`tools/` | 同源内嵌页 | 两端 Safari iframe 都嵌它们（协议见 MAINTENANCE §9） |
-| `os/music/` | **音乐应用子页**（`index.html` + `style.css` + `js/{store,providers,lx,app}.js`），纯静态、无后端：在线搜索（网易云/QQ/酷我）、自定义音源（Meting / 洛雪脚本）、本地音乐、歌词、电台、点底栏展开的沉浸式「正在播放」页 `#npv`、iOS 后台连播缓解（预取下一首直链 / `loop` 回绕 / 回前台恢复）与 MediaSession 锁屏控制 | 桌面 `os/music.js` 窗口 iframe、手机 `ios/apps.js` 的 `musicScr()` 全屏 iframe；两处 `os/music/index.html?v=` 戳必须同号 |
+| `os/music/` | **音乐应用子页**（`index.html` + `style.css` + `style-classic.css` + `layout-carpad.css` + `pad/index.html` + `js/{store,providers,lx,radio,app}.js`，与上游 Ausic 直拷同源，规程见 §2.7），纯静态、无后端：在线搜索（网易云/QQ/酷我）、自定义音源（Meting / 洛雪脚本）、本地音乐、歌词、电台、点底栏展开的沉浸式「正在播放」页 `#npv`、iOS 后台连播缓解（预取下一首直链 / `loop` 回绕 / 回前台恢复）与 MediaSession 锁屏控制 | 桌面 `os/music.js` 窗口 iframe、手机 `ios/apps.js` 的 `musicScr()` 全屏 iframe；两处 `os/music/index.html?v=` 戳必须同号 |
 | `sw.js` / `offline-list.js` / `offline-ui.js` / `offline.css` | **离线缓存模块（双端共用一套，不分 os/ios）**：SW 拦截 + 清单 + 独立浮层面板 | 两端 HTML 都引入同一套；入口 `window.XZOffline.open()`（桌面设置「通用」/ 手机设置「一键清爽」下方）；架构与纪律见 MAINTENANCE §12b |
 
 **功能只在某一端有，是正常的，不要硬补**（除非圣上点名双端）：电脑端独有的如启动台、程序坞配置、桌面小组件、菜单栏与状态栏、`⌘` 快捷键、访达图标视图与历史栈、Photopea；**外观深浅双端各有开关**（桌面 `os/settings.js`，手机 `settingsScr()` 三档 dark/light/auto，均写各自 localStorage，手机默认 auto 跟随系统深色或深色壁纸，音乐 iframe 随宿主主题联动）；手机端独有的如主屏 `data-scheme` 唤起原生 App（函数保留、当前无图标在用）、二维码弹层、通讯录拨号动画（拨号音效）、iOS 液态玻璃名片、**多标签浏览器**（底部工具条/地址胶囊/起始页/标签面板，桌面端没有这套，只在手机端做了）。**便签已双端各有一套**：桌面是浮窗多开（`os/notes.js`，`xz.stickies.v2`），手机是列表 + 全屏编辑（`ios/apps.js` 的 `notesScr()/initNotes()`，`xz.notes.ios.v1`），功能点（5 色 / 首行作标题 / 自动保存）对齐、形态各按本端习惯来。**时钟也已双端各有一套**：桌面是 316×470 小窗（`os/clock.js`，大模拟表盘），手机是全屏浅色三页（`ios/apps.js` 的 `clockScr()/initClock()`，去掉大表盘、加数字格与快捷分钟，`xz.clock.ios.cities`），见 MAINTENANCE §8.3。**设置也已双端各有一套（手机版只做适合手机的部分）**：桌面是 `os/settings.js` 窗口（外观深浅 / 壁纸 / 桌面与程序坞 / 桌面小组件 / Safari / 关于）；手机是浅色全屏页 `settingsScr()/initSettings()`（`ios/apps.js`，`xz.settings.ios.v1`），有 壁纸（6 款竖屏渐变 + 相册选图）、锁屏天气（默认关闭，定位/搜索/常用城市选城）、主屏与 Dock 图标显隐（25 枚，设置锁定）、Safari 浏览器（关闭默认站点）、关于（恢复默认），不做深色模式、Dock 与小组件配置，见 MAINTENANCE §8.4。**小游戏也已双端各有一套**（2048、贪吃蛇、扫雷、涂鸦板、计算器、俄罗斯方块、五子棋、围住小猫、数独；桌面另有纸牌接龙，手机端评估后暂不移植），两端算法同源、交互各按鼠标/触控重写（整盘放大选点 vs 直接点按等，见 MAINTENANCE §8）。判断标准：**这个交互依赖鼠标/多窗口/桌面空间 → 电脑端；依赖触屏/全屏手势 → 手机端；纯内容浏览（收藏、文档、视频、Safari 开标签）→ 两端都要，各写各的。**
@@ -230,7 +240,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 | `XZNotes` | `os/notes.js` | 便签（`open/restore/focus(id)`） |
 | `XZWidgets` | `os/widgets.js` | 桌面小组件（`setOn/isOn/resetPos/resetAll/onCount/items`） |
 | `XZCalc / XZClock / XZGame2048 / XZGameSnake / XZGameMine / XZGameTetris / XZGameGomoku / XZGameCatchCat / XZGameSudoku / XZGameSolitaire / XZDoodle / XZPhotopea` | `os/*.js` | 各小工具/小游戏（懒加载，统一 `.open()`）；手机端对应的 21 个小游戏没有全局对象，都在 `ios/apps.js` 的 `initXxx()` 里 |
-| `XZMusic` | `os/music.js` | 桌面端 Ausic（原「音乐」）窗口（`open()`；窗口里 iframe 载 `os/music/` 子页，`os/music/` 内部全局 `MusicApp`（`state/play/audio`），不经 `XZ*` 命名；`os/music/` 是独立项目 `aunger01/Ausic` 的同源镜像，Ausic 为上游、升级以 Ausic 为准同步过来） |
+| `XZMusic` | `os/music.js` | 桌面端 Ausic（原「音乐」）窗口（`open()`；窗口里 iframe 载 `os/music/` 子页，`os/music/` 内部全局 `MusicApp`（`state/play/audio`），不经 `XZ*` 命名；`os/music/` 是独立项目 `aunger01/Ausic` 的同源镜像，Ausic 为上游、升级以 Ausic 为准**整文件直拷**同步过来、不再剥壳，步骤见 §2.7） |
 | `XZSysVol`（`os/sysvol.js`，2026-12-25 二期第 1 批） | 双端共用：系统组件目录 + 保护白名单 + 已卸载状态，`localStorage['xz.sysvol.v1']`，变更派发 `xz-sysvol` | 双端已接：桌面（启动台 / 程序坞 / 系统设置「系统卷」/ 访达系统卷只读视图）；手机（主屏与 Dock 渲染过滤 `svOffKey` / 设置「系统卷」/ 文件 App 只读行，第 2 批） |
 | `XZCases` | `os/cases.js` | Claude Fable / Claude Design 两套案例（21 条），桌面 Safari 与手机仿 Safari 用；`XZCollections` / `XZContent` 已随 `collections.js` / `content.js` 删除（2026-12-25 二期收尾） |
 | `XZIOS` | `ios/apps.js` | 手机端导航（`openScr/back/goHome/showQr`） |
