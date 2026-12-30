@@ -7,6 +7,21 @@
 
   const { BUILTIN, ORDER, metingProvider, parsePlaylistLink, fetchPlaylist, helpers: H } = MusicProviders;
   const { idb, ls } = MusicStore;
+  // Tauri 桌面壳桥接（js/desktop.js）：纯网页 / Aunger OS 内嵌时为 null，桌面增强一律不启用
+  const DK = window.AusicDesktop || null;               // 桌面壳桥（原生对话框 / 离线缓存 / 更新检测）
+  const MU = window.AusicMobileUpdate || null;          // 手机壳精简桥（仅版本更新检测 / 打开下载页）
+  const UPD = DK || MU;                                 // 统一更新检测入口（纯网页 / OS 内嵌均为 null）
+  // 窗口标题：桌面端标题后带版本号（如 Ausic Player v0.4.0），网页端 / OS 内嵌保持原样
+  const pageTitle = (t) => {
+    const ver = DK && DK.isDesktop && UPD && UPD.version ? ' v' + UPD.version : '';
+    return t ? `${t.title} - ${t.artist} · Ausic${ver}` : 'Ausic Player' + ver;
+  };
+  // 同时更新 document.title（网页 / OS 内嵌）与原生窗口标题（桌面壳 document.title 不会自动同步到窗口）
+  const applyTitle = (t) => {
+    const title = pageTitle(t);
+    document.title = title;
+    if (DK && DK.isDesktop && DK.shellSetTitle) DK.shellSetTitle(title);
+  };
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,6 +93,18 @@
   function hashTheme() {
     const m = /(?:^|[#&])theme=(dark|light)(?:&|$)/.exec(location.hash || '');
     return m ? m[1] : '';
+  }
+  /* ---- 主题色方案：clean（科技简洁 · 默认）/ classic（经典调色 · 原 UI + 6 主题色） ---- */
+  const SKINS = [['clean', '科技简洁'], ['classic', '经典调色']];
+  const SKIN_LABEL = { clean: '科技简洁', classic: '经典调色' };
+  function applySkin(id, noSave) {
+    if (id === 'tech') id = 'clean'; // 兼容本地试验旧值
+    if (!SKIN_LABEL[id]) id = 'clean';
+    S.skin = id;
+    document.documentElement.dataset.skin = id;
+    const link = document.getElementById('skin-css');
+    if (link) link.href = (id === 'classic' ? 'style-classic.css' : 'style.css') + '?v=20261230-69';
+    if (!noSave) ls.set('skin', id);
   }
   /* ---- 主题色（仅音乐应用内）：默认橙色，与深浅模式自由组合 ---- */
   const ACCENTS = [
@@ -217,7 +244,7 @@
   function sndStreamOk(stream) {
     if (!stream) return false;
     if (/^blob:/.test(stream.url || '')) return true;
-    return stream.via === 'qijieya' || stream.via === 'gdstudio';
+    return stream.via === 'qijieya' || stream.via === 'gdstudio' || stream.via === 'native-jfjt';
   }
   function sndEligible(track, stream) { return !!(track && !track.radio && soundOn() && sndStreamOk(stream)); }
   // 只有网易云内置音源与本地文件才显示入口；QQ / 自定义音源 / 电台 / 直链不显示
@@ -315,13 +342,16 @@
   /* 桌面端（>980px，与 style.css 窄屏断点互补）：侧栏主导航，无「我的」聚合页 */
   const DESKTOP_MQ = window.matchMedia ? window.matchMedia('(min-width: 981px)') : { matches: false };
   const isWide = () => !!DESKTOP_MQ.matches;
+  /* 手机壳（Tauri Android / iOS 安装包）：返回栈与左边缘右滑返回只在壳里启用，纯网页 / Aunger OS 内嵌不写 history、不挂手势 */
+  const MOBILE_SHELL = !!(window.__TAURI_INTERNALS__ && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+
   /* ============================================================
    * 状态
    * ============================================================ */
   const S = {
     view: isWide() ? 'search' : 'mine',
-    theme: 'auto', themeChoice: 'auto', osTheme: '', accent: 'orange',
-    prefs: { volume: 0.8, muted: false, playMode: 'list', sources: {}, railTab: 'lyric', autoRescue: true, quality: 'high', sound: 'off' },
+    theme: 'auto', themeChoice: 'auto', osTheme: '', accent: 'orange', skin: 'clean',
+    prefs: { volume: 0.8, muted: false, playMode: 'list', sources: {}, railTab: 'lyric', autoRescue: true, quality: 'high', sound: 'off', nativeLossless: true },
     favorites: [], playlists: [], meting: [], links: [], local: [],
     lx: [], lxSaved: [], lxStatus: {}, lxTest: {}, lxCooldown: {}, lxCand: [],
     search: { q: '', state: 'idle', results: [], page: 0, more: true, err: '' },
@@ -332,6 +362,8 @@
     modalTrack: null, modalTracks: null, railOpen: false, npvOpen: false, carOpen: false,
     plImport: { state: 'idle', link: '', server: '', id: '', name: '', tracks: [], msg: '' },
     exportData: null, m3uPending: null,
+    dkCache: null, dkUpdate: null,   // 桌面壳：缓存统计 / 更新检测结果
+    shell: { closeAction: 'ask' },   // 桌面壳：关闭窗口时（ask 每次询问 / tray 托盘 / quit 直接退出）
   };
 
   let token = 0;             // 每次起播递增，避免过期异步回调串台
@@ -501,9 +533,11 @@
           </div>`).join('')
         : '<div class="side-foot" style="padding:2px 12px">还没有歌单</div>') +
       '</div>' +
-      '<div class="side-foot">数据仅存本机，不会上传</div>';
+      (DK
+        ? '<div class="side-foot dk-slogan">Your Music, Your Way.</div>'
+        : '<div class="side-foot">数据仅存本机，不会上传</div>');
 
-    const SET_SUB_VIEWS = ['about', 'appearance', 'accent', 'quality', 'sound'];
+    const SET_SUB_VIEWS = ['about', 'appearance', 'accent', 'quality', 'sound', 'cache'];
     const isMine = (v) => v === 'mine' || v === 'favorites' || v === 'playlists' || v === 'import-playlist' || v.indexOf('playlist:') === 0
       || v === 'sources' || v === 'radio-fav' || v === 'radio-import' || v === 'settings' || SET_SUB_VIEWS.indexOf(v) >= 0;
     const mnavs = [
@@ -523,13 +557,13 @@
     const topbarTitleEl = $('.mobile-top-title');
     if (topbarTitleEl) topbarTitleEl.textContent = topbarTitle;
     const gear = $('#btn-settings');
-    if (gear) gear.classList.toggle('on', ['settings', 'sources', 'radio-import', 'about', 'appearance', 'accent', 'quality', 'sound'].indexOf(S.view) >= 0);
+    if (gear) gear.classList.toggle('on', ['settings', 'sources', 'radio-import', 'about', 'appearance', 'accent', 'quality', 'sound', 'cache'].indexOf(S.view) >= 0);
   }
 
   const BACK_TITLE = {
     favorites: '我的收藏', playlists: '我的歌单', 'import-playlist': '导入歌单', sources: '自定义音源',
     'radio-fav': '我的电台', 'radio-import': '导入电台', settings: '设置', about: '关于',
-    appearance: '外观模式', accent: '主题颜色', quality: '音质', sound: '音效',
+    appearance: '外观模式', accent: '主题色', quality: '音质', sound: '音效', cache: '离线缓存',
   };
   function detailHeadHTML(title, opts) {
     opts = opts || {};
@@ -568,7 +602,7 @@
     if (v === 'radio-import') {
       return detailHeadHTML(BACK_TITLE[v], { back: 'data-view="radio" data-tab="custom"', backLabel: '自定义电台' });
     }
-    if (v === 'about' || v === 'appearance' || v === 'accent' || v === 'quality' || v === 'sound') return detailHeadHTML(BACK_TITLE[v], { back: 'data-view="settings"', backLabel: '设置' });
+    if (v === 'about' || v === 'appearance' || v === 'accent' || v === 'quality' || v === 'sound' || v === 'cache') return detailHeadHTML(BACK_TITLE[v], { back: 'data-view="settings"', backLabel: '设置' });
     return BACK_TITLE[v] ? detailHeadHTML(BACK_TITLE[v], {}) : '';
   }
 
@@ -617,8 +651,7 @@
     $('#npv-mode').innerHTML = MODE_ICONS[mode];
     $('#npv-mode').title = $('#p-mode').title;
 
-    document.title = t ? `${t.title} - ${t.artist} · Ausic` : 'Ausic Player';
-
+    applyTitle(t);
     renderNpQuality();
     renderNpSound();
     renderCar();
@@ -954,8 +987,14 @@
     </div></section>`;
   }
 
-  /* 设置子页面（三级页）：外观模式 / 主题颜色单独成页，设置首页只留入口行，避免误触 */
+  /* 设置子页面（三级页）：外观模式 / 主题颜色 / 离线缓存单独成页，设置首页只留入口行，避免误触 */
   function accentInfo(id) { return ACCENTS.find((x) => x[0] === id) || ACCENTS[0]; }
+  function dkCacheSummary() {
+    const st = S.dkCache;
+    if (!st) return '读取中…';
+    if (st.enabled) return `已开启 · ${st.count} 首 · ${fmtBytes(st.bytes)}`;
+    return st.count ? `已关闭 · 已有 ${st.count} 首（${fmtBytes(st.bytes)}）` : '已关闭（默认）';
+  }
   function setEntryHTML(o) {
     return `<button type="button" class="about-entry" data-view="${escAttr(o.view)}"><span class="about-entry-ic">${o.icon}</span><span class="about-entry-main"><b>${esc(o.title)}</b><span>${esc(o.sub)}</span></span><span class="dir-arrow">›</span></button>`;
   }
@@ -983,40 +1022,70 @@
       </div></div>
     </section>`;
   }
+  function skinOptsHTML() {
+    return `<div class="theme-opts">${SKINS.map(([id, label]) =>
+      `<button type="button" class="theme-opt ${S.skin === id ? 'on' : ''}" data-act="set-skin" data-skin-opt="${id}">${label}</button>`).join('')}</div>`;
+  }
   function viewAccent() {
     const ac = accentInfo(S.accent);
+    const cur = SKIN_LABEL[S.skin] || '科技简洁';
+    // 仅在「经典调色」下显示原有 6 档主题色；「科技简洁」用内置配色，后续单独调
+    const classicColors = S.skin === 'classic'
+      ? (isWide()
+          ? `<div class="card"><div class="card-h"><h3>经典调色</h3><span class="tag">${esc(ac[1])}</span></div>${accentOptsHTML()}</div>`
+          : `<div class="mod"><div class="mod-h"><b>经典调色 · ${esc(ac[1])}</b></div><div class="mod-accent solo">${accentOptsHTML()}</div></div>`)
+      : '';
     if (isWide()) return `<section class="view set-view">
-      <div class="vhead"><div><h2>主题颜色</h2><p class="vsub">与深浅模式自由组合</p></div></div>
+      <div class="vhead"><div><h2>主题色</h2><p class="vsub">科技简洁 / 经典调色</p></div></div>
       <div class="sources"><div class="card">
-        <div class="card-h"><h3>主题颜色</h3><span class="tag">${esc(ac[1])}</span>${infoBtn('accent')}</div>
-        ${accentOptsHTML()}
+        <div class="card-h"><h3>主题色方案</h3><span class="tag">${esc(cur)}</span></div>
+        ${skinOptsHTML()}
       </div></div>
+      ${classicColors}
     </section>`;
     return `<section class="view set-view">
       <div class="mine-mods"><div class="mod">
-        <div class="mod-h"><b>主题颜色</b>${infoBtn('accent')}</div>
-        <div class="mod-accent solo">${accentOptsHTML()}</div>
+        <div class="mod-h"><b>主题色</b><span class="tag">${esc(cur)}</span></div>
+        <div class="mod-theme solo">${skinOptsHTML()}</div>
       </div></div>
+      ${classicColors}
     </section>`;
   }
   function viewQuality() {
     const cur = qualityTier();
     const opts = `<div class="quality-opts">${QUALITY_OPTS.map(([id, name, sub]) =>
       `<button type="button" class="quality-opt ${cur === id ? 'on' : ''}" data-act="set-quality" data-quality-opt="${id}"><span class="q-main"><b>${name}</b><span>${sub}</span></span><span class="q-radio" aria-hidden="true"></span></button>`).join('')}</div>`;
+    const nativeOpt = DK && DK.isDesktop ? `<div class="native-lossless-row">
+      <label class="dk-switch" title="仅在桌面端无损档生效；常规取链失败时自动尝试原生接口">
+        <input type="checkbox" id="pref-native-lossless" ${S.prefs.nativeLossless !== false ? 'checked' : ''}>
+        <span class="dk-switch-track"></span><span class="dk-switch-label">原生无损兜底</span>
+      </label>
+      <p class="native-lossless-desc">仅无损档 · 常规取链失败时自动尝试，可关闭</p>
+    </div>` : '';
     if (isWide()) return `<section class="view set-view">
       <div class="vhead"><div><h2>音质</h2></div></div>
       <div class="sources"><div class="card">
         <div class="card-h"><h3>在线音质</h3><span class="tag">${QUALITY_SHORT[cur]}</span>${infoBtn('quality')}</div>
-        ${opts}
+        ${opts}${nativeOpt}
       </div></div>
     </section>`;
     return `<section class="view set-view">
       <div class="mine-mods"><div class="mod">
         <div class="mod-h"><b>音质</b>${infoBtn('quality')}</div>
-        <div class="mod-quality solo">${opts}</div>
+        <div class="mod-quality solo">${opts}${nativeOpt}</div>
       </div></div>
     </section>`;
   }
+  function viewCache() {
+    if (!DK) return `<section class="view set-view"><div class="mine-mods"><div class="mod"><p class="desc">离线缓存仅在客户端可用。</p></div></div></section>`;
+    const card = `<div class="${isWide() ? 'card' : 'mod'}" id="dk-cache-card">${dkCacheCardHTML()}</div>`;
+    if (isWide()) return `<section class="view set-view">
+      <div class="vhead"><div><h2>离线缓存</h2><p class="vsub">播放过的在线歌曲在本机留一份，断网也能听</p></div></div>
+      <div class="sources">${card}</div>
+    </section>`;
+    return `<section class="view set-view"><div class="mine-mods">${card}</div></section>`;
+  }
+
   function viewSound() {
     const cur = soundId();
     const opts = `<div class="quality-opts">${EQ_ORDER.map((id) =>
@@ -1041,15 +1110,18 @@
     const rows = [
       dirRowHTML({ icon: I.sliders, title: '自定义音源', sub: 'Meting · 洛雪脚本 · 直链', view: 'sources' }),
       dirRowHTML({ icon: THEME_ICONS[th] || THEME_ICONS.auto, title: '外观模式', sub: '当前：' + (THEME_LABEL[th] || '自动'), view: 'appearance' }),
-      dirRowHTML({ icon: `<i class="accent-dot" style="background:${ac[2]}"></i>`, title: '主题颜色', sub: '当前：' + ac[1], view: 'accent' }),
+      dirRowHTML({ icon: `<i class="accent-dot"${S.skin === 'classic' ? ' style="background:' + ac[2] + '"' : ''}></i>`, title: '主题色', sub: '当前：' + (SKIN_LABEL[S.skin] || '科技简洁'), view: 'accent' }),
       dirRowHTML({ icon: I.quality, title: '音质', sub: '当前：' + qualityShort(), view: 'quality' }),
       dirRowHTML({ icon: I.tune, title: '音效', sub: '当前：' + soundName(), view: 'sound' }),
+      DK ? dirRowHTML({ icon: I.download, title: '离线缓存', sub: dkCacheSummary(), view: 'cache' }) : '',
     ].filter(Boolean).join('');
     return `<section class="view mine-view single"><div class="mine-mods">
       <div class="mod">
         <div class="mod-h"><b>设置</b></div>
         ${rows}
       </div>
+      ${shellAvailable() ? `<div class="mod" id="dk-shell-card">${dkShellCardHTML()}</div>` : ''}
+      ${MU ? `<div class="mod" id="dk-update-card">${dkUpdateCardHTML()}</div>` : ''}
       <div class="mod">
         <button type="button" class="dir-row" data-view="about"><span class="dir-ic">${I.info}</span><span class="dir-main"><b>关于 Ausic</b><span>版本与链接</span></span><span class="dir-arrow">›</span></button>
       </div>
@@ -1071,9 +1143,12 @@
           </div>
         </div>
         ${setEntryHTML({ view: 'appearance', icon: THEME_ICONS[th] || THEME_ICONS.auto, title: '外观模式', sub: '当前：' + (THEME_LABEL[th] || '自动') })}
-        ${setEntryHTML({ view: 'accent', icon: `<i class="accent-dot" style="background:${ac[2]}"></i>`, title: '主题颜色', sub: '当前：' + ac[1] })}
+        ${setEntryHTML({ view: 'accent', icon: `<i class="accent-dot"${S.skin === 'classic' ? ' style="background:' + ac[2] + '"' : ''}></i>`, title: '主题色', sub: '当前：' + (SKIN_LABEL[S.skin] || '科技简洁') })}
         ${setEntryHTML({ view: 'quality', icon: I.quality, title: '音质', sub: '当前：' + qualityShort() })}
         ${setEntryHTML({ view: 'sound', icon: I.tune, title: '音效', sub: '当前：' + soundName() })}
+        ${shellAvailable() ? `<div class="card" id="dk-shell-card">${dkShellCardHTML()}</div>` : ''}
+        ${DK ? setEntryHTML({ view: 'cache', icon: I.download, title: '离线缓存', sub: dkCacheSummary() }) : ''}
+        ${DK || MU ? `<div class="card" id="dk-update-card">${dkUpdateCardHTML()}</div>` : ''}
         <button type="button" class="about-entry" data-view="about"><span class="about-entry-ic">${I.info}</span><span class="about-entry-main"><b>关于 Ausic</b><span>版本与链接</span></span><span class="dir-arrow">›</span></button>
       </div>
     </section>`;
@@ -1082,22 +1157,22 @@
   /* ---------------- 关于页：简介 / 免费与学习 / 仓库与反馈 / GitHub 版权条 ---------------- */
   const ABOUT_URL = 'https://github.com/aunger01/Ausic';
   function aboutLinkHTML(icon, title, sub, url) {
-    return `<a class="about-link" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer" data-url="${escAttr(url)}">
+    return `<a class="about-link" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer" data-act="open-link" data-url="${escAttr(url)}">
       <span class="about-link-ic">${icon}</span>
       <span class="about-link-main"><b>${esc(title)}</b><span>${esc(sub)}</span></span>
       <span class="about-link-out">${I.external}</span>
     </a>`;
   }
   function viewAbout() {
-    // OS 内嵌页与纯网页一样没有版本号，也不加「网页版」徽标
+    const ver = UPD && UPD.version ? `<span class="about-ver">v${esc(UPD.version)}</span>` : '';   // 网页端没有版本号，也不加「网页版」徽标
     const links =
       aboutLinkHTML(I.github, '代码仓库', 'aunger01/Ausic', ABOUT_URL) +
       aboutLinkHTML(I.download, '最新版本', '各端安装包', ABOUT_URL + '/releases') +
       aboutLinkHTML(I.info, '问题反馈', '问题与建议', ABOUT_URL + '/issues');
     return `<section class="view about-view">
       <div class="about-hero">
-        <img class="about-logo" src="../icons/music-v2.png?v=20261223-3" alt="Ausic">
-        <div class="about-title"><b>Ausic</b></div>
+        <img class="about-logo" src="app-logo.png" alt="Ausic">
+        <div class="about-title"><b>Ausic</b>${ver}</div>
         <p class="about-tag">搜索、歌单、歌词、电台、本地音乐与离线缓存。</p>
       </div>
       <div class="about-card">
@@ -1107,7 +1182,7 @@
       <div class="about-links">${links}</div>
       <p class="about-note">原始发布渠道仅 GitHub，转载或第三方修改版与作者无关。</p>
       <div class="about-foot">
-        <a class="about-gh" href="${escAttr(ABOUT_URL)}" target="_blank" rel="noopener noreferrer" data-url="${escAttr(ABOUT_URL)}" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">${I.github}</a>
+        <a class="about-gh" href="${escAttr(ABOUT_URL)}" target="_blank" rel="noopener noreferrer" data-act="open-link" data-url="${escAttr(ABOUT_URL)}" title="在 GitHub 查看源码" aria-label="在 GitHub 查看源码">${I.github}</a>
         <span>© 2026 Ausic. All Rights Reserved.</span>
       </div>
     </section>`;
@@ -1283,6 +1358,18 @@
     toast('已导出 JSON 备份：' + ex.tracks.length + ' 首');
   }
   function pickRestoreJSON() {
+    if (DK && DK.isDesktop) {
+      // 桌面客户端走原生文件对话框，不再用 <input type=file>（WebView 会在选择前弹「上传到此站点」）；
+      // 手机壳（Android / iOS）没有原生对话框桥，须走 <input type=file> 调起系统文件选择器
+      DK.pickFiles('json', false).then(async (paths) => {
+        if (!paths.length) return;
+        try {
+          const text = new TextDecoder('utf-8').decode(await DK.readFile(paths[0]));
+          restoreJSON(text, fileNameOf(paths[0]));
+        } catch (e) { toast('读取文件失败'); }
+      });
+      return;
+    }
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.json,application/json';
     inp.addEventListener('change', () => {
@@ -1363,6 +1450,16 @@
   }
 
   function pickRestoreM3U() {
+    if (DK && DK.isDesktop) {
+      DK.pickFiles('m3u', false).then(async (paths) => {
+        if (!paths.length) return;
+        try {
+          const text = new TextDecoder('utf-8').decode(await DK.readFile(paths[0]));
+          openM3UModal(text, fileNameOf(paths[0]));
+        } catch (e) { toast('读取文件失败'); }
+      });
+      return;
+    }
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl';
     inp.addEventListener('change', () => {
@@ -1624,7 +1721,7 @@
     const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>';
     if (v === 'import-playlist') return `<div class="desk-back"><button type="button" data-view="playlists">${arrow}<span>返回歌单</span></button></div>`;
     if (v === 'radio-import') return `<div class="desk-back"><button type="button" data-view="radio" data-tab="custom">${arrow}<span>返回自定义电台</span></button></div>`;
-    if (v !== 'sources' && v !== 'about' && v !== 'appearance' && v !== 'accent' && v !== 'quality' && v !== 'sound') return '';
+    if (v !== 'sources' && v !== 'about' && v !== 'appearance' && v !== 'accent' && v !== 'quality' && v !== 'sound' && v !== 'cache') return '';
     return `<div class="desk-back"><button type="button" data-view="settings">${arrow}<span>返回设置</span></button></div>`;
   }
 
@@ -1648,9 +1745,11 @@
     else if (v === 'accent') html = viewAccent();
     else if (v === 'quality') html = viewQuality();
     else if (v === 'sound') html = viewSound();
+    else if (v === 'cache') html = viewCache();
     else html = viewSearch();
-    main.classList.toggle('desk-sub', isWide() && (v === 'sources' || v === 'radio-import' || v === 'import-playlist' || v === 'about' || v === 'appearance' || v === 'accent' || v === 'quality' || v === 'sound'));
+    main.classList.toggle('desk-sub', isWide() && (v === 'sources' || v === 'radio-import' || v === 'import-playlist' || v === 'about' || v === 'appearance' || v === 'accent' || v === 'quality' || v === 'sound' || v === 'cache'));
     main.innerHTML = deskBackHTML(v) + mineHeaderHTML() + html;
+    if (DK && (v === 'settings' || v === 'cache')) refreshDkSettings();
     syncRows();
   }
 
@@ -1844,6 +1943,7 @@
       if (st && st.url) {
         streamCache.set(k, { stream: st, at: Date.now() });
         while (streamCache.size > 8) streamCache.delete(streamCache.keys().next().value);
+        if (cacheableStream(nt, st)) dkCachePut(nt, st.url);   // 桌面端顺手把下一首也缓存好
       }
     }).catch(() => {}).finally(() => prefetching.delete(k));
   }
@@ -1927,8 +2027,22 @@
 
   async function playStream(track, stream, my, autoplay) {
     if (my !== token) return;
+    // 桌面客户端：离线缓存命中时直接用本地字节播放（即使在线直链已过期/断网）；未命中照常在线播并后台落盘
+    let playUrl = stream.url;
+    if (cacheableStream(track, stream) && dkCacheOn()) {
+      const hit = await DK.cacheGet(track.key);
+      if (my !== token) return;
+      if (hit) {
+        const prev = blobUrl;
+        blobUrl = URL.createObjectURL(new Blob([hit], { type: mimeOfUrl(stream.url) }));
+        releaseBlobLater(prev);
+        playUrl = blobUrl;
+      } else {
+        dkCachePut(track, stream.url);
+      }
+    }
     // 音效：网易云（qijieya / gdstudio）/ 本地 / 离线缓存的音频带 CORS 或是同源 blob，切到挂了 Web Audio 图的跨域元素；其余音源（电台、QQ、自定义、外链）回到普通元素照旧直连
-    setAudioCors(sndEligible(track, { url: stream.url, via: stream.via }));
+    setAudioCors(sndEligible(track, { url: playUrl, via: stream.via }));
     S.stream = stream;
     audioKey = track.key;
     // 播放时持续 loop=避免自然 ended 让 iOS 关闭后台音频会话；切歌由 timeupdate 回绕检测完成
@@ -1936,7 +2050,7 @@
     audio.preload = track.radio ? 'none' : 'metadata';
     try {
     if (audioCors && eqCtx && eqCtx.state === 'suspended') { try { eqCtx.resume(); } catch (err) {} }
-    audio.src = stream.url;
+    audio.src = playUrl;
     if (track.hls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
       toast('HLS 直播流需 Safari 原生播放；Chrome / Edge 通常因跨域限制连不上，建议换 MP3 / AAC 电台', 3600);
     }
@@ -1987,6 +2101,22 @@
     else loadLyric(track, my);
     renderLyric();
     let stream = takeStreamCache(track);   // 预取命中：完全同步，不中断手势 / 音频会话
+    if (!stream && DK && !track.radio && track.source !== 'local' && track.source !== 'link') {
+      // 客户端离线优先：仅在离线缓存总开关开启时生效——命中本地缓存直接播，跳过联网取直链，彻底断网也能听
+      if (!S.dkCache) S.dkCache = (await DK.cacheStats()) || S.dkCache;
+      if (my !== token) return;
+      const hit = dkCacheOn() ? await DK.cacheGet(track.key) : null;
+      if (my !== token) return;
+      if (hit) {
+        if (!S.dkCache) S.dkCache = await DK.cacheStats();
+        const ent = S.dkCache && Array.isArray(S.dkCache.entries)
+          ? S.dkCache.entries.find((e) => e.key === track.key) : null;
+        const prev = blobUrl;
+        blobUrl = URL.createObjectURL(new Blob([hit], { type: mimeOfExt(ent && ent.ext) }));
+        releaseBlobLater(prev);
+        stream = { url: blobUrl, via: 'cache', quality: '本地缓存', verified: true };
+      }
+    }
     if (!stream) {
       try { stream = await withTimeout(resolveStream(track), 25000, '取直链超时（25 秒，可能后台被系统冻结）'); }
       catch (e) { if (my === token) failCurrent(track, my, e); return; }
@@ -2157,6 +2287,7 @@
       if (audioCors && eqCtx && eqCtx.state === 'suspended') { try { eqCtx.resume(); } catch (err) {} }
       applyPendingSeek();
       radioRetry = 0; wantPlay = true; S.playing = true;
+      if (shellAvailable()) { DK.shellSetPlaying(true); pushShellMedia(null, true); }   // 任务栏缩略图按钮 / 系统媒体卡片切到「暂停」
       lastAudioTime = audio.currentTime || 0;
       // iOS 需在音频成为 Now Playing 后（每次 play）重注册，锁屏才会显示上一首 / 下一首
       updatePlaybackState('playing');
@@ -2164,7 +2295,9 @@
       renderNowPlaying(); syncRows();
     });
     audio.addEventListener('pause', () => {
-      S.playing = false; updatePlaybackState('paused'); renderNowPlaying(); syncRows();
+      S.playing = false; updatePlaybackState('paused');
+      if (shellAvailable()) { DK.shellSetPlaying(false); pushShellMedia(null, false); }   // 任务栏缩略图按钮 / 系统媒体卡片切回「播放」
+      renderNowPlaying(); syncRows();
     });
     audio.addEventListener('timeupdate', () => {
       const t = audio.currentTime || 0;
@@ -2185,6 +2318,7 @@
     audio.addEventListener('loadedmetadata', () => {
       lastAudioTime = audio.currentTime || 0;
       applyPendingSeek();
+      pushShellMedia();
       if (S.current && isFinite(audio.duration) && audio.duration > 0) {
         S.dur = audio.duration;
         if (!S.current.dur) S.current.dur = Math.round(audio.duration);
@@ -2198,6 +2332,7 @@
       }
       next();
     });
+    audio.addEventListener('seeked', () => { pushShellMedia(); });
     audio.addEventListener('error', () => {
       if (audioSwapping) return;
       if (S.loading || !S.current || audioKey !== S.current.key) return;
@@ -2222,7 +2357,24 @@
     if (!('mediaSession' in navigator)) return;
     try { navigator.mediaSession.playbackState = state; } catch (e) {}
   }
+  /* 桌面壳（Windows SMTC）：把当前曲目 / 播放状态 / 进度推给系统媒体控制（音量键媒体卡片、媒体键、耳机按键） */
+  function pushShellMedia(track, playing) {
+    if (!shellAvailable() || !DK.shellSetMedia) return;
+    track = track || S.current;
+    if (!track) return;
+    const dur = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (Number(track.dur) || 0);
+    const pos = audio.currentTime || 0;
+    try {
+      DK.shellSetMedia({
+        playing: playing == null ? !audio.paused : !!playing,
+        title: track.title || '', artist: track.artist || '', album: track.album || '',
+        cover: /^https?:\/\//i.test(track.cover || '') ? track.cover : '',
+        duration: Number(dur) || 0, position: Number(pos) || 0,
+      });
+    } catch (e) {}
+  }
   function updateMediaSession(track) {
+    pushShellMedia(track);
     if (!('mediaSession' in navigator)) return;
     try {
       const artwork = track.cover ? [{ src: track.cover, sizes: '240x240', type: 'image/jpeg' }] : [];
@@ -2328,10 +2480,12 @@
     $('#modal-foot').innerHTML = footHTML || '';
     $('#modal').classList.add('show');
     $('#modal').setAttribute('aria-hidden', 'false');
+    // 手机客户端不自动聚焦：避免唤起软键盘与聚焦放大；桌面端保留自动聚焦方便直接输入
     const inp = $('#modal-input');
-    if (inp) { setTimeout(() => inp.focus(), 30); }
+    if (inp && document.documentElement.dataset.shell !== 'mobile') { setTimeout(() => inp.focus(), 30); }
   }
   function closeModal() {
+    updAbort();
     $('#modal').classList.remove('show');
     $('#modal').setAttribute('aria-hidden', 'true');
     S.modalTrack = null;
@@ -2379,6 +2533,450 @@
         }).join('')
       : '<div class="form-msg" style="padding:8px 8px 12px">还没有歌单，在下面新建一个并加入这些歌</div>';
     openModal('把 ' + tracks.length + ' 首歌加入歌单', list, '<input id="modal-input" placeholder="新歌单名称…" maxlength="24"><button type="button" class="btn primary" data-act="m-create-add-batch">新建并加入</button>');
+  }
+
+  /* ============================================================
+   * 桌面客户端增强（仅 Tauri 壳内生效：DK 为 null 时这里的功能全部不会运行，网页端保持原样）
+   * ============================================================ */
+  const DK_AUDIO_MIME = {
+    mp3: 'audio/mpeg', flac: 'audio/flac', m4a: 'audio/mp4', mp4: 'audio/mp4', wav: 'audio/wav',
+    ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', aac: 'audio/aac',
+    wma: 'audio/x-ms-wma', ape: 'audio/x-ape', aiff: 'audio/aiff', aif: 'audio/aiff',
+  };
+  const fileNameOf = (p) => String(p || '').split(/[\\/]/).pop() || 'file';
+  function mimeOfName(name) {
+    const m = /\.([a-z0-9]{2,5})$/i.exec(String(name || ''));
+    return m ? (DK_AUDIO_MIME[m[1].toLowerCase()] || '') : '';
+  }
+  function mimeOfUrl(u) {
+    const m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(String(u || ''));
+    return m ? (DK_AUDIO_MIME[m[1].toLowerCase()] || '') : '';
+  }
+  function mimeOfExt(ext) {
+    const m = /^\.?([a-z0-9]{2,5})$/i.exec(String(ext || '').trim());
+    return m ? (DK_AUDIO_MIME[m[1].toLowerCase()] || '') : '';
+  }
+  // 原生对话框只给路径：Rust 读回字节后包成 File，复用网页端原有导入流程（IndexedDB 存 File / 读时长 / 匹配歌词）
+  async function filesFromPaths(paths) {
+    const out = [];
+    for (const p of (paths || [])) {
+      try {
+        const bytes = await DK.readFile(p);
+        const name = fileNameOf(p);
+        out.push(new File([bytes], name, { type: mimeOfName(name), lastModified: Date.now() }));
+      } catch (e) {
+        console.warn('[desktop] 读取失败', p, e);
+        toast('读取文件失败：' + fileNameOf(p), 3000);
+      }
+    }
+    return out;
+  }
+
+  /* ---- 离线缓存：命中本地字节直接播，未命中在线播 + 后台落盘 ---- */
+  function cacheableStream(track, stream) {
+    if (!DK || !track || !stream || !stream.url) return false;
+    if (track.radio || track.source === 'local' || track.hls) return false;
+    if (stream.via === 'local' || stream.via === 'cache') return false;
+    if (!/^https?:\/\//i.test(stream.url)) return false;
+    if (/\.m3u8(?:[?#]|$)/i.test(stream.url)) return false;
+    return true;
+  }
+  function dkCachePut(track, url) {
+    if (!DK || !track || !url) return;
+    if (!dkCacheOn()) return;   // 离线缓存总开关关闭时不落盘
+    DK.cachePut(track.key, url, track.title || '', track.artist || '').then((st) => {
+      if (!st) return;
+      S.dkCache = st;
+      renderDkCards();
+    });
+  }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  const DK_GB = 1073741824;
+  /* 缓存上限不写死档位：按缓存目录所在磁盘的剩余空间动态给范围（最多取剩余的一半，封顶 128 GB） */
+  const DK_LIMIT_MIN_GB = 1;
+  const DK_LIMIT_CAP_GB = 128;
+  function dkLimitRange(st) {
+    const freeGB = st && st.free ? st.free / DK_GB : 0;
+    const maxGB = Math.max(DK_LIMIT_MIN_GB, Math.min(DK_LIMIT_CAP_GB, Math.floor(freeGB > 0 ? freeGB / 2 : 32)));
+    const curGB = st ? Math.max(DK_LIMIT_MIN_GB, Math.min(maxGB, Math.round(st.limit / DK_GB))) : 2;
+    return { minGB: DK_LIMIT_MIN_GB, maxGB, curGB };
+  }
+  /* 离线缓存总开关（默认关闭）：关闭时不读不写缓存，已有缓存保留可管理 / 导出 */
+  function dkCacheOn() {
+    return !!(DK && S.dkCache && S.dkCache.enabled);
+  }
+  function dkAgo(sec) {
+    const d = Math.max(0, Math.floor(Date.now() / 1000) - (Number(sec) || 0));
+    if (d < 60) return '刚刚';
+    if (d < 3600) return Math.floor(d / 60) + ' 分钟前';
+    if (d < 86400) return Math.floor(d / 3600) + ' 小时前';
+    return Math.floor(d / 86400) + ' 天前';
+  }
+  function dkCacheCardHTML() {
+    const st = S.dkCache;
+    const on = !!(st && st.enabled);
+    const tag = st ? (on ? `${st.count} 首 · ${fmtBytes(st.bytes)}` : '已关闭') : '读取中…';
+    const isDesk = !!(DK && DK.isDesktop);
+    const free = st && st.free ? fmtBytes(st.free) : '';
+    const tight = st && st.free && st.free < st.limit ? '（可用空间小于上限，实际按磁盘剩余兜底）' : '';
+    const isDefault = !st || !st.defaultDir || st.dir === st.defaultDir;
+    const rg = dkLimitRange(st);
+    const over = !!(st && st.limit > rg.maxGB * DK_GB);
+    const desc = on
+      ? `播放过的在线歌曲会在本机留一份，断网也能听。${free ? `磁盘剩余 <b>${esc(free)}</b>${tight ? ` <span class="dk-warn">${esc(tight.replace(/[（）]/g, ''))}</span>` : ''}` : ''}`
+      : `开启后，播放过的在线歌曲会在本机留一份，断网也能听。${st && st.count ? `已有 <b>${st.count}</b> 首缓存。` : ''}${free ? `磁盘剩余 <b>${esc(free)}</b>` : ''}`;
+    return `<div class="card-h"><h3>离线缓存</h3><span class="tag">${esc(tag)}</span>${infoBtn('cache')}<label class="dk-switch"><input type="checkbox" id="dk-cache-enabled" role="switch"${on ? ' checked' : ''}><span class="dk-switch-track" aria-hidden="true"></span><span class="dk-switch-label">${on ? '已开启' : '已关闭'}</span></label></div>
+      <p class="desc">${desc}</p>
+      ${st ? `<div class="dk-limit">
+        <div class="dk-limit-head"><span>缓存上限</span><b id="dk-limit-val">${fmtBytes(st.limit)}</b></div>
+        <input type="range" id="dk-limit-range" class="dk-range" min="${rg.minGB}" max="${rg.maxGB}" step="1" value="${rg.curGB}" aria-label="缓存上限（GB）"${on ? '' : ' disabled'}>
+        <div class="dk-limit-foot"><span>最少 ${rg.minGB} GB</span><span>最多 ${rg.maxGB} GB</span></div>
+        ${over ? `<span class="dk-warn">当前上限 ${fmtBytes(st.limit)} 已超出磁盘可用空间的一半，建议调低</span>` : ''}
+      </div>` : ''}
+      ${st ? `<div class="dk-dir"><span class="dk-dir-label">存放位置</span><span class="dk-dir-path" title="${escAttr(st.dir || '')}">${esc(st.dir || '—')}</span>${isDesk ? `<div class="dk-acts">
+          <button type="button" class="btn ghost sm" data-act="cache-dir-change">${I.folder}<span>更改目录</span></button>
+          <button type="button" class="btn ghost sm" data-act="cache-dir-reset"${isDefault ? ' disabled' : ''}><span>恢复默认</span></button>
+        </div>` : ''}</div>` : ''}
+      <div class="dk-acts">
+        <button type="button" class="btn ghost" data-act="cache-manage"${st && st.count ? '' : ' disabled'}>${I.list}<span>管理缓存</span></button>
+        <button type="button" class="btn ghost" data-act="cache-clear"${st && st.count ? '' : ' disabled'}>${I.trash}<span>清空缓存</span></button>
+      </div>`;
+  }
+  function dkUpdateCardHTML() {
+    const u = S.dkUpdate || {};
+    const cur = UPD && UPD.version ? 'v' + UPD.version : '…';
+    let tag = '待检测', desc = `当前版本 ${esc(cur)}，启动时自动检查一次。`;
+    let acts = `<button type="button" class="btn ghost" data-act="check-update"${u.state === 'checking' ? ' disabled' : ''}>${I.search}<span>${u.state === 'checking' ? '正在检查…' : '检查更新'}</span></button>`;
+    if (u.state === 'new') {
+      tag = '有新版本 v' + esc(u.latest || '');
+      desc = `当前 ${esc(cur)} → <b>v${esc(u.latest || '')}</b>，应用内下载安装，本地数据保留。`;
+      acts += `<button type="button" class="btn primary" data-act="open-update">${I.download}<span>下载更新</span></button>`;
+    } else if (u.state === 'latest') {
+      tag = '已是最新';
+      desc = `当前 ${esc(cur)}，已是最新。`;
+    } else if (u.state === 'error') {
+      tag = '检查失败';
+      desc = `当前 ${esc(cur)}，检查失败：${esc(u.error || '网络不可用')}`;
+    }
+    return `<div class="card-h"><h3>版本更新</h3><span class="tag">${tag}</span></div>
+      <p class="desc">${desc}</p>
+      <div class="dk-acts">${acts}</div>`;
+  }
+  /* ---------------- 桌面壳：关闭窗口拦截 / 托盘 ---------------- */
+  const SHELL_CLOSE_OPTS = [['ask', '每次询问'], ['tray', '最小化到托盘'], ['quit', '直接退出']];
+  function shellAvailable() { return !!(DK && DK.isDesktop && DK.shellState); }
+  function dkShellCardHTML() {
+    const cur = (S.shell && S.shell.closeAction) || 'ask';
+    return `<div class="card-h"><h3>关闭窗口时</h3><span class="tag">客户端</span></div>
+      <p class="desc">「最小化到托盘」：隐藏窗口、音乐继续播放；「直接退出」：停止播放并结束程序；「每次询问」：每次关闭都弹窗确认。</p>
+      <div class="theme-opts">${SHELL_CLOSE_OPTS.map(([id, label]) =>
+        `<button type="button" class="theme-opt ${cur === id ? 'on' : ''}" data-act="set-close-action" data-close-opt="${id}">${label}</button>`).join('')}</div>`;
+  }
+  function renderShellCard() {
+    const el = $('#dk-shell-card');
+    if (el) el.innerHTML = dkShellCardHTML();
+  }
+  async function refreshShellState() {
+    if (!shellAvailable()) return;
+    const st = await DK.shellState();
+    if (st && st.closeAction) { S.shell.closeAction = st.closeAction; renderShellCard(); }
+  }
+  function openShellCloseConfirm() {
+    if ($('#modal').classList.contains('show')) closeModal();
+    openModal('关闭窗口', `
+      <div class="form-msg" style="padding:6px 8px 4px">关闭窗口后，音乐可以继续在后台播放；也可以直接退出程序。</div>
+      <label class="shell-remember"><input type="checkbox" id="close-remember"><span>记住我的选择，下次不再询问（之后可在「设置 → 关闭窗口时」修改）</span></label>`,
+      `<button type="button" class="btn primary" data-act="close-tray">最小化到托盘</button><button type="button" class="btn danger" data-act="close-quit">退出程序</button>`);
+  }
+  let dkRanging = false;   // 正在拖上限滑块：期间后台完成缓存 / 检查更新时先不重写缓存卡片，避免打断拖动
+  function renderDkCards() {
+    if (!UPD) return;
+    const cc = $('#dk-cache-card');
+    if (cc && DK && !dkRanging) cc.innerHTML = dkCacheCardHTML();
+    const uc = $('#dk-update-card');
+    if (uc) uc.innerHTML = dkUpdateCardHTML();
+  }
+  async function refreshDkSettings() {
+    if (!DK) return;
+    const st = await DK.cacheStats();
+    if (st) { S.dkCache = st; renderDkCards(); }
+  }
+  /* ---------------- 应用内更新弹窗：更新日志 / 下载进度 / 启动安装 ---------------- */
+  var updDl = null;   // 当前下载任务状态：{ state:'idle'|'downloading'|'done'|'installing', dest, done, total, error }
+  function fmtMB(n) {
+    const v = Number(n) || 0;
+    if (v >= 1024 * 1024 * 1024) return (v / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    return (v / 1024 / 1024).toFixed(v >= 10 * 1024 * 1024 ? 1 : 2) + ' MB';
+  }
+  /* 把 Release 正文的简单 Markdown 渲染成弹窗里的排版（标题 / 列表 / 加粗 / 行内代码），其余按纯文本转义 */
+  function renderNotesHTML(md) {
+    const inline = (t) => esc(t)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+    const lines = String(md || '').replace(/\r/g, '').split('\n');
+    let out = '', list = false;
+    const closeList = () => { if (list) { out += '</ul>'; list = false; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { closeList(); continue; }
+      let m;
+      if ((m = line.match(/^#{1,6}\s+(.*)$/))) { closeList(); out += `<h4>${inline(m[1])}</h4>`; }
+      else if ((m = line.match(/^[-*•]\s+(.*)$/))) {
+        if (!list) { out += '<ul>'; list = true; }
+        out += `<li>${inline(m[1])}</li>`;
+      } else { closeList(); out += `<p>${inline(line)}</p>`; }
+    }
+    closeList();
+    return out || '<p class="upd-empty">本次更新没有附带说明。</p>';
+  }
+  function updProgressHTML() {
+    const d = updDl || {};
+    const done = Number(d.done) || 0, total = Number(d.total) || 0;
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
+    if (d.state === 'done') {
+      if (d.error) {
+        return `<div class="upd-prog done"><div class="upd-bar"><i style="width:100%"></i></div>
+          <div class="upd-prog-row"><span>下载完成（${fmtMB(done)}）</span><b>100%</b></div>
+          <div class="upd-note err">${esc(d.error)}</div></div>`;
+      }
+      return `<div class="upd-prog done"><div class="upd-bar"><i style="width:100%"></i></div>
+        <div class="upd-prog-row"><span>下载完成（${fmtMB(done)}），${isIOSUA() ? '可存储到文件' : '可以安装'}</span><b>100%</b></div>
+        ${d.note ? `<div class="upd-note">${esc(d.note)}</div>` : ''}</div>`;
+    }
+    if (d.state === 'installing') {
+      return `<div class="upd-prog done"><div class="upd-bar"><i style="width:100%"></i></div>
+        <div class="upd-prog-row"><span>正在启动安装程序…</span><b></b></div></div>`;
+    }
+    if (d.state === 'downloading') {
+      const left = total > 0 ? ` / ${fmtMB(total)}` : '';
+      return `<div class="upd-prog"><div class="upd-bar"><i id="upd-fill" style="width:${total > 0 ? pct : 8}%"></i></div>
+        <div class="upd-prog-row"><span id="upd-prog-text">正在${updModeLabel(d)} ${fmtMB(done)}${left}</span><b id="upd-prog-pct">${total > 0 ? pct + '%' : ''}</b></div></div>`;
+    }
+    if (d.error) {
+      return `<div class="upd-prog err"><div class="upd-prog-row"><span>${esc(d.error)}</span><b></b></div></div>`;
+    }
+    return '';
+  }
+  function isIOSUA() { return /iPhone|iPad|iPod/i.test(navigator.userAgent || ''); }
+  function updFootHTML() {
+    const d = updDl || {};
+    const url = (S.dkUpdate && S.dkUpdate.url) || '';
+    const link = url ? `<button type="button" class="btn ghost sm" data-act="update-releases">${I.external}<span>发布页</span></button>` : '';
+    if (d.state === 'downloading') {
+      return `<button type="button" class="btn ghost" data-act="update-cancel">取消下载</button>${link}<span class="upd-foot-sp"></span>`;
+    }
+    if (d.state === 'done') {
+      if (isIOSUA()) {
+        return `${link}<span class="upd-foot-sp"></span><button type="button" class="btn ghost" data-act="update-install">${I.info}<span>安装说明</span></button><button type="button" class="btn primary" data-act="update-share">${I.download}<span>存储到文件</span></button>`;
+      }
+      return `${link}<span class="upd-foot-sp"></span><button type="button" class="btn primary" data-act="update-install">${I.download}<span>立即安装</span></button>`;
+    }
+    if (d.state === 'installing') {
+      return `${link}<span class="upd-foot-sp"></span><button type="button" class="btn primary" disabled>正在安装…</button>`;
+    }
+    const dis = S.dkUpdate && S.dkUpdate.assetUrl ? '' : ' disabled';
+    return `${link}<span class="upd-foot-sp"></span><button type="button" class="btn ghost" data-act="update-start" data-mode="direct"${dis} title="直接从 GitHub 官方下载，适合海外网络或加速站不可用时">${I.external}<span>直链下载</span></button><button type="button" class="btn primary" data-act="update-start" data-mode="mirror"${dis} title="通过 GitHub 加速镜像下载，国内网络更快">${I.download}<span>${d.error ? '重试加速下载' : '加速下载'}</span></button>`;
+  }
+  function updModeLabel(d) {
+    return d && d.mode === 'direct' ? '直链下载' : '加速下载';
+  }
+  function updModalHTML() {
+    const u = S.dkUpdate || {};
+    const cur = UPD && UPD.version ? 'v' + UPD.version : '';
+    const meta = [cur ? `当前 ${cur}` : '', u.assetName || '', u.assetSize ? fmtMB(u.assetSize) : ''].filter(Boolean).join(' · ');
+    const idle = !updDl || updDl.state === 'idle';
+    const iosTip = isIOSUA()
+      ? 'iOS 为未签名 IPA：下载后点「存储到文件」保存，再用 AltStore / SideStore / Sideloadly 等自签工具安装。 '
+      : '';
+    const tip = idle
+      ? `<div class="upd-chan-tip">${iosTip}<b>加速下载</b>：经 GitHub 镜像，国内更快；<b>直链下载</b>：GitHub 官方。下载后校验 SHA-256。</div>`
+      : '';
+    return `<div class="upd-head">
+        <div class="upd-title"><span class="upd-badge">新版本</span><b>v${esc(u.latest || '')}</b></div>
+        <div class="upd-meta">${esc(meta)}</div>
+      </div>
+      <div class="upd-notes">${renderNotesHTML(u.notes || '')}</div>
+      <div id="upd-prog-wrap">${updProgressHTML()}</div>
+      ${tip}`;
+  }
+  function renderUpdateModal() {
+    if (!$('#modal').classList.contains('show')) return;
+    $('#modal-body').innerHTML = updModalHTML();
+    $('#modal-foot').innerHTML = updFootHTML();
+  }
+  function updPaintProgress() {
+    const wrap = $('#upd-prog-wrap');
+    if (!wrap || !updDl) return;
+    if (updDl.state !== 'downloading') { wrap.innerHTML = updProgressHTML(); return; }
+    const done = Number(updDl.done) || 0, total = Number(updDl.total) || 0;
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
+    const fill = $('#upd-fill'), txt = $('#upd-prog-text'), pc = $('#upd-prog-pct');
+    if (fill) fill.style.width = total > 0 ? pct + '%' : '8%';
+    if (txt) txt.textContent = '正在' + updModeLabel(updDl) + ' ' + fmtMB(done) + (total > 0 ? ' / ' + fmtMB(total) : '');
+    if (pc) pc.textContent = total > 0 ? pct + '%' : '';
+  }
+  function openUpdateModal() {
+    const u = S.dkUpdate || {};
+    if (!UPD || u.state !== 'new') return;
+    updDl = { state: 'idle', dest: '', done: 0, total: Number(u.assetSize) || 0, error: '' };
+    openModal('发现新版本 v' + (u.latest || ''), updModalHTML(), updFootHTML());
+  }
+  function updAbort() {
+    if (updDl && updDl.state === 'downloading' && UPD && UPD.updateCancel) {
+      updDl.state = 'cancelled';
+      try { UPD.updateCancel(); } catch (e) {}
+    }
+  }
+  async function updStartDownload(mode) {
+    const u = S.dkUpdate || {};
+    if (!UPD || !u.assetUrl || !updDl) return;
+    if (updDl.state === 'downloading' || updDl.state === 'installing') return;
+    const m = mode === 'direct' ? 'direct' : 'mirror';
+    updDl = { state: 'downloading', dest: '', done: 0, total: Number(u.assetSize) || 0, error: '', mode: m };
+    renderUpdateModal();
+    let r;
+    try { r = await UPD.updateDownload(u.assetUrl, u.assetSha256 || '', m); }
+    catch (e) { r = { error: String((e && e.message) || e || '下载失败') }; }
+    if (!updDl || updDl.state === 'cancelled') return;   // 弹窗已关闭 / 用户取消
+    if (typeof r === 'string' && r) {
+      updDl.state = 'done';
+      updDl.dest = r;
+      if (updDl.total > 0) updDl.done = updDl.total;
+    } else {
+      const err = (r && r.error) || '下载失败';
+      updDl.error = /取消/.test(err) ? '已取消下载' : err;
+      updDl.state = 'idle';
+    }
+    renderUpdateModal();
+  }
+  async function updInstallNow() {
+    if (!UPD || !updDl || updDl.state !== 'done' || !updDl.dest) return;
+    updDl.state = 'installing';
+    renderUpdateModal();
+    let r;
+    try { r = await UPD.updateInstall(updDl.dest); }
+    catch (e) { r = { error: String((e && e.message) || e || '无法启动安装') }; }
+    if (r && r.error) {
+      updDl.state = 'done';
+      updDl.error = r.error;
+      renderUpdateModal();
+      return;
+    }
+    if (typeof r === 'string' && r) {
+      // macOS / Linux / 手机端：安装包已打开或已保存，弹窗里给出下一步提示
+      updDl.state = 'done';
+      updDl.note = r;
+      toast(r, 5200);
+      renderUpdateModal();
+    }
+    // Windows：安装器已启动，后端随即退出应用
+  }
+  /* iOS：打开系统「存储到文件」面板，让用户自己选位置导出 IPA（自签 / LiveContainer 沙盒看不到 App 文档目录时用） */
+  async function updShareNow() {
+    if (!UPD || !updDl || updDl.state !== 'done' || !updDl.dest || !UPD.iosShareFile) return;
+    let r;
+    try { r = await UPD.iosShareFile(updDl.dest); }
+    catch (e) { r = { error: String((e && e.message) || e || '无法打开系统存储面板') }; }
+    if (r && r.error) {
+      updDl.error = r.error;
+      renderUpdateModal();
+      toast(r.error, 4500);
+      return;
+    }
+    updDl.error = '';
+    updDl.note = '已打开系统「存储到文件」面板：选好位置（如 iCloud Drive 或「我的 iPhone」里的目录）后点右上角「存储」，文件会从 App 里移走、不留副本；取消则留在 App 里可再点一次。';
+    renderUpdateModal();
+  }
+  if (UPD && UPD.on) {
+    UPD.on('update://progress', (p) => {
+      if (!updDl || updDl.state !== 'downloading' || !p) return;
+      updDl.done = Number(p.downloaded) || 0;
+      if (Number(p.total) > 0) updDl.total = Number(p.total);
+      updPaintProgress();
+    });
+  }
+  async function dkCheckUpdate(manual) {
+    if (!UPD) return;
+    if (S.dkUpdate && S.dkUpdate.state === 'checking') return;
+    S.dkUpdate = { state: 'checking', latest: '', url: '' };
+    renderDkCards();
+    try {
+      const r = await UPD.checkUpdate();
+      if (r && r.error) throw new Error(r.error);
+      if (!r || typeof r.hasUpdate !== 'boolean') throw new Error('返回数据异常');
+      if (r.hasUpdate) {
+        S.dkUpdate = {
+          state: 'new', latest: r.latest || '', url: r.url || '', notes: r.notes || '',
+          assetName: r.assetName || '', assetUrl: r.assetUrl || '', assetSize: Number(r.assetSize) || 0,
+          assetSha256: r.assetSha256 || '',
+        };
+        if (manual) openUpdateModal();
+        else toast('发现新版本 v' + (r.latest || '') + '，可在「设置 → 版本更新」下载', 4600);
+      } else {
+        S.dkUpdate = { state: 'latest', latest: r.latest || '', url: r.url || '' };
+        if (manual) toast('已是最新版本 v' + (r.current || UPD.version || ''));
+      }
+    } catch (e) {
+      S.dkUpdate = { state: 'error', latest: '', url: '', error: String((e && e.message) || e || '网络不可用') };
+      if (manual) toast('检查更新失败：' + S.dkUpdate.error, 3400);
+    }
+    renderDkCards();
+  }
+  const cacheSel = new Set();
+  function cacheRowHTML(e) {
+    const on = cacheSel.has(e.key);
+    return `<div class="dk-cache-row selectable${on ? ' selected' : ''}" data-key="${escAttr(e.key)}">
+      <button type="button" class="row-check${on ? ' on' : ''}" data-act="cache-check" role="checkbox" aria-checked="${on ? 'true' : 'false'}" aria-label="选择 ${escAttr(e.title || e.key)}">${on ? I.check : ''}</button>
+      <span class="dk-cache-main"><b>${esc(e.title || e.key)}</b><small>${esc(e.artist || '未知歌手')} · ${fmtBytes(e.size)} · ${esc(dkAgo(e.used))}</small></span>
+      <button type="button" class="icon-btn" data-act="cache-del" data-key="${escAttr(e.key)}" title="删除这首缓存" aria-label="删除这首缓存">${I.trash}</button>
+    </div>`;
+  }
+  function cacheSelBarHTML() {
+    const st = S.dkCache;
+    const total = st ? st.entries.length : 0;
+    const n = cacheSel.size;
+    const all = total > 0 && n === total;
+    const isDesk = !!(DK && DK.isDesktop);
+    return `<button type="button" class="sel-all${all ? ' on' : ''}" data-act="cache-sel-all" role="checkbox" aria-checked="${all ? 'true' : 'false'}" aria-label="全选缓存歌曲"><span class="sel-box">${all ? I.check : ''}</span><span>${all ? '取消全选' : '全选'}</span></button>
+      <span class="sel-count">${n ? '已选 ' + n + ' 首' : (isDesk ? '勾选歌曲后可批量导出 / 删除' : '勾选歌曲后可批量删除')}</span>
+      <div class="sel-acts"${n ? '' : ' hidden'}>
+        ${isDesk ? `<button type="button" class="btn sm primary" data-act="cache-export">${I.download}<span>导出所选</span></button>` : ''}
+        <button type="button" class="btn sm ghost" data-act="cache-del-sel">${I.trash}<span>删除所选</span></button>
+        <button type="button" class="btn sm ghost" data-act="cache-sel-clear">取消选择</button>
+      </div>`;
+  }
+  function openCacheModal() {
+    const st = S.dkCache;
+    if (!st) { refreshDkSettings(); toast('缓存信息还在读取，稍等一下'); return; }
+    if (!st.count) { toast('还没有缓存的歌曲'); return; }
+    [].slice.call(cacheSel).forEach((k) => { if (!st.entries.some((e) => e.key === k)) cacheSel.delete(k); });
+    const rows = st.entries.map(cacheRowHTML).join('');
+    const free = st.free ? ` · 磁盘剩余 ${fmtBytes(st.free)}` : '';
+    openModal('离线缓存', `
+      <div class="export-card">
+        <p class="export-tip">共 <b>${st.count}</b> 首 · 占用 <b>${fmtBytes(st.bytes)}</b>，上限 ${fmtBytes(st.limit)}${free}<br><small>存放位置：${esc(st.dir || '—')}</small></p>
+        <div class="selbar" id="cache-selbar">${cacheSelBarHTML()}</div>
+        <div class="dk-cache-list">${rows}</div>
+      </div>`, '');
+  }
+  function syncCacheSelUI() {
+    const bar = $('#cache-selbar');
+    if (bar) bar.innerHTML = cacheSelBarHTML();
+    $$('.dk-cache-row.selectable').forEach((row) => {
+      const on = cacheSel.has(row.dataset.key);
+      row.classList.toggle('selected', on);
+      const box = row.querySelector('.row-check');
+      if (!box) return;
+      box.classList.toggle('on', on);
+      box.setAttribute('aria-checked', on ? 'true' : 'false');
+      box.innerHTML = on ? I.check : '';
+    });
   }
 
   /* ============================================================
@@ -2945,8 +3543,191 @@
       case 'play-fav-all':
         if (!S.favorites.length) toast('还没有收藏的歌'); else playFrom(S.favorites, 0);
         return true;
-      case 'pick-files': $('#file-input').click(); return true;
-      case 'pick-dir': $('#dir-input').click(); return true;
+      case 'pick-files': {
+        if (DK && DK.isDesktop) {
+          DK.pickFiles('audio', true).then(filesFromPaths).then((fs) => { if (fs.length) importFiles(fs); });
+          return true;
+        }
+        $('#file-input').click(); return true;
+      }
+      case 'pick-dir': {
+        if (DK && DK.isDesktop) {
+          DK.pickFolder().then(filesFromPaths).then((fs) => { if (fs.length) importFiles(fs); });
+          return true;
+        }
+        $('#dir-input').click(); return true;
+      }
+      /* ---- 客户端：离线缓存 / 版本更新（网页端 DK 为 null，这些按钮根本不会渲染） ---- */
+      case 'cache-clear': {
+        if (!DK) return true;
+        const st = S.dkCache;
+        if (!st || !st.count) return true;
+        if (!confirm('清空全部离线缓存？已缓存的 ' + st.count + ' 首歌曲下次播放时会重新下载。')) return true;
+        DK.cacheClear().then((ns) => {
+          if (!ns) return;
+          S.dkCache = ns; renderDkCards();
+          toast('已清空离线缓存，释放 ' + fmtBytes(st.bytes));
+        });
+        return true;
+      }
+      case 'cache-manage': { if (DK) openCacheModal(); return true; }
+      case 'cache-check': {
+        if (!DK) return true;
+        if (e) e.stopPropagation();
+        const row = el.closest('.dk-cache-row');
+        const key = row && row.dataset.key;
+        if (!key) return true;
+        if (cacheSel.has(key)) cacheSel.delete(key); else cacheSel.add(key);
+        syncCacheSelUI();
+        return true;
+      }
+      case 'cache-sel-all': {
+        if (!DK || !S.dkCache) return true;
+        const entries = S.dkCache.entries || [];
+        const all = entries.length > 0 && cacheSel.size === entries.length;
+        if (all) cacheSel.clear(); else entries.forEach((x) => cacheSel.add(x.key));
+        syncCacheSelUI();
+        return true;
+      }
+      case 'cache-sel-clear': { cacheSel.clear(); syncCacheSelUI(); return true; }
+      case 'cache-del-sel': {
+        if (!DK || !cacheSel.size) return true;
+        const keys = Array.from(cacheSel);
+        if (!confirm('删除选中的 ' + keys.length + ' 首缓存？之后再听会重新下载。')) return true;
+        (async () => {
+          let st = S.dkCache;
+          for (const k of keys) {
+            const ns = await DK.cacheRemove(k);
+            if (ns) st = ns;
+          }
+          cacheSel.clear();
+          if (st) { S.dkCache = st; renderDkCards(); }
+          if (st && st.count) openCacheModal(); else { closeModal(); toast('离线缓存已清空'); }
+        })();
+        return true;
+      }
+      case 'cache-export': {
+        if (!DK || !DK.isDesktop || !cacheSel.size) return true;
+        const keys = Array.from(cacheSel);
+        (async () => {
+          const dir = await DK.pickDir();
+          if (!dir) return;
+          toast('正在导出 ' + keys.length + ' 首到所选文件夹…', 2400);
+          const r = await DK.cacheExport(keys, dir);
+          if (r && r.error) { toast('导出失败：' + r.error, 4200); return; }
+          const n = Array.isArray(r) ? r.length : 0;
+          if (n) { cacheSel.clear(); syncCacheSelUI(); }
+          toast(n ? `已导出 ${n} 首到 ${dir}` : '没有可导出的歌曲', 3800);
+        })();
+        return true;
+      }
+      case 'cache-dir-change': {
+        if (!DK || !DK.isDesktop) return true;
+        (async () => {
+          const dir = await DK.pickDir();
+          if (!dir) return;
+          const st = S.dkCache;
+          if (st && st.dir === dir) { toast('已经是当前缓存目录'); return; }
+          const tip = st && st.count
+            ? `已缓存的 ${st.count} 首（${fmtBytes(st.bytes)}）会先复制到新目录并校验，完成后才清理旧目录。\n\n新目录：${dir}\n\n继续吗？`
+            : `把离线缓存目录改为：\n${dir}\n\n继续吗？`;
+          if (!confirm(tip)) return;
+          toast('正在迁移缓存，请稍候…', 2800);
+          const r = await DK.cacheSetDir(dir);
+          if (r && r.error) { toast('切换失败：' + r.error, 4600); return; }
+          if (r) {
+            S.dkCache = r; renderDkCards();
+            toast('缓存目录已切换' + (r.count ? `，已迁移 ${r.count} 首` : ''), 3400);
+          }
+        })();
+        return true;
+      }
+      case 'cache-dir-reset': {
+        if (!DK || !DK.isDesktop) return true;
+        const cur = S.dkCache;
+        if (cur && cur.defaultDir && cur.dir === cur.defaultDir) { toast('已经是默认目录'); return true; }
+        (async () => {
+          const tip = cur && cur.count
+            ? `已缓存的 ${cur.count} 首（${fmtBytes(cur.bytes)}）会先复制回默认目录并校验，完成后才清理旧目录。\n\n默认目录：${cur.defaultDir || '默认位置'}\n\n继续吗？`
+            : '恢复默认缓存目录？';
+          if (!confirm(tip)) return true;
+          toast('正在迁移缓存，请稍候…', 2800);
+          const r = await DK.cacheSetDir('');
+          if (r && r.error) { toast('恢复失败：' + r.error, 4600); return true; }
+          if (r) { S.dkCache = r; renderDkCards(); toast('已恢复默认缓存目录', 3200); }
+          return true;
+        })();
+        return true;
+      }
+      case 'cache-del': {
+        if (!DK) return true;
+        const key = el.dataset.key || '';
+        if (!key) return true;
+        cacheSel.delete(key);
+        DK.cacheRemove(key).then((st) => {
+          if (!st) return;
+          S.dkCache = st; renderDkCards();
+          if (st.count) openCacheModal(); else { closeModal(); toast('离线缓存已清空'); }
+        });
+        return true;
+      }
+      case 'set-close-action': {
+        if (!shellAvailable()) return true;
+        const opt = el.dataset.closeOpt || 'ask';
+        const meta = SHELL_CLOSE_OPTS.find((x) => x[0] === opt);
+        DK.shellSetCloseAction(opt).then((st) => {
+          if (st && st.error) { toast('保存失败：' + st.error, 3600); return; }
+          S.shell.closeAction = (st && st.closeAction) || opt;
+          renderShellCard();
+          toast('关闭窗口时：' + (meta ? meta[1] : opt));
+        });
+        return true;
+      }
+      case 'close-tray': {
+        if (!DK || !DK.isDesktop) return true;
+        const remember = !!($('#close-remember') && $('#close-remember').checked);
+        closeModal();
+        (async () => {
+          if (remember) {
+            const st = await DK.shellSetCloseAction('tray');
+            if (st && !st.error) { S.shell.closeAction = 'tray'; renderShellCard(); }
+          }
+          DK.shellHide();
+        })();
+        return true;
+      }
+      case 'close-quit': {
+        if (!DK || !DK.isDesktop) return true;
+        const remember = !!($('#close-remember') && $('#close-remember').checked);
+        closeModal();
+        (async () => {
+          if (remember) {
+            const st = await DK.shellSetCloseAction('quit');
+            if (st && !st.error) S.shell.closeAction = 'quit';
+          }
+          DK.shellQuit();
+        })();
+        return true;
+      }
+      case 'check-update': { if (UPD) dkCheckUpdate(true); return true; }
+      case 'open-update': { openUpdateModal(); return true; }
+      case 'update-start': { updStartDownload(el && el.dataset ? el.dataset.mode : 'mirror'); return true; }
+      case 'update-cancel': { updAbort(); if (updDl) { updDl.state = 'idle'; updDl.error = '已取消下载'; updDl.done = 0; } renderUpdateModal(); return true; }
+      case 'update-install': { updInstallNow(); return true; }
+      case 'update-share': { updShareNow(); return true; }
+      case 'update-releases': {
+        if (UPD && S.dkUpdate && S.dkUpdate.url) UPD.openUrl(S.dkUpdate.url);
+        return true;
+      }
+      case 'open-link': {
+        // 关于页外链：客户端里交给系统浏览器打开；网页端返回 false，交给 <a target="_blank"> 的默认行为
+        if (!(UPD && UPD.openUrl)) return false;
+        const url = el.dataset.url || el.getAttribute('href') || '';
+        if (!url) return true;
+        if (e) e.preventDefault();
+        UPD.openUrl(url);
+        return true;
+      }
       case 'search-more': runSearch(false); return true;
       case 'hot-search': {
         const q = (el.dataset.q || '').trim();
@@ -2968,8 +3749,16 @@
         toast('外观：' + THEME_LABEL[S.themeChoice]);
         return true;
       }
+      case 'set-skin': {
+        applySkin(el.dataset.skinOpt);
+        renderShellNav();
+        renderMain();
+        toast('主题色：' + (SKIN_LABEL[S.skin] || '科技简洁'));
+        return true;
+      }
       case 'set-accent': {
         applyAccent(el.dataset.accentOpt);
+        renderMain();
         const a = ACCENTS.find((x) => x[0] === S.accent);
         toast('主题色：' + (a ? a[1] : S.accent));
         return true;
@@ -3008,7 +3797,13 @@
         toast('已移除该音源');
         return true;
       }
-      case 'pick-lx': $('#lx-input').click(); return true;
+      case 'pick-lx': {
+        if (DK && DK.isDesktop) {
+          DK.pickFiles('script', false).then(filesFromPaths).then((fs) => { if (fs.length) addLxFromFile(fs[0]); });
+          return true;
+        }
+        $('#lx-input').click(); return true;
+      }
       case 'import-lx-url': importLxFromUrl($('#lx-url') && $('#lx-url').value); return true;
       case 'import-cand': importCandidate(+el.dataset.i); return true;
       case 'test-lx': testLx(el.dataset.id); return true;
@@ -3164,6 +3959,30 @@
     if (idx >= 0) playFrom(list, idx);
   }
 
+  /* 手机壳返回栈：视图切换记入 WebView 历史，Android 系统返回手势 / 返回键（WryActivity 走 goBack）才能逐级回退上一级；
+     返回按钮在壳里改为 history.back()，不回压重复层级。 */
+  let histReverting = false;   // popstate 回放中，switchView 不再压栈
+  let histRootView = null;     // 初始根视图（弹回无状态历史项时回到这里）
+  function histInit(v) {
+    if (!MOBILE_SHELL) return;
+    histRootView = v;
+    try { history.replaceState({ ausic: 1, view: v, tab: '' }, ''); } catch (e) {}
+  }
+  function histPush(v, tab) {
+    if (!MOBILE_SHELL || histReverting) return;
+    try { history.pushState({ ausic: 1, view: v, tab: tab || '' }, ''); } catch (e) {}
+  }
+  /* 返回上一级：沉浸播放 / 弹窗 / 抽屉优先收起，其次点页面当前的返回按钮（自定义电台回到它自己的 tab） */
+  function goBackLevel() {
+    if (S.npvOpen) { closeNpv(); return true; }
+    const modal = $('#modal');
+    if (modal && modal.classList.contains('show')) { closeModal(); return true; }
+    if (S.railOpen) { closeRail(); return true; }
+    const btn = document.querySelector('#main .mine-back-btn');
+    if (btn && btn.offsetParent !== null) { btn.click(); return true; }
+    return false;
+  }
+
   function switchView(v, tab) {
     if (v === 'mine' && isWide()) v = 'search'; // 桌面端没有「我的」聚合页
     const prev = S.view;
@@ -3174,6 +3993,7 @@
     closeRail();
     renderShellNav();
     renderMain();
+    histPush(v, tab);
     $('#main').scrollTop = 0;
   }
 
@@ -3233,7 +4053,11 @@
       const actEl = t.closest('[data-act]');
       if (actEl && handleAction(actEl.dataset.act, actEl, e)) return;
       const viewEl = t.closest('[data-view]');
-      if (viewEl) { switchView(viewEl.dataset.view, viewEl.dataset.tab); return; }
+      if (viewEl) {
+        // 手机壳里返回按钮直接回退 WebView 历史（上一级就是历史里的上一条），不再往栈里多压一层
+        if (MOBILE_SHELL && viewEl.closest('.mine-back-btn') && history.state && history.state.ausic) { history.back(); return; }
+        switchView(viewEl.dataset.view, viewEl.dataset.tab); return;
+      }
       const chipEl = t.closest('[data-chip]');
       if (chipEl) { toggleSourceChip(chipEl.dataset.chip); return; }
       const tabEl = t.closest('.rail-tab');
@@ -3362,6 +4186,17 @@
     }, { passive: true });
 
     /* ---- 车载模式：大按键 + CD 左右滑动切歌 ---- */
+    /* 点击涟漪：仅视觉反馈，不改变任何播放/收藏逻辑 */
+    $('#car').addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest && e.target.closest('.car-exit,.car-btn,.car-play');
+      if (!btn || btn.disabled) return;
+      btn.classList.remove('tap');
+      void btn.offsetWidth;
+      btn.classList.add('tap');
+    });
+    $('#car').addEventListener('animationend', (e) => {
+      if (e.animationName === 'carTap') e.target.classList.remove('tap');
+    });
     $('#car-exit').addEventListener('click', closeCar);
     [['#car-play', togglePlay], ['#car-prev', prev], ['#car-next', next], ['#car-fav', favCur]]
       .forEach(([sel, fn]) => $(sel).addEventListener('click', fn));
@@ -3461,12 +4296,47 @@
     $('#dir-input').addEventListener('change', (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; importFiles(fs); });
     $('#lx-input').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addLxFromFile(f); });
     document.addEventListener('change', (e) => {
-      if (e.target && e.target.id === 'pref-auto-rescue') {
+      const tid = e.target && e.target.id;
+      if (tid === 'pref-auto-rescue') {
         S.prefs.autoRescue = !!e.target.checked;
         ls.set('prefs', S.prefs);
         toast(S.prefs.autoRescue ? '已开启：拿不到直链会自动换平台同款' : '已关闭：拿不到直链只提示失败，不自动换平台');
       }
+      if (tid === 'pref-native-lossless' && DK && DK.isDesktop) {
+        S.prefs.nativeLossless = !!e.target.checked;
+        ls.set('prefs', S.prefs);
+        streamCache.clear(); prefetching.clear();   // 下一首按新开关重新取链
+        toast(S.prefs.nativeLossless ? '已开启：无损取链失败时自动尝试原生接口' : '已关闭：仅使用网页取链');
+      }
+      /* 离线缓存总开关（默认关闭） */
+      if (tid === 'dk-cache-enabled' && DK) {
+        const on = !!e.target.checked;
+        DK.cacheSetEnabled(on).then((st) => {
+          if (!st) { renderDkCards(); return; }
+          S.dkCache = st; renderDkCards();
+          toast(on ? '已开启离线缓存：播放时会自动缓存到本机' : '已关闭离线缓存：不再缓存新歌，已有缓存保留');
+        });
+      }
+      /* 上限滑块：松手（change）才提交给后端 */
+      if (tid === 'dk-limit-range' && DK) {
+        dkRanging = false;
+        const gb = Math.max(1, Math.round(+e.target.value || 1));
+        DK.cacheSetLimit(gb * DK_GB).then((st) => {
+          if (!st) return;
+          S.dkCache = st; renderDkCards();
+          toast('缓存上限已设为 ' + gb + ' GB');
+        });
+      }
     });
+    /* 拖动上限滑块时只实时更新数值显示，不打扰后端；拖动中屏蔽卡片重渲染 */
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'dk-limit-range') {
+        dkRanging = true;
+        const v = $('#dk-limit-val');
+        if (v) v.textContent = Math.max(1, Math.round(+e.target.value || 1)) + ' GB';
+      }
+    });
+    window.addEventListener('blur', () => { dkRanging = false; });
     /* ---- 窗口跨过窄屏 / 桌面断点时，视图与导航跟着切 ---- */
     let lastWide = isWide();
     window.addEventListener('resize', () => {
@@ -3477,6 +4347,41 @@
       renderShellNav();
       renderMain();
     });
+
+    /* ---- 手机壳：左边缘向右滑 = 返回上一级（iOS 壳没有系统返回手势；网页端 / 桌面壳不挂） ---- */
+    if (MOBILE_SHELL) {
+      let swipeBack = null;
+      document.addEventListener('touchstart', (e) => {
+        swipeBack = null;
+        if (isWide() || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (t.clientX > 28) return;
+        // 进度条 / 输入框 / 歌词区等横向拖动控件不抢手势
+        if (e.target && e.target.closest && e.target.closest('input,textarea,select,.p-progress,.npv-prog,.npv-btns,.lyrics,.car')) return;
+        swipeBack = { x: t.clientX, y: t.clientY, ok: true };
+      }, { passive: true });
+      document.addEventListener('touchmove', (e) => {
+        if (!swipeBack || e.touches.length !== 1) return;
+        if (Math.abs(e.touches[0].clientY - swipeBack.y) > 40) swipeBack.ok = false; // 竖向滚动优先
+      }, { passive: true });
+      document.addEventListener('touchcancel', () => { swipeBack = null; }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        const g = swipeBack; swipeBack = null;
+        if (!g || !g.ok) return;
+        const t = e.changedTouches[0];
+        if (t.clientX - g.x >= 72 && Math.abs(t.clientY - g.y) <= 48) goBackLevel();
+      }, { passive: true });
+
+      /* Android 系统返回手势 / 返回键：WryActivity 走 WebView goBack → popstate，按历史记录还原上一级视图 */
+      window.addEventListener('popstate', (e) => {
+        const st = e.state;
+        histReverting = true;
+        try {
+          if (st && st.ausic) switchView(st.view, st.tab || undefined);
+          else switchView(histRootView || (isWide() ? 'search' : 'mine'));
+        } finally { histReverting = false; }
+      });
+    }
 
     /* ---- 拖拽导入 ---- */
     const main = $('#main');
@@ -3544,7 +4449,7 @@
    * ============================================================ */
   function loadState() {
     const saved = ls.get('prefs', {}) || {};
-    S.prefs = Object.assign({ volume: 0.8, muted: false, playMode: 'list', sources: {}, railTab: 'lyric', autoRescue: true, quality: 'high', sound: 'off' }, saved);
+    S.prefs = Object.assign({ volume: 0.8, muted: false, playMode: 'list', sources: {}, railTab: 'lyric', autoRescue: true, quality: 'high', sound: 'off', nativeLossless: true }, saved);
     if (!EQ_PRESETS[S.prefs.sound]) S.prefs.sound = 'off';
     if (!S.prefs.sources || typeof S.prefs.sources !== 'object') S.prefs.sources = {};
     if (typeof S.prefs.volume !== 'number' || !isFinite(S.prefs.volume)) S.prefs.volume = 0.8;
@@ -3559,6 +4464,7 @@
   async function boot() {
     loadState();
     S.osTheme = hashTheme();
+    applySkin(ls.get('skin', 'clean'), true);
     applyAccent(ls.get('accent', 'orange'), false);
     const savedTheme = ls.get('theme', 'auto');
     applyTheme(savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'auto', true);
@@ -3578,9 +4484,20 @@
     audio.muted = !!S.prefs.muted;
     renderVolUI();
     setRailTab(S.prefs.railTab === 'queue' ? 'queue' : 'lyric', true);
+    histInit(S.view);
     bindAudio();
     bindEvents();
     bindMediaSession();
+    // 桌面壳：读取「关闭窗口时」偏好；接管托盘 / 任务栏缩略图按钮发来的控制与关闭确认
+    if (shellAvailable()) {
+      refreshShellState();
+      DK.on('shell://close-requested', () => openShellCloseConfirm());
+      DK.on('shell://action', (act) => {
+        if (act === 'prev') { wantPlay = true; prev(); }
+        else if (act === 'next') { wantPlay = true; next(); }
+        else if (act === 'playpause') togglePlay();
+      });
+    }
     restoreLx();
     window.MusicApp = {
       state: S, audio,
@@ -3591,6 +4508,16 @@
       getLoadingAge: () => loadingAt ? Date.now() - loadingAt : 0,
       getWantPlay: () => wantPlay,
     }; // 调试用句柄
+
+    // 客户端壳（桌面 + 手机）：取版本号后自动检查一次更新（仅提示，不自动下载安装）
+    if (UPD) {
+      UPD.init().then(() => {
+        applyTitle(S.current);   // 版本号取到后刷新一次窗口标题
+        renderDkCards();
+        if (DK) refreshDkSettings();   // 拉一次缓存总开关 / 上限，播放链路才知是否启用缓存
+        setTimeout(() => { if (UPD.version) dkCheckUpdate(false); }, 3000);
+      });
+    }
 
     // 自检：IndexedDB 里已经不存在的本地记录（比如清了站点数据）就删掉
     try {
