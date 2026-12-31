@@ -3380,3 +3380,14 @@ html[data-theme="dark"] .sv-lock, html[data-theme="dark"] .sv-state { color: #8d
   .lp-app > * + *{margin-top:9px}
   .st-about-card{width:430px;max-width:100%}
 }
+
+/* 系统设置 ▸ 浏览器 · 可编辑快捷站点（2026-12-31，存 xz.settings.v1.links） */
+.s-links { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.s-link-row { display: flex; align-items: center; gap: 6px; }
+.s-link-row .s-me-inp { width: auto; }
+.s-link-row .s-link-nm { flex: 0 0 108px; min-width: 0; }
+.s-link-row .s-link-url { flex: 1; min-width: 0; }
+.s-link-del { flex: none; padding: 5px 10px !important; font-size: 14px !important; color: #9a5a5a; }
+.s-link-del:hover { background: #fff4f4; border-color: rgba(170, 90, 90, 0.3); }
+.s-links-acts { display: flex; gap: 8px; margin-top: 9px; }
+html[data-theme="dark"] .s-link-del:hover { background: rgba(170, 90, 90, 0.16); }

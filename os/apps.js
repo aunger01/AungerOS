@@ -4,7 +4,7 @@
   var CALL_CONNECTED = 'os/media/call-connected.m4a?v=20260612';
   var CALL_DIALING_MS = 7660;
   var CALL_CONNECTED_MS = 6640;
-  var fxLaunchUrl = null;   // openUrl 打开 Safari 时置位，wire 里据此跳过默认「切安杰主页」定时器
+  var fxLaunchUrl = null;   // openUrl 打开 Safari 时置位，wire 里据此跳过默认「补空白标签」定时器
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -240,14 +240,12 @@
   function browserHtml() {
     return '<div class="web-tabbar">' +
       '<div class="web-tabs-scroll">' +
-      '<button class="web-tab on" data-tab="site"><img class="fav" src="site/assets/apple-ico.png" alt="" /><span class="tab-title">安杰主页</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '<button class="web-tab" data-fx="fable"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Fable</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '<button class="web-tab" data-fx="design"><img class="fav" src="os/icons/claude.svg" alt="" /><span class="tab-title">Claude Design</span><span class="tab-close" role="button" aria-label="关闭标签" title="关闭标签">×</span></button>' +
       '</div>' +
       '<button class="web-tab web-tab-pin" data-tab="ip" type="button" title="IP 检测 · 出口 IP 与分流状态">' + IP_ICON + 'IP检测</button>' +
       '</div>' +
       '<div class="web-page">' +
-      lazyPane('site', '/site/', true, '安杰主页') +
       lazyPane('ip', '/safeip/', false, 'IP 检测') +
       csPane('fable', FX_URLS.fable, 'Claude Fable') + csPane('design', FX_URLS.design, 'Claude Design') +
       '</div>';
@@ -1934,7 +1932,7 @@
         if (pane) pane.remove();
         if (wasActive && next) switchTab(next);
       }
-      /* 固定标签（主页 / Claude Fable / Claude Design）也可关闭：
+      /* 固定标签（Claude Fable / Claude Design）也可关闭：
          只在本窗口内移除，不写任何持久化 —— 关窗重开时 browserHtml() 重新生成，标签自然回来 */
       function closeTab(tab) {
         if (!tab) return;
@@ -2023,13 +2021,10 @@
         openPreview(u.href, d.title || '页面', from);
       }
       window.addEventListener('message', onToolMsg);
-      // 默认停在「安杰主页」，等窗口动画落定再挂 iframe，避免抢首帧
-      // 但 Dock 的豆包 / 元宝搜索是带目标网址打开的（fxLaunchUrl）：跳过默认切换，别把目标标签盖掉
-      var homeTab = el.querySelector('.web-tab[data-tab="site"]');
+      // 不预载旧安杰主页：等窗口动画落定后，无目标网址就补一张空白新标签页并聚焦地址栏
+      // 但 openUrl / 菜单「个人主页·私藏好站」是带目标网址打开的（fxLaunchUrl）：跳过补空白页，别把目标标签抢焦盖掉
       if (fxLaunchUrl) { /* 目标标签由 openUrl → openPreview 直接激活 */ }
-      else if (homeTab) setTimeout(function () { switchTab(homeTab); }, 90);
-      // 新窗口：标签栏是空的，补一张空白标签页并聚焦地址栏
-      else if (!el.querySelector('.web-tabs-scroll .web-tab')) setTimeout(newBlankTab, 90);
+      else setTimeout(newBlankTab, 90);
 
       /* ---------- 地址栏：输入网址或搜索词，回车即在 Safari 内打开 ---------- */
       // 常见禁止 iframe 嵌套的站点：命中直接用系统新标签，省一次白屏

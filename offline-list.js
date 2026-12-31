@@ -1,7 +1,7 @@
 /* 由 scripts/gen_offline_list.py 生成，勿手改；改了资源后重跑本脚本。 */
 /* 仅含同源资源，外链一律不收；URL 保留线上 ?v= 戳。 */
 self.XZ_OFFLINE = {
-  "v": "20261231-fb283a",
+  "v": "20261231-327c40",
   "shell": [
     "/",
     "/index.html",
@@ -14,9 +14,9 @@ self.XZ_OFFLINE = {
     "/os/icons/aunger-64-v3.png?v=20261218-2",
     "/os/icons/music-v2.png",
     "/os/icons/aunger-64-dark-v4.png?v=20261223-1",
-    "/os/os.css?v=20261229-71",
-    "/os/appstyles.css?v=20261229-71",
-    "/os/miniapps.css?v=20261229-71",
+    "/os/os.css?v=20261231-81",
+    "/os/appstyles.css?v=20261231-81",
+    "/os/miniapps.css?v=20261231-81",
     "/offline.css?v=20261229-17",
     "/os/avatars/start.jpg?v=20261210-1",
     "/os/icons/aunger-32-v3.png?v=20261218-2",
@@ -24,23 +24,23 @@ self.XZ_OFFLINE = {
     "/image-slot.js",
     "/os/wm.js?v=20261229-69",
     "/os/fs.js?v=20261225-50",
-    "/os/contacts.js?v=20261229-71",
+    "/os/contacts.js?v=20261231-81",
     "/os/sysvol.js?v=20261225-53",
-    "/os/apps.js?v=20261229-71",
+    "/os/apps.js?v=20261231-81",
     "/os/desk.js?v=20261225-52",
     "/os/statusbar.js?v=20261214-18",
-    "/os/launchpad.js?v=20261231-78",
+    "/os/launchpad.js?v=20261231-81",
     "/os/dock.js?v=20261225-53",
     "/os/wallpaper.js?v=20261218-14",
     "/os/notes.js?v=20261215-29",
     "/os/widgets.js?v=20261215-29",
-    "/os/menu.js?v=20261229-71",
+    "/os/menu.js?v=20261231-81",
     "/os/analytics.js?v=20261210-1",
     "/os/presence.js?v=20261210-1",
-    "/offline-list.js?v=20261231-78",
+    "/offline-list.js?v=20261231-81",
     "/offline-ui.js?v=20261222-7",
-    "/ios/ios.css?v=20261229-71",
-    "/ios/ios26.css?v=20261229-71",
+    "/ios/ios.css?v=20261231-81",
+    "/ios/ios26.css?v=20261231-81",
     "/os/icons/contacts.png",
     "/os/icons/2048.svg?v=20261215-20",
     "/os/icons/snake.svg?v=20261216-1",
@@ -73,42 +73,42 @@ self.XZ_OFFLINE = {
     "/os/icons/finder.png",
     "/os/icons/safari.png",
     "/os/cases.js?v=20261210-3",
-    "/ios/apps.js?v=20261231-78"
+    "/ios/apps.js?v=20261231-81"
   ],
-  "shellBytes": 2149587,
+  "shellBytes": 2141362,
   "packs": [
     {
       "id": "games",
       "name": "小游戏与小工具（电脑端）",
       "desc": "启动台里点开才加载的游戏与工具脚本，下载后离线也能玩。手机端游戏已内嵌在主程序里，无需单独下载。",
       "files": [
-        "/os/calc.js?v=20261231-78",
-        "/os/music.js?v=20261231-78",
-        "/os/notes.js?v=20261231-78",
-        "/os/clock.js?v=20261231-78",
-        "/os/2048.js?v=20261231-78",
-        "/os/snake.js?v=20261231-78",
-        "/os/minesweeper.js?v=20261231-78",
-        "/os/tetris.js?v=20261231-78",
-        "/os/gomoku.js?v=20261231-78",
-        "/os/catchcat.js?v=20261231-78",
-        "/os/sudoku.js?v=20261231-78",
-        "/os/sokoban.js?v=20261231-78",
-        "/os/lianlian.js?v=20261231-78",
-        "/os/othello.js?v=20261231-78",
-        "/os/match3.js?v=20261231-78",
-        "/os/chess.js?v=20261231-78",
-        "/os/xiangqi.js?v=20261231-78",
-        "/os/zhsl.js?v=20261231-78",
-        "/os/heli.js?v=20261231-78",
-        "/os/plane.js?v=20261231-78",
-        "/os/tyt.js?v=20261231-78",
-        "/os/dxg.js?v=20261231-78",
-        "/os/donkey.js?v=20261231-78",
-        "/os/solitaire.js?v=20261231-78",
-        "/os/doodle.js?v=20261231-78",
-        "/os/photopea.js?v=20261231-78",
-        "/os/settings.js?v=20261231-78",
+        "/os/calc.js?v=20261231-81",
+        "/os/music.js?v=20261231-81",
+        "/os/notes.js?v=20261231-81",
+        "/os/clock.js?v=20261231-81",
+        "/os/2048.js?v=20261231-81",
+        "/os/snake.js?v=20261231-81",
+        "/os/minesweeper.js?v=20261231-81",
+        "/os/tetris.js?v=20261231-81",
+        "/os/gomoku.js?v=20261231-81",
+        "/os/catchcat.js?v=20261231-81",
+        "/os/sudoku.js?v=20261231-81",
+        "/os/sokoban.js?v=20261231-81",
+        "/os/lianlian.js?v=20261231-81",
+        "/os/othello.js?v=20261231-81",
+        "/os/match3.js?v=20261231-81",
+        "/os/chess.js?v=20261231-81",
+        "/os/xiangqi.js?v=20261231-81",
+        "/os/zhsl.js?v=20261231-81",
+        "/os/heli.js?v=20261231-81",
+        "/os/plane.js?v=20261231-81",
+        "/os/tyt.js?v=20261231-81",
+        "/os/dxg.js?v=20261231-81",
+        "/os/donkey.js?v=20261231-81",
+        "/os/solitaire.js?v=20261231-81",
+        "/os/doodle.js?v=20261231-81",
+        "/os/photopea.js?v=20261231-81",
+        "/os/settings.js?v=20261231-81",
         "/os/icons/2048.svg",
         "/os/icons/catchcat.svg",
         "/os/icons/chess.svg",
@@ -136,7 +136,7 @@ self.XZ_OFFLINE = {
         "/os/icons/tyt.svg",
         "/os/icons/xiangqi.svg"
       ],
-      "bytes": 943996
+      "bytes": 949030
     },
     {
       "id": "media",
@@ -229,7 +229,7 @@ self.XZ_OFFLINE = {
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第一轮-复杂提示词）.html",
         "/os/case-sites/fable/汤帅-赤壁之战模拟器/赤壁之战-3D战役模拟（第二轮-简单提示词）.html"
       ],
-      "bytes": 5776751
+      "bytes": 5776544
     },
     {
       "id": "zhsl",
@@ -284,14 +284,14 @@ self.XZ_OFFLINE = {
         "/ios/zhsl/assets/resources/import/41/417a8a59-c0fc-4767-8be2-bf5124bb4b8d.3881a.json",
         "/ios/zhsl/src/settings.js"
       ],
-      "bytes": 5497239
+      "bytes": 5499670
     },
     {
       "id": "music",
       "name": "Ausic",
       "desc": "Ausic 音乐播放器（在线搜索、自定义音源、本地音乐、歌词）的页面与脚本，两端共用；上游为独立项目 aunger01/Ausic。",
       "files": [
-        "/os/music/index.html?v=20261231-91",
+        "/os/music/index.html?v=20261230-89",
         "/os/icons/music-v2.png?v=20261223-3",
         "/os/music/app-logo.png?v=20261231-91",
         "/os/music/js/store.js?v=20261231-91",
@@ -303,8 +303,8 @@ self.XZ_OFFLINE = {
         "/os/music/style-classic.css?v=20261231-91",
         "/os/music/layout-carpad.css?v=20261231-91"
       ],
-      "bytes": 699397
+      "bytes": 708731
     }
   ],
-  "totalBytes": 15904630
+  "totalBytes": 15912997
 };

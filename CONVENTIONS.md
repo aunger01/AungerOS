@@ -277,7 +277,7 @@ window.XZApps = { open(id, pos), openNew(id, pos), close(id), ... };
 
 | 键 / 事件 | 内容 |
 |---|---|
-| `localStorage['xz.settings.v1']` | `{wall, theme, seconds, dockAuto, fxBlank, dock, fresh}`（系统设置；`fxBlank` / `fresh` 默认 `true`，一次性迁移键 `xz.settings.freshv2`，`desktop.html` 首帧内联脚本 + `settings.js read()` 双保险，`dock` 过滤掉 `FRESH_TARGETS=['team']`） |
+| `localStorage['xz.settings.v1']` | `{wall, theme, seconds, dockAuto, fxBlank, dock, fresh, links}`（系统设置；`fxBlank` / `fresh` 默认 `true`，一次性迁移键 `xz.settings.freshv2`，`desktop.html` 首帧内联脚本 + `settings.js read()` 双保险，`dock` 过滤掉 `FRESH_TARGETS=['team']`；`links` 为可编辑快捷站点 `[{name,url}]`，默认「个人主页 https://l1n2.com」「私藏好站 https://nav.l1n2.com」，最多 8 条、只放行 `http/https`，桌面「前往」菜单与手机 Safari 新标签页书签共用） |
 | `localStorage['xz.stickies.v2']` | 便签数组 `{id,text,color,x,y,collapsed,w,h}`（v1 自动迁移） |
 | `localStorage['xz.widgets.v1']` | 小组件 `{on:{clock,calendar,weather,notes}, pos:{id:{x,y}}}` |
 | 另有 `xz.widgets.weather.loc` / `xz.widgets.weather.cache`、`xz.2048.v1`、`xz.snake.v1`、`xz.mines.v1`、`xz.doodle.v1`、`xz.doc.view` | 各小工具/访达视图偏好，均为 `xz.` 开头 |

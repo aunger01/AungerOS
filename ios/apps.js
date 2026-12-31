@@ -922,12 +922,39 @@
   var GRID_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>';
   var SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 11.5h-1A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5h-1"/><path d="M12 15V3.5"/><path d="m8 7.5 4-4 4 4"/></svg>';
   var FX_FIXED = {
-    site:   { key: 'site',   name: '安杰主页',      icon: 'site/assets/apple-ico.png', src: '/site/' },
     fable:  { key: 'fable',  name: 'Claude Fable',  icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-fable.html' },
     design: { key: 'design', name: 'Claude Design', icon: 'os/icons/claude.svg', render: true, url: 'os/case-sites/claude-design.html' },
     ip:     { key: 'ip',     name: 'IP检测',        icon: '', src: '/safeip/', pinned: true }
   };
-  var FX_FAVS = ['site', 'fable', 'design', 'ip'];
+  var FX_FAVS = ['fable', 'design', 'ip'];
+  // 起始页书签（2026-12-31）：与桌面设置 xz.settings.v1.links 共享同一份，只在新标签页收藏里显示，不预置为默认网页
+  var FX_BM_DEF = [
+    { name: '个人主页', url: 'https://l1n2.com' },
+    { name: '私藏好站', url: 'https://nav.l1n2.com' }
+  ];
+  function fxLinks() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('xz.settings.v1') || '{}') || {}; } catch (e) { raw = {}; }
+    if (!Array.isArray(raw.links)) return FX_BM_DEF;
+    var out = [];
+    raw.links.slice(0, 8).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var u = String(it.url == null ? '' : it.url).trim();
+      if (!/^https?:\/\//i.test(u) || /\s/.test(u)) return;
+      var p;
+      try { p = new URL(u); if ((p.protocol !== 'http:' && p.protocol !== 'https:') || !p.hostname) return; } catch (e) { return; }
+      var n = String(it.name == null ? '' : it.name).replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (!n) n = p.hostname.replace(/^www\./, '').slice(0, 16);
+      out.push({ name: n, url: u });
+    });
+    return out;
+  }
+  function fxBmHtml() {
+    return fxLinks().map(function (l, i) {
+      return '<button class="fx-fav-btn" type="button" data-fxbm="' + i + '" aria-label="' + attr(l.name) + '">' +
+        '<span class="tile">' + GLOBE_SVG + '</span><span class="lb">' + esc(l.name) + '</span></button>';
+    }).join('');
+  }
   // 主屏 AI 外链（同桌面启动台三项）：点主屏图标 → 在内嵌 Safari 开预览标签（同址复用已有标签）
   var FX_HOME_APPS = {
     doubao:     { url: 'https://www.doubao.com/', title: '豆包', icon: 'os/icons/doubao.png' },
@@ -1122,7 +1149,7 @@
     fxToast('已在新标签页打开');
   }
 
-  // 固定页：安杰主页 / Claude Fable / Claude Design / IP检测（关掉后可从新标签页收藏找回）
+  // 固定页：Claude Fable / Claude Design / IP检测（关掉后可从新标签页收藏找回）
   function fxOpenFixed(key) {
     var scr = fxScrEl(); if (!scr) return;
     var def = FX_FIXED[key]; if (!def) return;
@@ -1240,8 +1267,8 @@
     fxFrameTab(url, title);
   }
 
-  // 起始页收藏用短名（小屏 4 列放得下全名；全称在标签胶囊与面板里仍显示）
-  var FX_SHORT = { site: '安杰主页', fable: 'Fable', design: 'Design', ip: 'IP检测' };
+  // 起始页收藏用短名（小屏 3 列放得下全名；全称在标签胶囊与面板里仍显示）
+  var FX_SHORT = { fable: 'Fable', design: 'Design', ip: 'IP检测' };
   function fxFavBtn(key) {
     var d = FX_FIXED[key];
     var ico = d.icon ? '<img src="' + attr(d.icon) + '" alt="" />' : IP_SVG;
@@ -1256,7 +1283,7 @@
     pane.setAttribute('data-tk', key);
     pane.innerHTML = '<div class="fx-start">' +
       '<div class="fx-start-hd"><b>新标签页</b><span>收藏</span></div>' +
-      '<div class="fx-favs">' + FX_FAVS.map(fxFavBtn).join('') + '</div>' +
+      '<div class="fx-favs">' + FX_FAVS.map(fxFavBtn).join('') + fxBmHtml() + '</div>' +
       '<p class="fx-start-tip">点下方地址栏，输入网址或搜索词</p>' +
       '</div>';
     var body = scr.querySelector('.fx-body');
@@ -1299,7 +1326,7 @@
     fxOpenTool(d.url, d.title);
   }
 
-  // 重建默认固定标签（安杰主页 / Claude Fable / Claude Design / IP检测）
+  // 重建默认固定标签（Claude Fable / Claude Design / IP检测）
   function fxBuildFixed() {
     var scr = fxScrEl(); if (!scr) return;
     fxTabs = []; fxActive = '';
@@ -1315,7 +1342,7 @@
   }
 
   // 设置里改了「关闭默认站点」后，下次打开 Safari 按新设置重建标签：
-  // 开着 = 只留一张空白新标签页（起始页收藏仍可点开）；关着 = 默认 4 个固定标签
+  // 开着 = 只留一张空白新标签页（起始页收藏仍可点开）；关着 = 预置 Claude Fable / Claude Design 两个固定标签，启动仍停在空白新标签页
   function fxReset() {
     var scr = fxScrEl(); if (!scr) return;
     if (fxEditing) fxEdit(false);
@@ -1326,9 +1353,8 @@
       else if (t.pane.parentNode) t.pane.parentNode.removeChild(t.pane);
     });
     fxTabs = []; fxActive = '';
-    if (stFxBlank()) { fxNewBlank(true); return; }
-    fxBuildFixed();
-    fxActivate('site');
+    if (!stFxBlank()) fxBuildFixed();
+    fxNewBlank(true);
   }
 
   function fxBoot() {
@@ -1341,16 +1367,14 @@
         else if (e.key === 'Escape') { e.preventDefault(); fxEdit(false); }
       });
     }
-    if (stFxBlank()) { fxNewBlank(true); return; }   // 设置里开了「关闭默认站点」
-    fxBuildFixed();
-    fxActivate('site');
+    if (!stFxBlank()) fxBuildFixed();
+    fxNewBlank(true);   // 不预载旧安杰主页：默认空白新标签页，固定标签与起始页收藏仍可点开
   }
 
   function fxScr() {
     return '<div class="scr safari" id="scr-fx">' +
       '<header class="nav fx-nav"><button class="back" data-back><span class="chev">‹</span> 主屏</button></header>' +
       '<div class="scr-body fx-body">' +
-      '<div class="fx-page" data-page="site" data-tk="site"></div>' +
       '<div class="fx-page" data-page="ip" data-tk="ip"></div>' +
       fxPane('fable') + fxPane('design') +
       '</div>' +
@@ -1358,12 +1382,12 @@
       '<div class="fx-bar">' +
       '<button class="fx-arrow" data-fxnav="back" type="button" aria-label="后退" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>' +
       '<div class="fx-pillwrap">' +
-      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><img class="fx-mini" src="site/assets/apple-ico.png" alt="" /></span><span class="fx-name">安杰主页</span></button>' +
+      '<button class="fx-pill" data-fxedit type="button" aria-label="地址栏，点按输入网址或搜索词"><span class="fx-ico"><span class="fx-mini fx-ico-svg">' + GLOBE_SVG + '</span></span><span class="fx-name ph">新标签页</span></button>' +
       '<input class="fx-url" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索或输入网址" aria-label="地址栏：输入网址或搜索词" />' +
       '</div>' +
       '<button class="fx-arrow" data-fxnav="forward" type="button" aria-label="前进" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>' +
       '<button class="fx-share" data-fxshare type="button" aria-label="在新标签页打开当前网址">' + SHARE_SVG + '</button>' +
-      '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">4</button>' +
+      '<button class="fx-count" data-fxsheet type="button" aria-label="所有标签页">3</button>' +
       '<button class="fx-cancel" data-fxcancel type="button">取消</button>' +
       '</div>' +
       '<div class="fx-mask" data-fxsheet></div>' +
@@ -13193,7 +13217,7 @@
         '<p class="se-sec">Safari 浏览器</p>' +
         '<section class="se-card">' +
           '<div class="se-row">' +
-            '<div class="se-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只显示一张空白新标签页，不再自动加载安杰主页、Claude Fable、Claude Design 和 IP 检测四个固定标签；起始页的收藏仍可点开。只影响之后重新打开的 Safari。</small></div>' +
+            '<div class="se-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只显示一张空白新标签页，不预置 Claude Fable、Claude Design 两个案例固定标签；关闭则预置这两枚固定标签，启动仍停在空白新标签页。起始页的收藏仍可点开，只影响之后重新打开的 Safari。</small></div>' +
             '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="关闭默认站点" data-setg="fxBlank"></button>' +
           '</div>' +
         '</section>' +
@@ -14317,6 +14341,24 @@
       fxOpenFixed(b.getAttribute('data-fxblank'));
       return;
     }
+    if ((b = e.target.closest('#scr-fx [data-fxbm]'))) {
+      var bm = fxLinks()[Number(b.getAttribute('data-fxbm'))];
+      if (bm) { if (fxEditing) fxEdit(false); fxFrameTab(fxAbs(bm.url), bm.name); }
+      return;
+    }
+  });
+
+  // 同源窗口（如桌面设置）改了 xz.settings.v1.links，立即刷新已打开的新标签页书签
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'xz.settings.v1') return;
+    var scr = document.getElementById('scr-fx');
+    if (!scr) return;
+    [].slice.call(scr.querySelectorAll('.fx-blank .fx-favs')).forEach(function (box) {
+      [].slice.call(box.querySelectorAll('[data-fxbm]')).forEach(function (n) {
+        if (n.parentNode) n.parentNode.removeChild(n);
+      });
+      box.insertAdjacentHTML('beforeend', fxBmHtml());
+    });
   });
 
   // 主页 iframe 内点工具卡片：在仿 Safari 里开新标签页（同源 + 路径白名单校验）

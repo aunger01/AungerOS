@@ -57,16 +57,28 @@
     if (window.XZApps && typeof window.XZApps.openUrl === 'function') { window.XZApps.openUrl(url, title); return; }
     openExternal(url);
   }
-  // 安杰主页：Safari 自带同款固定标签（本地镜像 /site/）。已开窗口切回该标签、未开则开 Safari 默认停在主页；
-  // 固定标签被手动关掉时退回内嵌标签直载线上地址
-  function openHomeInSafari() {
-    var el = document.querySelector('.window.app-web');
-    if (!el && window.XZApps && typeof window.XZApps.open === 'function') el = window.XZApps.open('fx');
-    if (el) {
-      var home = el.querySelector('.web-tab[data-tab="site"]');
-      if (home) { home.click(); return; }
-    }
-    openInSafari('https://l1n2.com', '安杰主页');
+  // 快捷站点（2026-12-31）：与 os/settings.js 的 xz.settings.v1.links 同口径。
+  // menu.js 同步加载、settings.js 懒加载，所以菜单直接读 localStorage，设置一改展开即生效。
+  var DEFAULT_LINKS = [
+    { name: '个人主页', url: 'https://l1n2.com' },
+    { name: '私藏好站', url: 'https://nav.l1n2.com' }
+  ];
+  function menuLinks() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('xz.settings.v1') || '{}') || {}; } catch (e) { raw = {}; }
+    if (!Array.isArray(raw.links)) return DEFAULT_LINKS;
+    var out = [];
+    raw.links.slice(0, 8).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var u = String(it.url == null ? '' : it.url).trim();
+      if (!/^https?:\/\//i.test(u) || /\s/.test(u)) return;
+      var p;
+      try { p = new URL(u); if ((p.protocol !== 'http:' && p.protocol !== 'https:') || !p.hostname) return; } catch (e) { return; }
+      var n = String(it.name == null ? '' : it.name).replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (!n) n = p.hostname.replace(/^www\./, '').slice(0, 16);
+      out.push({ name: n, url: u });
+    });
+    return out;
   }
   function openSettings(tab) {
     if (window.XZLaunchpad && typeof window.XZLaunchpad.openApp === 'function') window.XZLaunchpad.openApp('settings', tab);
@@ -137,10 +149,7 @@
       { label: '终端', action: function () { openApp('term'); } },
       { label: '文档 · 访达', action: function () { openApp('doc'); } },
       { label: 'Safari · 浏览器', action: function () { openApp('fx'); } },
-      { label: '通讯录', action: function () { openApp('team'); } },
-      { sep: true },
-      { label: '安杰主页', action: openHomeInSafari },
-      { label: '安杰导航', action: function () { openInSafari('https://nav.l1n2.com', '安杰导航'); } }
+      { label: '通讯录', action: function () { openApp('team'); } }
     ],
     '帮助': [
       { label: '命令速查（help）', action: showHelp },
@@ -166,9 +175,20 @@
   panel.setAttribute('role', 'menu');
   document.body.appendChild(panel);
   var currentKey = null;
+  var currentItems = [];
+
+  // 「前往」末段动态拼可编辑快捷站点（空列表则不显示分隔线）
+  function goItems() {
+    var base = MENUS['前往'] || [];
+    var links = menuLinks();
+    if (!links.length) return base.slice();
+    return base.concat([{ sep: true }], links.map(function (l) {
+      return { label: l.name, action: function () { openInSafari(l.url, l.name); } };
+    }));
+  }
 
   function render(key) {
-    var items = MENUS[key] || [];
+    var items = currentItems = (key === '前往' ? goItems() : (MENUS[key] || []));
     panel.innerHTML = items.map(function (it, idx) {
       if (it.sep) return '<div class="menu-sep" role="separator"></div>';
       var lab = typeof it.label === 'function' ? it.label() : it.label;
@@ -197,6 +217,7 @@
   function closePanel() {
     panel.classList.remove('open');
     currentKey = null;
+    currentItems = [];
     triggers.forEach(function (t) { t.classList.remove('on'); });
   }
 
@@ -229,10 +250,9 @@
     var item = e.target.closest('.menu-item');
     if (!item) return;
     e.stopPropagation();
-    var key = currentKey;
-    // 按渲染时的数组索引精确取定义——不用 id 匹配（多数项无 id，空串会互相误命中）
+    // 按渲染时的数组索引精确取定义（含「前往」动态快捷站点）——不用 id 匹配（多数项无 id，空串会互相误命中）
     var idx = Number(item.getAttribute('data-idx'));
-    var definition = (MENUS[key] || [])[idx];
+    var definition = currentItems[idx];
     closePanel();
     if (!definition) return;
     if (definition.act === 'tip') { flash('提示：浏览器原生 F11 也可全屏'); return; }

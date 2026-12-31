@@ -19,7 +19,14 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: true, dock: null, fresh: true };
+  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: true, dock: null, fresh: true, links: null };
+  // 「前往」菜单可编辑快捷站点（2026-12-31）：默认两项，可增删改名改址，最多 8 条
+  var DEFAULT_LINKS = [
+    { name: '个人主页', url: 'https://l1n2.com' },
+    { name: '私藏好站', url: 'https://nav.l1n2.com' }
+  ];
+  var MAX_LINKS = 8;
+  var MAX_LINK_NAME = 16;
   var MIG_KEY = 'xz.settings.freshv2';   // 二期一次性迁移：老存档默认转为清爽，之后尊重用户手动切换
   // 一键清爽：默认打开。只隐藏通讯录并关闭 Safari 默认站点；访达是 OS磁盘 入口，始终保留不被隐藏。
   var FRESH_TARGETS = ['team'];
@@ -32,6 +39,33 @@
   // window.XZDock 由 desktop.html 同步引入的 os/dock.js 提供
   function DK() {
     return window.XZDock || { items: [], default: [], max: 16, read: function () { return []; } };
+  }
+
+  // 快捷站点 URL 规范：只放行 http/https，拒空白与畸形地址（防 javascript: 等注入）
+  function normLinkUrl(v) {
+    var u = String(v == null ? '' : v).trim();
+    if (!/^https?:\/\//i.test(u) || /\s/.test(u)) return '';
+    try {
+      var p = new URL(u);
+      if ((p.protocol !== 'http:' && p.protocol !== 'https:') || !p.hostname) return '';
+      return u;
+    } catch (e) { return ''; }
+  }
+  function readLinks(raw) {
+    var def = function () { return DEFAULT_LINKS.map(function (l) { return { name: l.name, url: l.url }; }); };
+    if (raw === null || raw === undefined || !Array.isArray(raw)) return def();
+    var out = [];
+    raw.slice(0, MAX_LINKS).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var url = normLinkUrl(it.url);
+      if (!url) return;
+      var name = String(it.name == null ? '' : it.name).replace(/\s+/g, ' ').trim();
+      if (!name) {
+        try { name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { name = '站点'; }
+      }
+      out.push({ name: name.slice(0, MAX_LINK_NAME), url: url });
+    });
+    return out;
   }
 
   function read() {
@@ -68,7 +102,8 @@
       dockAuto: !!s.dockAuto,
       fxBlank: !!s.fxBlank,
       dock: dock,
-      fresh: !!s.fresh
+      fresh: !!s.fresh,
+      links: readLinks(s.links)
     };
   }
 
@@ -228,10 +263,17 @@
           '<section class="s-pane" data-pane="safari">' +
             '<h2 class="s-h">Safari 浏览器</h2>' +
             '<div class="s-row">' +
-              '<div class="s-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只开一张空白新标签页（与点「新窗口」相同），不再加载安杰主页、Claude Fable、Claude Design 三个固定标签；关闭则恢复默认站点。</small></div>' +
+              '<div class="s-row-txt"><b>关闭默认站点</b><small>开启后，打开 Safari 只显示一张空白新标签页，不预置 Claude Fable、Claude Design 两个案例固定标签；关闭则预置这两枚固定标签，启动仍停在空白新标签页。</small></div>' +
               '<button type="button" class="s-tg" role="switch" aria-label="关闭默认站点" data-k="fxBlank"></button>' +
             '</div>' +
             '<p class="s-note">只影响之后新打开的 Safari 窗口，已经开着的窗口保持不变；地址栏、IP 检测和分享键照常可用。</p>' +
+            '<div class="s-sub">前往菜单 · 快捷站点</div>' +
+            '<p class="s-note">自定义菜单栏「前往」里的站点入口，可增删改名称与网址，最多 ' + MAX_LINKS + ' 条；只支持 http:// 或 https://，改完即生效，仅存于此浏览器。</p>' +
+            '<div class="s-links" data-links></div>' +
+            '<div class="s-links-acts">' +
+              '<button type="button" class="s-cus-btn" data-link-add>添加站点</button>' +
+              '<button type="button" class="s-cus-btn" data-link-reset>恢复默认</button>' +
+            '</div>' +
           '</section>' +
           '<section class="s-pane" data-pane="general">' +
             '<h2 class="s-h">通用</h2>' +
@@ -296,6 +338,27 @@
         '<span class="sv-cat">' + it.catName + '</span>' +
         (it.off ? '<span class="sv-state">已卸载</span>' : '') +
         act + '</div>';
+    }).join('');
+  }
+
+  function escAttr(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // 快捷站点列表：数据签名不变就不重绘，避免打断输入焦点
+  function syncLinks(el) {
+    var box = el.querySelector('[data-links]');
+    if (!box) return;
+    var links = read().links;
+    var sig = JSON.stringify(links);
+    if (box.getAttribute('data-sig') === sig) return;
+    box.setAttribute('data-sig', sig);
+    box.innerHTML = links.map(function (l, i) {
+      return '<div class="s-link-row" data-lrow="' + i + '">' +
+        '<input type="text" class="s-me-inp s-link-nm" data-ln="' + i + '" maxlength="' + MAX_LINK_NAME + '" placeholder="名称" aria-label="快捷站点 ' + (i + 1) + ' 名称" value="' + escAttr(l.name) + '" />' +
+        '<input type="text" class="s-me-inp s-link-url" data-lu="' + i + '" maxlength="300" placeholder="https://..." aria-label="快捷站点 ' + (i + 1) + ' 网址" value="' + escAttr(l.url) + '" />' +
+        '<button type="button" class="s-cus-btn s-link-del" data-ldel="' + i + '" title="删除此站点" aria-label="删除快捷站点 ' + (i + 1) + '">×</button>' +
+        '</div>';
     }).join('');
   }
 
@@ -389,6 +452,7 @@
       if (enSv && enInp) enSv.disabled = meEnNorm(enInp.value) === (mm.en || '');
       if (XC.applyBrand) XC.applyBrand();   // 关于页 / 版权行等 data-brand* 文案同步
     }
+    syncLinks(el);
   }
 
   // 英文名规范化：压缩空白、去首尾
@@ -486,6 +550,36 @@
         else toast(el, '离线模块尚未就绪，请刷新页面重试');
         return;
       }
+      // 快捷站点：添加 / 恢复默认 / 删除
+      if (e.target.closest('[data-link-add]')) {
+        var ls = read().links;
+        if (ls.length >= MAX_LINKS) { toast(el, '快捷站点最多 ' + MAX_LINKS + ' 条'); return; }
+        ls.push({ name: '新站点', url: 'https://example.com' });
+        save({ links: ls });
+        syncLinks(el);
+        var lastNm = el.querySelector('[data-links] [data-lrow]:last-child [data-ln]');
+        if (lastNm) { lastNm.focus(); lastNm.select(); }
+        toast(el, '已添加，改好名称与网址后回车保存');
+        return;
+      }
+      if (e.target.closest('[data-link-reset]')) {
+        save({ links: null });
+        syncLinks(el);
+        toast(el, '已恢复默认快捷站点');
+        return;
+      }
+      var ldel = e.target.closest('[data-ldel]');
+      if (ldel) {
+        var li = Number(ldel.getAttribute('data-ldel'));
+        var larr = read().links.slice();
+        var lrm = larr[li];
+        if (!lrm) return;
+        larr.splice(li, 1);
+        save({ links: larr });
+        syncLinks(el);
+        toast(el, '已删除「' + lrm.name + '」');
+        return;
+      }
       // 我的名片：保存锁屏英文名（显式点「保存」或回车；点完同步到通讯录本人卡 / 锁屏 / 全站品牌文案）
       if (e.target.closest('[data-mesave]')) { saveMeEn(); return; }
       // 我的名片：换头像 / 恢复默认头像
@@ -521,7 +615,7 @@
         return;
       }
       if (e.target.closest('.s-reset')) {
-        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, fresh: DEFAULTS.fresh });
+        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, fresh: DEFAULTS.fresh, links: null });
         if (window.XZWidgets) window.XZWidgets.resetAll();
         sync(el);
         toast(el, '已恢复默认设置');
@@ -594,6 +688,35 @@
     document.addEventListener('xz-wall', function () { if (el.isConnected) sync(el); });
     document.addEventListener('xz-widgets', function () { if (el.isConnected) sync(el); });
     document.addEventListener('xz-sysvol', function (e) { if (el.isConnected && (!e.detail || !e.detail.plat || e.detail.plat === 'desktop')) sync(el); });
+    // 快捷站点：失焦或回车提交单行修改；网址非法则还原该行，不写坏存档
+    el.addEventListener('change', function (e) {
+      var inp = e.target.closest('.s-link-nm, .s-link-url');
+      if (!inp) return;
+      var row = inp.closest('[data-lrow]');
+      var nmInp = row && row.querySelector('[data-ln]');
+      var urlInp = row && row.querySelector('[data-lu]');
+      if (!nmInp || !urlInp) return;
+      var list = read().links;
+      var old = list[Number(row.getAttribute('data-lrow'))];
+      if (!old) return;
+      var url = normLinkUrl(urlInp.value);
+      if (!url) {
+        toast(el, '网址仅支持 http:// 或 https://，已还原');
+        nmInp.value = old.name; urlInp.value = old.url;
+        return;
+      }
+      var name = String(nmInp.value || '').replace(/\s+/g, ' ').trim().slice(0, MAX_LINK_NAME) || old.name;
+      var next = list.slice();
+      next[Number(row.getAttribute('data-lrow'))] = { name: name, url: url };
+      save({ links: next });
+      nmInp.value = name; urlInp.value = url;
+      syncLinks(el);
+      toast(el, '已更新「' + name + '」');
+    });
+    el.addEventListener('keydown', function (e) {
+      var inp = e.target.closest('.s-link-nm, .s-link-url');
+      if (inp && e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+    });
     sync(el);
   }
 
