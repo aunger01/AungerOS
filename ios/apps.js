@@ -14034,7 +14034,7 @@
     if (id === 'scr-music') {
       var ms = document.getElementById(id);
       var mf = ms && ms.querySelector('.ms-frame');
-      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261230-88#theme=' + stEffectiveTheme();
+      if (mf && !mf.getAttribute('src')) mf.src = 'os/music/index.html?v=20261230-89#theme=' + stEffectiveTheme();
     }
     var el = document.getElementById(id);
     if (!el || stack.indexOf(el) >= 0) return;
