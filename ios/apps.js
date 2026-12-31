@@ -12096,28 +12096,22 @@
      自选照片走 IndexedDB['xz-wall-ios']，只存本机；壁纸通过 html[data-ios-wall] 与内联 --ios-wall 生效，
      主屏/锁屏背景在 ios.css 里读 var(--ios-wall)，渐变与蒙层定义在 ios26.css 顶部。 ---------- */
   var ST_KEY = 'xz.settings.ios.v1';
-  // 一键清爽标记：独立 key，只记开关状态；具体隐藏项落在 xz.settings.ios.v1.apps，默认站点落在 fxBlank。
-  // 2026-12-25 二期：清爽模式默认打开；访达/文件 App 是 OS磁盘 入口，不再被清爽隐藏。
-  var FR_KEY = 'xz.fresh.ios.v1';
-  var FR_MIG = 'xz.fresh.ios.v2';   // 一次性迁移：老存档默认转清爽，之后尊重用户手动开关
-  var FR_TARGETS = ['team'];
-  function frOn() {
-    try {
-      var o = JSON.parse(localStorage.getItem(FR_KEY) || 'null');
-      if (o && typeof o.on === 'boolean') return o.on;
-    } catch (e) {}
-    return true;
-  }
-  function frSet(on) { try { localStorage.setItem(FR_KEY, JSON.stringify({ on: !!on })); } catch (e) {} }
-  // 二期一次性迁移：清爽默认打开，隐藏通讯录并令 Safari 默认空白；访达（文件 App）不参与隐藏
+  // 一次性迁移（2026-12-31 收尾）：v2 令老存档 Safari 默认空白；v3 通讯录退出清爽，解冻老存档里被隐藏的 team。
+  // 清爽开关已撤掉，fxBlank 由设置 ▸ Safari 的「关闭默认站点」单独管（默认 true）。
+  var FR_MIG = 'xz.fresh.ios.v2';
+  var FR_UNFREEZE = 'xz.fresh.ios.v3';
   function frMigrate() {
-    try { if (localStorage.getItem(FR_MIG) === '1') return; } catch (e) { return; }
-    var ast = appsReadState();
-    FR_TARGETS.forEach(function (k) { appsHide(ast, k); });
-    appsWriteState(ast);
-    var cs = stRead(); cs.fxBlank = true; stWrite(cs);
-    frSet(true);
-    try { localStorage.setItem(FR_MIG, '1'); } catch (e) {}
+    try {
+      if (localStorage.getItem(FR_MIG) !== '1') {
+        var cs = stRead(); cs.fxBlank = true; stWrite(cs);
+        localStorage.setItem(FR_MIG, '1');
+      }
+      if (localStorage.getItem(FR_UNFREEZE) !== '1') {
+        var ast = appsReadState();
+        if (appsShow(ast, 'team')) appsWriteState(ast);
+        localStorage.setItem(FR_UNFREEZE, '1');
+      }
+    } catch (e) {}
   }
   var ST_WALLS = [['aunger', '澄蓝'], ['night', '星夜'], ['dawn', '晨曦'], ['aurora', '极光'], ['ocean', '深海'], ['mint', '薄荷'], ['dusk', '暮霞']];
   var ST_VER = '20261229-17';   // 关于页展示的资源版本，跟随 mobile.html 里最新一枚手机端资源戳（改任一 CSS/JS 都递增）
@@ -12667,7 +12661,7 @@
     if (!t || !t.closest) return false;
     var home = document.querySelector('.home');
     if (!home || !home.contains(t)) return false;
-    if (t.closest('.app, button, a, input, select, textarea, [data-act], [data-fxapp], [data-setg], [data-seapp], [data-fr], [data-sewall], [data-appsall], .dockbar')) return false;
+    if (t.closest('.app, button, a, input, select, textarea, [data-act], [data-fxapp], [data-setg], [data-seapp], [data-sewall], [data-appsall], .dockbar')) return false;
     return true;
   }
   // 手指命中判定：按图标矩形包含判断（排除正在拖的源图标），比 elementFromPoint 更稳。
@@ -13161,13 +13155,6 @@
             '<button type="button" class="se-mode-btn" data-setheme="auto">自动</button>' +
           '</div>' +
         '</section>' +
-        '<p class="se-sec">一键清爽</p>' +
-        '<section class="se-card se-fresh">' +
-          '<div class="se-row">' +
-            '<div class="se-row-txt"><b>一键清爽模式</b><small>默认开启：隐藏通讯录，并关闭 Safari 默认站点（新开为空白标签）；文件 App 是 OS磁盘 入口，始终保留。只拨这两项，不碰壁纸等其他设置，之后你仍可单独调整任意图标。</small></div>' +
-            '<button type="button" class="se-tg" role="switch" aria-checked="false" aria-label="一键清爽模式" data-fr></button>' +
-          '</div>' +
-        '</section>' +
         '<p class="se-sec">离线缓存</p>' +
         '<section class="se-card">' +
           '<div class="se-row">' +
@@ -13327,13 +13314,6 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    // 清爽开关独立状态
-    var frBtn = el.querySelector('[data-fr]');
-    if (frBtn) {
-      var fr = frOn();
-      frBtn.classList.toggle('on', fr);
-      frBtn.setAttribute('aria-checked', fr ? 'true' : 'false');
-    }
     var wxCfg = wxRead();
     [].slice.call(el.querySelectorAll('[data-sewx]')).forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-sewx') === wxCfg.city.id);
@@ -13428,22 +13408,6 @@
     }
     el.addEventListener('click', function (e) {
       var b;
-      // 一键清爽：一次性把五枚图标与 Safari 默认站点拨到目标态，不锁定，用户仍可单独调整
-      if (e.target.closest('[data-fr]')) {
-        var on = !frOn();
-        var ast = appsReadState();
-        FR_TARGETS.forEach(function (k) { if (on) appsHide(ast, k); else appsShow(ast, k); });
-        appsWriteState(ast);
-        appsApply();
-        var cs = stRead();
-        if (!!cs.fxBlank !== on) fxResetPending = true;   // 默认站点档位变了，下次打开 Safari 按新设置重建
-        cs.fxBlank = on;
-        stWrite(cs);
-        frSet(on);
-        stUI();
-        toast(on ? '已开启清爽模式' : '已关闭清爽模式');
-        return;
-      }
       if ((b = e.target.closest('[data-setheme]'))) {
         var mode = b.getAttribute('data-setheme');
         var cs = stRead();
@@ -13564,11 +13528,9 @@
       if (e.target.closest('.se-reset')) {
         var before = stRead();
         stWrite({ wall: 'aunger', fxBlank: true });
-        frSet(true);   // 恢复默认 = 清爽模式默认开启
         wxWrite({ on: false, city: { id: 'sz', name: '深圳', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' } });
         wxCacheSet({});
-        appsResetState();   // 主屏/Dock 图标恢复默认顺序
-        var astR = appsReadState(); FR_TARGETS.forEach(function (k) { appsHide(astR, k); }); appsWriteState(astR);
+        appsResetState();   // 主屏/Dock 图标恢复默认顺序（含通讯录）
         appsApply();
         window.dispatchEvent(new CustomEvent('xzwxchange'));
         if (before.fxBlank !== true) fxResetPending = true;
@@ -13929,7 +13891,7 @@
   initClock();
   initSettings();
   appsBindDnD();
-  frMigrate();   // 二期：清爽模式默认打开（仅首次迁移；之后尊重用户手动开关）
+  frMigrate();   // 一次性迁移：老存档 Safari 默认空白 + 通讯录解冻（清爽开关已撤掉）
   appsApply();   // 主屏图标显隐 + 顺序：按存档重建主屏/Dock 图标（同步脚本，早于解锁，首帧不闪）
   // 系统卷状态变化（设置里卸载 / 重新安装 / 一键还原）：主屏与设置页即时重绘
   document.addEventListener('xz-sysvol', function (e) {

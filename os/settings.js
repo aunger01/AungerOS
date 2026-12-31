@@ -19,7 +19,7 @@
     { id: 'mint', name: '薄荷' },
     { id: 'fog', name: '雾白' }
   ];
-  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: true, dock: null, fresh: true, links: null };
+  var DEFAULTS = { wall: 'aunger', theme: 'dark', seconds: false, dockAuto: false, fxBlank: true, dock: null, links: null };
   // 「前往」菜单可编辑快捷站点（2026-12-31）：默认两项，可增删改名改址，最多 8 条
   var DEFAULT_LINKS = [
     { name: '个人主页', url: 'https://l1n2.com' },
@@ -27,9 +27,8 @@
   ];
   var MAX_LINKS = 8;
   var MAX_LINK_NAME = 16;
-  var MIG_KEY = 'xz.settings.freshv2';   // 二期一次性迁移：老存档默认转为清爽，之后尊重用户手动切换
-  // 一键清爽：默认打开。只隐藏通讯录并关闭 Safari 默认站点；访达是 OS磁盘 入口，始终保留不被隐藏。
-  var FRESH_TARGETS = ['team'];
+  var MIG_KEY = 'xz.settings.freshv2';      // 2026-12-25 一次性迁移：老存档 Safari 默认空白
+  var UNFREEZE_KEY = 'xz.settings.freshv3'; // 2026-12-31 一次性迁移：通讯录退出清爽，老存档解冻回程序坞
   var GROUPS = [
     { id: 'sys', name: '系统应用' },
     { id: 'mini', name: '小工具' },
@@ -72,14 +71,19 @@
     var dk = DK();
     var s = {};
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
-    // 二期一次性迁移：老存档默认转为清爽（Safari 空白 + 隐藏通讯录），之后尊重用户手动切换
+    // v2 一次性迁移：老存档 Safari 默认空白
     var migrated = false;
     try { migrated = localStorage.getItem(MIG_KEY) === '1'; } catch (e) {}
     if (!migrated) {
-      s.fxBlank = true; s.fresh = true;
-      var base = Array.isArray(s.dock) ? s.dock.slice() : (dk.default || []).slice();
-      s.dock = base.filter(function (id) { return FRESH_TARGETS.indexOf(id) < 0; });
+      s.fxBlank = true;
       try { localStorage.setItem(KEY, JSON.stringify(s)); localStorage.setItem(MIG_KEY, '1'); } catch (e) {}
+    }
+    // v3 一次性迁移：通讯录退出清爽，老存档解冻回程序坞
+    var unfrozen = false;
+    try { unfrozen = localStorage.getItem(UNFREEZE_KEY) === '1'; } catch (e) {}
+    if (!unfrozen) {
+      if (Array.isArray(s.dock) && s.dock.indexOf('team') < 0) s.dock.push('team');
+      try { localStorage.setItem(KEY, JSON.stringify(s)); localStorage.setItem(UNFREEZE_KEY, '1'); } catch (e) {}
     }
     var wall = DEFAULTS.wall;
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === s.wall) wall = s.wall;
@@ -102,7 +106,6 @@
       dockAuto: !!s.dockAuto,
       fxBlank: !!s.fxBlank,
       dock: dock,
-      fresh: !!s.fresh,
       links: readLinks(s.links)
     };
   }
@@ -277,10 +280,6 @@
           '</section>' +
           '<section class="s-pane" data-pane="general">' +
             '<h2 class="s-h">通用</h2>' +
-            '<div class="s-row">' +
-              '<div class="s-row-txt"><b>一键清爽模式</b><small>默认开启：隐藏程序坞里的通讯录，并关闭 Safari 默认站点（新开为空白标签）；访达是 OS磁盘 入口，始终保留。只拨这两项，不碰壁纸等其他设置，之后你仍可单独调整任意开关。</small></div>' +
-              '<button type="button" class="s-tg" role="switch" aria-label="一键清爽模式" data-k="fresh"></button>' +
-            '</div>' +
             '<div class="s-row">' +
               '<div class="s-row-txt"><b>离线缓存</b><small>提前把本站存到本机，断网也能打开；可一键或按需下载、清理，不影响正常上网</small></div>' +
               '<button type="button" class="s-cus-btn s-offline-open">打开</button>' +
@@ -503,23 +502,6 @@
       var tg = e.target.closest('.s-tg[data-k]');
       if (tg) {
         var k = tg.getAttribute('data-k');
-        var s = read();
-        // 一键清爽：一次性把四枚 Dock 图标与 Safari 默认站点拨到目标态，不锁定，用户仍可单独调整
-        if (k === 'fresh') {
-          var dko = DK();
-          var on = !s.fresh;
-          var list = (s.dock || dko.default).slice();
-          if (on) {
-            list = list.filter(function (id) { return FRESH_TARGETS.indexOf(id) < 0; });
-          } else {
-            // 关闭清爽：把隐藏项补回末尾，保留用户既有拖拽顺序
-            FRESH_TARGETS.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });
-          }
-          save({ dock: list, fxBlank: on, fresh: on });
-          sync(el);
-          toast(el, on ? '已开启清爽模式' : '已关闭清爽模式');
-          return;
-        }
         var patch = {};
         patch[k] = !s[k];
         save(patch);
@@ -615,7 +597,7 @@
         return;
       }
       if (e.target.closest('.s-reset')) {
-        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, fresh: DEFAULTS.fresh, links: null });
+        save({ wall: DEFAULTS.wall, theme: DEFAULTS.theme, seconds: DEFAULTS.seconds, dockAuto: DEFAULTS.dockAuto, fxBlank: DEFAULTS.fxBlank, dock: null, links: null });
         if (window.XZWidgets) window.XZWidgets.resetAll();
         sync(el);
         toast(el, '已恢复默认设置');
